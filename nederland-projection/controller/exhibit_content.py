@@ -1,0 +1,419 @@
+"""Everything visitors read on the touchscreen (V2).
+
+Each TOPIC is one button on the home screen. A topic is a short story told in
+SLIDES. Every slide has
+    view   the picture NederlandMapper projects while the slide is shown
+           (the number of a folder in "Nederland Layer Images" on the Desktop)
+    head   the heading
+    text   two or three short sentences (None = the slide is only a map key)
+    key    the few colours that matter on THIS slide (may be empty)
+A "Sources" slide is added automatically at the end from the topic's "sources":
+    from   short citations: what the information is and who it came from
+    more   official (government) web sites where a visitor can learn more,
+           written as a name and a short site address, never a long link
+
+Writing rules (from the exhibit's owner):
+  * One idea per slide, about 35 words. The text is shown large; longer text is
+    shrunk to fit and becomes hard to read.
+  * Plain statements a visitor of any background can follow, written the way
+    a person at the nature center would say them. No dashes. No "it's not
+    this, it's this" contrasts (say what is true and stop). No headings or
+    labels built like "where this comes from", "what this does", "how X
+    works", "what this means": name the thing itself instead.
+  * Every fact must come from a source cited in the topic's "sources" (the
+    exact pages and web addresses are in SOURCES.md, not on the screen).
+    Sources are never named on the story slides.
+  * English and Spanish must say the same thing.
+  * Temperatures are written 32°F (no space) so they never wrap apart.
+  * "{now}" on a slide of a "live" topic is replaced by the latest readings.
+"""
+
+
+def K(color, en, es, style="solid", angle=45):
+    """One map-key entry. style: solid, line, dash, hatch, outline, dot."""
+    return {"color": color, "en": en, "es": es, "style": style, "angle": angle}
+
+
+def T(en, es):
+    return {"en": en, "es": es}
+
+
+TEMP_KEY = [
+    K("#0046ff", "32°F or colder", "32°F o menos"),
+    K("#b0b14f", "55°F", "55°F"),
+    K("#f79500", "77°F", "77°F"),
+    K("#e60000", "100°F or warmer", "100°F o más"),
+    K("#ffffff", "Weather station", "Estación meteorológica", "dot"),
+]
+
+TOPICS = [
+    # ------------------------------------------------------------------ 1
+    {
+        "id": 1,
+        "color": "#4f9d5d",
+        "title": T("Foliage by Elevation", "Vegetación según la altitud"),
+        "short": T("Forests from canyon to peak", "Bosques del cañón a las cumbres"),
+        "slides": [
+            {"view": 1,
+             "head": T("The forest changes as you climb", "El bosque cambia al subir"),
+             "text": T(
+                 "It gets colder and snowier the higher you go. Trees that do well "
+                 "in the canyon give way to others farther up. Each color on the "
+                 "model is one kind of plant cover.",
+                 "Cuanto más se sube, más frío hace y más nieva. Los árboles que "
+                 "crecen bien en el cañón dejan su lugar a otros más arriba. Cada "
+                 "color del modelo es un tipo de vegetación."),
+             "key": []},
+            {"view": 21,
+             "head": T("Around town", "Cerca del pueblo"),
+             "text": T(
+                 "Ponderosa pine likes the sunny slopes. Douglas-fir takes the shady "
+                 "ones. Lodgepole pine and aspen grow alongside them, up to about "
+                 "9,000 feet.",
+                 "Al pino ponderosa le gustan las laderas soleadas. El abeto de "
+                 "Douglas ocupa las sombreadas. El pino contorta y el álamo temblón "
+                 "crecen a su lado, hasta unos 9,000 pies."),
+             "key": [K("#aac828", "Ponderosa pine", "Pino ponderosa"),
+                     K("#00a096", "Douglas-fir forest", "Bosque de abeto de Douglas"),
+                     K("#28aa3c", "Lodgepole pine", "Pino contorta"),
+                     K("#ffc800", "Aspen", "Álamo temblón")]},
+            {"view": 22,
+             "head": T("The high forest", "El bosque alto"),
+             "text": T(
+                 "Above about 9,000 feet, Engelmann spruce and subalpine fir fill "
+                 "the forest. Summers up here are short and cool. Limber pine hangs "
+                 "on along the windy, rocky ridges.",
+                 "Por encima de unos 9,000 pies, la pícea de Engelmann y el abeto "
+                 "subalpino llenan el bosque. Aquí arriba los veranos son cortos y "
+                 "frescos. El pino flexible resiste en las crestas rocosas y "
+                 "ventosas."),
+             "key": [K("#006e46", "Spruce and fir", "Pícea y abeto"),
+                     K("#aa5adc", "Limber pine", "Pino flexible")]},
+            {"view": 23,
+             "head": T("Above the trees", "Sobre los árboles"),
+             "text": T(
+                 "Near 11,400 feet the trees stop. It is too cold and windy for "
+                 "them. Up here you find tundra plants a few inches tall, bare rock "
+                 "and snowfields.",
+                 "Cerca de los 11,400 pies se acaban los árboles. Hace demasiado "
+                 "frío y viento para ellos. Aquí arriba hay plantas de tundra de "
+                 "pocas pulgadas de alto, roca desnuda y campos de nieve."),
+             "key": [K("#e696aa", "Alpine tundra", "Tundra alpina"),
+                     K("#78787d", "Bare rock", "Roca desnuda"),
+                     K("#ffffff", "Snow and ice", "Nieve y hielo")]},
+            {"view": 1,
+             "head": T("All the colors", "Todos los colores"),
+             "text": None,
+             "key": [K("#006e46", "Spruce-fir forest", "Bosque de pícea y abeto"),
+                     K("#28aa3c", "Lodgepole pine", "Pino contorta"),
+                     K("#aac828", "Ponderosa pine", "Pino ponderosa"),
+                     K("#00a096", "Douglas-fir forest", "Bosque de abeto de Douglas"),
+                     K("#aa5adc", "Limber pine", "Pino flexible"),
+                     K("#ffc800", "Aspen", "Álamo temblón"),
+                     K("#dc7828", "Shrubland", "Matorral"),
+                     K("#96ff78", "Meadow and grassland", "Praderas y pastizales"),
+                     K("#00dcff", "Willows and wetland", "Sauces y humedales"),
+                     K("#e696aa", "Alpine tundra", "Tundra alpina"),
+                     K("#78787d", "Bare rock", "Roca desnuda"),
+                     K("#ffffff", "Snow and ice", "Nieve y hielo"),
+                     K("#1e46ff", "Open water", "Agua")]},
+        ],
+        "sources": {
+            "from": [
+                T("Plant map: LANDFIRE, U.S. Geological Survey and U.S. Forest Service.",
+                  "Mapa de vegetación: LANDFIRE, Servicio Geológico y Servicio Forestal de EE. UU."),
+                T("Life zones and elevations: National Park Service and U.S. Geological Survey.",
+                  "Zonas de vida y altitudes: Servicio de Parques Nacionales y Servicio Geológico de EE. UU."),
+            ],
+            "more": [
+                T("Rocky Mountain National Park: nps.gov/romo", "Parque Nacional Rocky Mountain: nps.gov/romo"),
+                T("Arapaho and Roosevelt National Forests: fs.usda.gov/arp",
+                  "Bosques Nacionales Arapaho y Roosevelt: fs.usda.gov/arp"),
+                T("LANDFIRE: landfire.gov", "LANDFIRE: landfire.gov"),
+            ],
+        },
+    },
+    # ------------------------------------------------------------------ 2
+    {
+        "id": 2,
+        "color": "#3b8ec2",
+        "title": T("Water & Glaciers", "Agua y glaciares"),
+        "short": T("Glaciers, creeks and Barker Reservoir", "Glaciares, arroyos y el embalse Barker"),
+        "slides": [
+            {"view": 11,
+             "head": T("Five small glaciers", "Cinco glaciares pequeños"),
+             "text": T(
+                 "Five small glaciers sit high on the Continental Divide: Arapaho, "
+                 "Arikaree, Navajo, Isabelle and Fair. The white dots show them. "
+                 "Arapaho is the largest glacier in Colorado.",
+                 "Cinco glaciares pequeños están en lo alto de la Divisoria "
+                 "Continental: Arapaho, Arikaree, Navajo, Isabelle y Fair. Son los "
+                 "puntos blancos. Arapaho es el glaciar más grande de Colorado."),
+             "key": [K("#ebfaff", "Glacier", "Glaciar", "dot")]},
+            {"view": 12,
+             "head": T("Meltwater heads downhill", "El deshielo corre cuesta abajo"),
+             "text": T(
+                 "Follow the dotted lines downhill from the ice. Arapaho and "
+                 "Arikaree glaciers feed North Boulder Creek, and that creek carries "
+                 "drinking water to the city of Boulder.",
+                 "Siga las líneas de puntos cuesta abajo desde el hielo. Los "
+                 "glaciares Arapaho y Arikaree alimentan North Boulder Creek, y ese "
+                 "arroyo lleva agua potable a la ciudad de Boulder."),
+             "key": [K("#ebfaff", "Glacier", "Glaciar", "dot"),
+                     K("#c8d8e0", "Meltwater path", "Camino del deshielo", "dash"),
+                     K("#285faa", "Creek", "Arroyo", "line")]},
+            {"view": 13,
+             "head": T("Snow fills Barker Reservoir", "La nieve llena el embalse Barker"),
+             "text": T(
+                 "Barker Reservoir is the lake beside Nederland. It fills with "
+                 "melted snow from the outlined land. Middle Boulder Creek and the "
+                 "streams that join it bring the water down.",
+                 "El embalse Barker es el lago junto a Nederland. Se llena con la "
+                 "nieve derretida de la zona marcada. Middle Boulder Creek y los "
+                 "arroyos que se le unen traen el agua."),
+             "key": [K("#00263a", "Land that drains to Barker", "Tierra que desagua en Barker", "outline_fill"),
+                     K("#00d7ff", "Streams to Barker", "Arroyos hacia Barker", "line")]},
+            {"view": 2,
+             "head": T("All the creeks together", "Todos los arroyos juntos"),
+             "text": T(
+                 "Snow melts in late spring and the creeks run high. Barker Dam has "
+                 "held back Middle Boulder Creek since 1910. The reservoir can "
+                 "supply up to 40 percent of Boulder's water.",
+                 "La nieve se derrite a finales de la primavera y los arroyos "
+                 "crecen. La presa Barker retiene Middle Boulder Creek desde 1910. "
+                 "El embalse puede dar hasta el 40 por ciento del agua de Boulder."),
+             "key": [K("#00d7ff", "Streams to Barker", "Arroyos hacia Barker", "line"),
+                     K("#285faa", "Other creeks", "Otros arroyos", "line"),
+                     K("#0096ff", "Lakes and reservoirs", "Lagos y embalses")]},
+        ],
+        "sources": {
+            "from": [
+                T("Glacier locations: U.S. Geological Survey. Streams: traced from the model's own terrain.",
+                  "Ubicación de los glaciares: Servicio Geológico de EE. UU. Arroyos: trazados sobre el terreno del modelo."),
+                T("Barker Reservoir and Boulder's water: City of Boulder.",
+                  "Embalse Barker y el agua de Boulder: Ciudad de Boulder."),
+                T("Glacier studies: University of Colorado Mountain Research Station; Arctic, Antarctic, and Alpine Research, 2010.",
+                  "Estudios de los glaciares: Mountain Research Station, Universidad de Colorado; Arctic, Antarctic, and Alpine Research, 2010."),
+            ],
+            "more": [
+                T("City of Boulder: bouldercolorado.gov", "Ciudad de Boulder: bouldercolorado.gov"),
+                T("U.S. Geological Survey: usgs.gov", "Servicio Geológico de EE. UU.: usgs.gov"),
+                T("Arapaho and Roosevelt National Forests: fs.usda.gov/arp",
+                  "Bosques Nacionales Arapaho y Roosevelt: fs.usda.gov/arp"),
+            ],
+        },
+    },
+    # ------------------------------------------------------------------ 3
+    {
+        "id": 3,
+        "color": "#c98a3a",
+        "title": T("Animal Migration", "Migración animal"),
+        "short": T("Elk, moose, deer and bears through the year", "Uapitíes, alces, venados y osos durante el año"),
+        "slides": [
+            {"view": 14,
+             "head": T("Elk in summer", "El uapití en verano"),
+             "text": T(
+                 "Elk spend the summer up high, in the green areas. Calves are born "
+                 "from late May into June. Pink stripes mark the places cows go to "
+                 "give birth.",
+                 "El uapití (elk) pasa el verano en lo alto, en las zonas verdes. "
+                 "Las crías nacen de finales de mayo a junio. Las rayas rosas marcan "
+                 "los lugares adonde van las hembras a parir."),
+             "key": [K("#1e692d", "Summer range", "Área de verano"),
+                     K("#3cbe50", "Herds gather here", "Aquí se juntan las manadas"),
+                     K("#ff50c3", "Calving area", "Zona de cría", "hatch", 135)]},
+            {"view": 15,
+             "head": T("Elk in winter", "El uapití en invierno"),
+             "text": T(
+                 "Deep snow buries their food, so the herds move down to the blue "
+                 "areas for winter. Colorado has more than 280,000 elk, the largest "
+                 "population in the world.",
+                 "La nieve profunda entierra su alimento, así que las manadas bajan "
+                 "a las zonas azules para el invierno. Colorado tiene más de 280,000 "
+                 "uapitíes, la población más grande del mundo."),
+             "key": [K("#285ae1", "Winter range", "Área de invierno"),
+                     K("#50d2ff", "Herds gather here", "Aquí se juntan las manadas")]},
+            {"view": 16,
+             "head": T("Crossing the road", "Cruzar la carretera"),
+             "text": T(
+                 "The yellow lines are routes herds follow between seasons. Red "
+                 "marks the spots they cross a highway. On another Colorado highway, "
+                 "wildlife bridges and underpasses cut collisions by about 90 "
+                 "percent.",
+                 "Las líneas amarillas son rutas que las manadas siguen entre "
+                 "estaciones. El rojo marca los puntos donde cruzan una carretera. "
+                 "En otra carretera de Colorado, puentes y pasos para fauna "
+                 "redujeron los choques cerca de un 90 por ciento."),
+             "key": [K("#ffe100", "Migration route", "Ruta migratoria", "line"),
+                     K("#ff2d2d", "Highway crossing", "Cruce de carretera", "line")]},
+            {"view": 7,
+             "head": T("Moose", "Alce (moose)"),
+             "text": T(
+                 "Colorado released 24 moose in North Park in 1978 and 1979. About "
+                 "3,000 now live across the mountains. They eat the willows that "
+                 "grow along creeks.",
+                 "Colorado soltó 24 alces en North Park en 1978 y 1979. Hoy unos "
+                 "3,000 viven por las montañas. Comen los sauces que crecen junto a "
+                 "los arroyos."),
+             "key": [K("#2350d7", "Winter range", "Área de invierno"),
+                     K("#00cdaf", "Best habitat", "Mejor hábitat"),
+                     K("#46d75a", "Moose gather here", "Aquí se juntan", "hatch", 45)]},
+            {"view": 8,
+             "head": T("Mule deer", "Venado bura"),
+             "text": T(
+                 "Mule deer come down to the blue areas for winter and eat shrubs. "
+                 "Some Colorado herds walk 60 miles or more between their summer and "
+                 "winter ranges.",
+                 "El venado bura baja a las zonas azules para el invierno y come "
+                 "arbustos. Algunas manadas de Colorado caminan 60 millas o más "
+                 "entre sus áreas de verano y de invierno."),
+             "key": [K("#2350d7", "Winter range", "Área de invierno"),
+                     K("#46d7ff", "Herds gather here", "Aquí se juntan las manadas")]},
+            {"view": 9,
+             "head": T("Black bears", "Osos negros"),
+             "text": T(
+                 "In fall a black bear eats about 20,000 calories a day to fatten up "
+                 "for winter. Orange stripes mark the places bears and people most "
+                 "often run into trouble.",
+                 "En otoño un oso negro come unas 20,000 calorías al día para "
+                 "engordar antes del invierno. Las rayas naranjas marcan los lugares "
+                 "donde osos y personas tienen problemas más a menudo."),
+             "key": [K("#32963f", "Summer feeding", "Alimentación de verano"),
+                     K("#ffc328", "Fall feeding", "Alimentación de otoño"),
+                     K("#ff7d00", "Bear and people conflicts", "Conflictos con personas", "hatch", 45)]},
+        ],
+        "sources": {
+            "from": [
+                T("Ranges and routes on the model: Colorado Parks and Wildlife, Species Activity Mapping.",
+                  "Áreas y rutas del modelo: Colorado Parks and Wildlife, Species Activity Mapping."),
+                T("Animal facts: Colorado Parks and Wildlife; National Park Service.",
+                  "Datos sobre los animales: Colorado Parks and Wildlife; Servicio de Parques Nacionales."),
+                T("Wildlife crossings: Colorado Department of Transportation, Highway 9 study, 2015 to 2020.",
+                  "Pasos de fauna: Departamento de Transporte de Colorado, estudio de la carretera 9, 2015 a 2020."),
+            ],
+            "more": [
+                T("Colorado Parks and Wildlife: cpw.state.co.us", "Colorado Parks and Wildlife: cpw.state.co.us"),
+                T("Rocky Mountain National Park: nps.gov/romo", "Parque Nacional Rocky Mountain: nps.gov/romo"),
+                T("Colorado Department of Transportation: codot.gov", "Departamento de Transporte de Colorado: codot.gov"),
+            ],
+        },
+    },
+    # ------------------------------------------------------------------ 4
+    {
+        "id": 4,
+        "color": "#b0566b",
+        "title": T("Nederland Infrastructure", "Infraestructura de Nederland"),
+        "short": T("Roads, homes, water and power", "Caminos, casas, agua y electricidad"),
+        "slides": [
+            {"view": 17,
+             "head": T("Roads in and out", "Caminos de entrada y salida"),
+             "text": T(
+                 "Highway 119 runs down Boulder Canyon to Boulder. The Peak to Peak "
+                 "Highway heads north toward Estes Park and south toward Black Hawk. "
+                 "It dates to 1918 and is Colorado's oldest scenic byway.",
+                 "La carretera 119 baja por el cañón de Boulder hasta Boulder. La "
+                 "carretera Peak to Peak va al norte hacia Estes Park y al sur hacia "
+                 "Black Hawk. Data de 1918 y es la ruta escénica más antigua de "
+                 "Colorado."),
+             "key": [K("#ffd21e", "State highway", "Carretera estatal", "line"),
+                     K("#ffffff", "Other roads", "Otros caminos", "line")]},
+            {"view": 18,
+             "head": T("Homes in the forest", "Casas en el bosque"),
+             "text": T(
+                 "Each orange dot is a building. Many homes sit deep in the forest, "
+                 "and wildfire is a real danger there. In July 2016 the Cold Springs "
+                 "Fire burned 528 acres and eight homes near town.",
+                 "Cada punto naranja es un edificio. Muchas casas están dentro del "
+                 "bosque, y allí los incendios son un peligro real. En julio de 2016 "
+                 "el incendio Cold Springs quemó 528 acres y ocho casas cerca del "
+                 "pueblo."),
+             "key": [K("#ffaa5a", "Building", "Edificio", "dot"),
+                     K("#ff2d2d", "Fire station", "Estación de bomberos", "dot")]},
+            {"view": 19,
+             "head": T("Water and power", "Agua y electricidad"),
+             "text": T(
+                 "Barker Dam stands 175 feet tall. It was finished in 1910 to make "
+                 "electricity. The City of Boulder bought it in 2001 and now runs it "
+                 "mostly for drinking water.",
+                 "La presa Barker mide 175 pies de alto. Se terminó en 1910 para "
+                 "generar electricidad. La ciudad de Boulder la compró en 2001 y hoy "
+                 "la usa sobre todo para agua potable."),
+             "key": [K("#2d6eff", "Reservoir", "Embalse"),
+                     K("#3ccdff", "Dam and water pipes", "Presa y tuberías de agua", "line"),
+                     K("#78ff50", "Power line", "Línea eléctrica", "line")]},
+            {"view": 20,
+             "head": T("A railroad under the Divide", "Un tren bajo la Divisoria"),
+             "text": T(
+                 "The pink line is the railroad. Along the dashes, trains run 6.2 "
+                 "miles through the Moffat Tunnel, under the Continental Divide. The "
+                 "tunnel opened in 1928 and still carries freight and Amtrak trains.",
+                 "La línea rosa es el ferrocarril. En el tramo punteado, los trenes "
+                 "recorren 6.2 millas por el túnel Moffat, bajo la Divisoria "
+                 "Continental. El túnel se abrió en 1928 y aún lleva trenes de carga "
+                 "y de Amtrak."),
+             "key": [K("#ff3cc8", "Railroad", "Ferrocarril", "line"),
+                     K("#ff3cc8", "Moffat Tunnel", "Túnel Moffat", "dash")]},
+        ],
+        "sources": {
+            "from": [
+                T("Roads, buildings, power lines and railroad: OpenStreetMap contributors.",
+                  "Caminos, edificios, líneas eléctricas y ferrocarril: colaboradores de OpenStreetMap."),
+                T("Barker Dam and hydropower: City of Boulder; Boulder Reporting Lab, 2026.",
+                  "Presa Barker y energía hidroeléctrica: Ciudad de Boulder; Boulder Reporting Lab, 2026."),
+                T("Cold Springs Fire, 2016: Boulder Office of Disaster Management.",
+                  "Incendio Cold Springs, 2016: Oficina de Manejo de Desastres de Boulder."),
+                T("Peak to Peak Byway: U.S. Forest Service. Moffat Tunnel: Wikipedia.",
+                  "Ruta Peak to Peak: Servicio Forestal de EE. UU. Túnel Moffat: Wikipedia."),
+            ],
+            "more": [
+                T("City of Boulder: bouldercolorado.gov", "Ciudad de Boulder: bouldercolorado.gov"),
+                T("Boulder County: bouldercounty.gov", "Condado de Boulder: bouldercounty.gov"),
+                T("Colorado Department of Transportation: codot.gov", "Departamento de Transporte de Colorado: codot.gov"),
+            ],
+        },
+    },
+    # ------------------------------------------------------------------ 5
+    {
+        "id": 5,
+        "color": "#e07828",
+        "title": T("Live Temperature", "Temperatura en vivo"),
+        "short": T("Air temperature right now", "Temperatura del aire ahora"),
+        # The picture is made by scripts/live_temperature.py every 10 minutes.
+        "live": True,
+        "slides": [
+            {"view": 5,
+             "head": T("The temperature right now", "La temperatura ahora mismo"),
+             "text": T(
+                 "{now}"
+                 "\n\nEach ringed dot is a weather station. Between stations the color "
+                 "is an estimate.",
+                 "{now}"
+                 "\n\nCada punto con anillo es una estación meteorológica. Entre las "
+                 "estaciones el color es una estimación."),
+             "key": TEMP_KEY},
+            {"view": 5,
+             "head": T("Higher is colder", "Más alto, más frío"),
+             "text": T(
+                 "Air cools about 3.5°F for every 1,000 feet you climb, so the peaks "
+                 "are usually colder than town. On calm, clear nights cold air can "
+                 "sink and pool in the valleys.",
+                 "El aire se enfría unos 3.5°F por cada 1,000 pies de subida, así "
+                 "que las cumbres suelen estar más frías que el pueblo. En noches "
+                 "despejadas y sin viento, el aire frío puede bajar y acumularse en "
+                 "los valles."),
+             "key": TEMP_KEY},
+        ],
+        "sources": {
+            "from": [
+                T("Live readings: Synoptic Data, from weather stations, every 10 minutes.",
+                  "Lecturas en vivo: Synoptic Data, de estaciones meteorológicas, cada 10 minutos."),
+                T("How air cools with height and settles in valleys: National Weather Service.",
+                  "Cómo el aire se enfría con la altura y se asienta en los valles: Servicio Meteorológico Nacional de EE. UU."),
+            ],
+            "more": [
+                T("National Weather Service, Boulder office: weather.gov/bou",
+                  "Servicio Meteorológico Nacional, oficina de Boulder: weather.gov/bou"),
+            ],
+        },
+    },
+]
