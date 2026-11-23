@@ -1,0 +1,194 @@
+// noprotect
+const API_KEY = 'REDACTED - the real key is in ~/.config/nederland/synoptic_key on the Pi';
+
+const CENTER_LAT = 39.982, CENTER_LON = -105.509;
+const RADIUS_MI = 5;
+
+const LAT_SPAN = RADIUS_MI / 69.0;
+const LON_SPAN = RADIUS_MI / (69.0 * Math.cos(CENTER_LAT * Math.PI / 180));
+const N = CENTER_LAT + LAT_SPAN, S = CENTER_LAT - LAT_SPAN;
+const W = CENTER_LON - LON_SPAN, E = CENTER_LON + LON_SPAN;
+
+const REFRESH_MS = 10 * 60 * 1000;
+
+const T_COLD = 32, T_MID = 66, T_HOT = 100;
+const COLD = [0, 70, 255];
+const MID = [255, 225, 0];
+const HOT = [230, 0, 0];
+
+const BAND = 1;
+const FIELD_RES = 120;
+const IDW_POWER = 2;
+
+let token = null;
+let stations = [];
+let points = [];
+let tempGrid;
+let field;
+let status = 'Getting token...';
+
+function setup() {
+  const s = min(windowWidth, windowHeight);
+  createCanvas(s, s);
+  textFont('sans-serif');
+
+  field = createGraphics(FIELD_RES, FIELD_RES);
+  field.pixelDensity(1);
+  tempGrid = new Float32Array(FIELD_RES * FIELD_RES);
+
+  getToken();
+}
+
+function getToken() {
+  loadJSON(
+    `https://api.synopticdata.com/v2/auth?apikey=${API_KEY}`,
+    data => {
+      token = data.TOKEN || API_KEY;
+      start();
+    },
+    err => {
+      console.warn('Auth failed, trying the string as a token:', err);
+      token = API_KEY;
+      start();
+    }
+  );
+}
+
+function start() {
+  fetchStations();
+  setInterval(fetchStations, REFRESH_MS);
+}
+
+function fetchStations() {
+  const queryRadius = (RADIUS_MI * Math.SQRT2).toFixed(2);
+  const url = 'https://api.synopticdata.com/v2/stations/latest' +
+    `?radius=${CENTER_LAT},${CENTER_LON},${queryRadius}` +
+    '&vars=air_temp&within=60&units=english' +
+    `&token=${token}`;
+
+  status = 'Loading stations...';
+  loadJSON(
+    url,
+    data => {
+      if (data.SUMMARY && data.SUMMARY.RESPONSE_CODE !== 1) {
+        status = 'API error: ' + data.SUMMARY.RESPONSE_MESSAGE;
+        console.error(data.SUMMARY);
+        return;
+      }
+      stations = data.STATION || [];
+      buildPoints();
+      buildGrid();
+      buildField();
+      status = `${points.length} stations - updated ${nf(hour(), 2)}:${nf(minute(), 2)}`;
+    },
+    err => {
+      status = 'Request failed - see console';
+      console.error(err);
+    }
+  );
+}
+
+function buildPoints() {
+  points = [];
+  for (const s of stations) {
+    const obs = s.OBSERVATIONS && s.OBSERVATIONS.air_temp_value_1;
+    if (!obs || obs.value == null) continue;
+    const lat = parseFloat(s.LATITUDE), lon = parseFloat(s.LONGITUDE);
+    if (lat > N || lat < S || lon < W || lon > E) continue;
+    points.push({
+      u: (lon - W) / (E - W),
+      v: (N - lat) / (N - S),
+      t: obs.value
+    });
+  }
+}
+
+function blendRGB(a, b, amt) {
+  return [
+    a[0] + (b[0] - a[0]) * amt,
+    a[1] + (b[1] - a[1]) * amt,
+    a[2] + (b[2] - a[2]) * amt
+  ];
+}
+
+function tempRGB(t) {
+  if (t <= T_MID) {
+    const amt = Math.min(Math.max((t - T_COLD) / (T_MID - T_COLD), 0), 1);
+    return blendRGB(COLD, MID, amt);
+  }
+  const amt = Math.min(Math.max((t - T_MID) / (T_HOT - T_MID), 0), 1);
+  return blendRGB(MID, HOT, amt);
+}
+
+function estimateTemp(u, v) {
+  let num = 0, den = 0;
+  for (let k = 0; k < points.length; k++) {
+    const p = points[k];
+    const dx = u - p.u, dy = v - p.v;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < 1e-10) return p.t;
+    const w = IDW_POWER === 2 ? 1 / d2 : 1 / Math.pow(d2, IDW_POWER / 2);
+    num += w * p.t;
+    den += w;
+  }
+  return num / den;
+}
+
+function buildGrid() {
+  if (points.length === 0) return;
+  for (let j = 0; j < FIELD_RES; j++) {
+    for (let i = 0; i < FIELD_RES; i++) {
+      tempGrid[j * FIELD_RES + i] = estimateTemp((i + 0.5) / FIELD_RES, (j + 0.5) / FIELD_RES);
+    }
+  }
+}
+
+function buildField() {
+  if (points.length === 0) return;
+  field.loadPixels();
+  const px = field.pixels;
+  for (let n = 0; n < FIELD_RES * FIELD_RES; n++) {
+    const bandMid = Math.floor(tempGrid[n] / BAND) * BAND + BAND / 2;
+    const c = tempRGB(bandMid);
+    const idx = 4 * n;
+    px[idx] = c[0];
+    px[idx + 1] = c[1];
+    px[idx + 2] = c[2];
+    px[idx + 3] = 255;
+  }
+  field.updatePixels();
+}
+
+function draw() {
+  background(0);
+
+  if (points.length > 0) image(field, 0, 0, width, height);
+
+  for (const p of points) {
+    const x = p.u * width, y = p.v * height;
+    const c = tempRGB(p.t);
+
+    noStroke();
+    fill(c[0], c[1], c[2]);
+    circle(x, y, 16);
+
+    stroke(0);
+    strokeWeight(3);
+    fill(255);
+    textAlign(CENTER, BOTTOM);
+    textSize(16);
+    text(`${Math.round(p.t)}°F`, x, y - 11);
+  }
+
+  stroke(0);
+  strokeWeight(3);
+  fill(255);
+  textSize(12);
+  textAlign(LEFT, BOTTOM);
+  text(status, 10, height - 10);
+}
+
+function windowResized() {
+  const s = min(windowWidth, windowHeight);
+  resizeCanvas(s, s);
+}
