@@ -65,7 +65,7 @@ Reference: Nederland town center (39.9614, -105.5108) is fx = 0.744, fy = 0.369,
 ### Where pictures go on the Pi
 
 - Desktop folder `~/Desktop/Nederland Layer Images/`, one numbered sub-folder per mapper view (one or two digits); file names are free, the newest picture in a folder wins, hot-reloaded within seconds; `STATUS.txt` there reports what each view uses.
-- The mapper (`LayerSource.cpp`) has 24 views, 0 to 23, since V2. All 23 picture views report OK in `STATUS.txt` of the 23:39 backup.
+- The mapper (`LayerSource.cpp`) has 24 views, 0 to 23, since V2. All 23 picture views report OK in `STATUS.txt` of the 23:39 backup. The glacier timeline (2026-11-23) needs views 24 to 27 added; see `nederland-projection/FOR_PI_SESSION.md`.
 
 | View | Folder / picture on the Pi | Made by | Shown on a slide |
 |---:|---|---|---|
@@ -93,13 +93,17 @@ Reference: Nederland town center (39.9614, -105.5108) is fx = 0.744, fy = 0.369,
 | 21 | `21 Foliage - Around Town/21_foliage_around_town.png` | Pi, derived from 1 | Foliage, around town |
 | 22 | `22 Foliage - High Forest/22_foliage_high_forest.png` | Pi, derived from 1 | Foliage, high forest |
 | 23 | `23 Foliage - Above the Trees/23_foliage_above_the_trees.png` | Pi, derived from 1 | Foliage, above the trees |
+| 24 | `24 Glacier - 1900/24_glacier_1900.png` | cloud session, `make_glacier_timeline.py` | Water, glacier timeline (1900) |
+| 25 | `25 Glacier - 1960/25_glacier_1960.png` | cloud session | Water, glacier timeline (1960) |
+| 26 | `26 Glacier - 1973/26_glacier_1973.png` | cloud session | Water, glacier timeline (1973) |
+| 27 | `27 Glacier - 1999/27_glacier_1999.png` | cloud session | Water, glacier timeline (1999) and the three slides after it |
 
 ### Slides and the view each one projects (V2)
 
 | Topic | Views in slide order |
 |---|---|
 | Foliage | 1 → 21 around town → 22 high forest → 23 above the trees → 1 with the full key |
-| Water | 11 glaciers only → 12 glacier meltwater → 13 land that fills Barker → 2 all creeks |
+| Water | 11 glaciers only → 24-27 glacier timeline (animated, see below) → 27 thinner → 27 the 2026 melt → 27 the last corner → 12 glacier meltwater → 13 land that fills Barker → 2 all creeks |
 | Animals | 14 elk summer → 15 elk winter → 16 elk routes and crossings → 7 moose → 8 mule deer → 9 black bear |
 | Infrastructure | 17 roads → 18 homes and fire stations → 19 water and power → 20 railroad |
 | Temperature | 5 → 5 |
@@ -118,6 +122,14 @@ Each topic ends with a Sources slide that keeps the last picture. Bighorn sheep 
   - 21 to 23 (foliage with one life zone lit, the rest at 16%) are fine as derived.
 - If a colour changes, say so: the slide keys in `controller/exhibit_content.py` must match.
 - **Delivery:** put the PNG on the stick and say which view number it is for. The Pi session copies it into the folder whose name starts with that number and takes that view out of `make_story_pictures.py` (otherwise the script's newer file would win).
+
+### Glacier timeline: views 24 to 27 (made in the cloud session 2026-11-23, not yet on the Pi)
+
+- User request 2026-11-23: animate the glacier projection to show how the glaciers have shrunk over time, with touchscreen pages to match.
+- Data: Arapaho Glacier is the one glacier on the model with a measured area series: 1900 0.34 km2, 1960 0.25, 1973 about 0.23, 1999 0.16 (Haugen et al. 2010; details and sources in `controller/glacier_record.py` and `SOURCES.md`). Only measured years are shown; nothing is interpolated between them.
+- Picture per year (`scripts/make_glacier_timeline.py`, PIL): black; a filled disc (235,250,255) of exactly the measured area at the model's scale, centred on the GNIS point (40.02328, -105.64780 = pixel 333.7, 249.6), drawn as an ellipse 1.78x wide so it is round on the model; from 1960 on a 2 px ring (120,180,210) at the 1900 size. Disc size in the 1280 x 720 picture: 1900 34.9 x 19.6 px, 1999 23.9 x 13.4 px (about 12.5 mm and 8.6 mm across on the 18 in print the user switched to on 2026-11-17; 16.6 mm and 11.4 mm on the 24 in mesh described above). The disc shows the area, not the outline: no glacier outlines for these years are on hand. GLIMS outlines would be the upgrade.
+- Animation: no change to the mapper beyond four more views. The touchscreen widget `controller/glacier_timeline.py` moves a play head along 1900 to 1999 at 15 years a second and sends `/layer 24..27` as it reaches each measured year; the mapper's cross-dissolve (0.8 s) blends one disc into the next. Loops: 1.5 s on 1900, 3.5 s on 1999.
+- The other four glaciers are not drawn on these views (no area series for them in the sources used).
 
 ### Legends and text: NOT on the projection (decided by user, 2026-11-10)
 
@@ -257,4 +269,4 @@ Closed since the 14:07 backup: water layer installed; calibration redone and hex
 - 2026-11-11 17:23: water layer `2_water.png` installed on the Pi. 20:27: the stick was emptied of old zips at the user's request.
 - 2026-11-11 22:00: software V1 frozen. 22:20: software V2 (slides, a picture per slide, views 11 to 23, sources). 23:30 to 23:40: marker words only on the home screen, short Sources slide, wording pass.
 - 2026-11-11 23:42: this spec synced to the 23:39 backup; the Pi's NOTES.md, HOW_IT_WORKS.md, SOURCES.md, FOR_CLOUD_SESSION.md, Code.txt, release READMEs, `exhibit_content.py` and `make_story_pictures.py` stored in the project under `pi/`.
-
+- 2026-11-23: glacier timeline (views 24 to 27, `controller/glacier_timeline.py`, four new Water slides) made in the cloud session; Pi steps in `nederland-projection/FOR_PI_SESSION.md` (project doc `glacier-timeline/FOR_PI_SESSION.md`).
