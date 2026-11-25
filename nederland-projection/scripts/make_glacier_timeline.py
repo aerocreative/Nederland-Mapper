@@ -5,13 +5,13 @@ Each picture is Arapaho Glacier in one year it was measured (1900, 1960, 1973,
 1999). The touchscreen steps through them and the mapper's cross-dissolve
 carries the projection from one measurement to the next.
 
-What is drawn, and why:
+Each picture holds:
   * A filled disc, ice white (235, 250, 255) like the glacier dots of view 11,
     covering exactly the measured area at true scale on the model. The disc is
     centred on the USGS GNIS point for the glacier. It shows HOW MUCH ground the
     ice covered, not its outline (no outlines for these years are on hand).
-  * From 1960 on, a thin pale-blue (120, 180, 210) ring just outside the 1900 size, so the
-    loss stays visible against where the ice used to reach.
+  * From 1960 on, a thin pale-blue (120, 180, 210) ring just outside the 1900
+    size, so the loss stays visible against where the ice used to reach.
   * Nothing else: black = no light, no text, no "You are here" marker (the
     mapper draws that).
 
