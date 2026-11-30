@@ -182,3 +182,10 @@ system config, addon patches) plus fresh copies of `NOTES.md`, this file, `SOURC
    Copy `layer-images/Nederland Layer Images` to `~/Desktop/`.
 6. Copy `system-config/autostart/*` to `~/.config/autostart/`, `system-config/desktop/*` to `~/Desktop/`, `system-config/libfm/libfm.conf` to `~/.config/libfm/`.
 7. Run the system tuning script, reboot. Expect `DISPLAY=:0 xrandr --listmonitors` to show DSI-1 primary at +0+0 and HDMI-1 1280×720 at +800+0.
+
+## Changes come from GitHub (since 2026-11-30)
+
+Everything is kept in the private GitHub repo `aerocreative/Nederland-Mapper`. Make changes there (merge them into `main`). The Pi
+checks every 5 minutes and installs what is new. If the exhibit is running it restarts by itself, but only while it shows the home screen.
+Update now: `~/nederland-projection/scripts/update_from_github.sh`. What happened: `grep update: ~/nederland-projection/logs/events.log`.
+A change that does not build is not installed; the exhibit keeps the version it has. Replaced files are kept in `~/backups/github-update/`.

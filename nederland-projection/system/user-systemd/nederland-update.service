@@ -1,0 +1,10 @@
+[Unit]
+Description=Install Nederland Mapper changes from GitHub
+
+[Service]
+Type=oneshot
+KillMode=process
+TimeoutStartSec=30min
+Nice=10
+Environment=DISPLAY=:0
+ExecStart=%h/nederland-projection/scripts/update_from_github.sh

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Nederland Projection
+Comment=Starts NederlandMapper on the projector and the touchscreen controller
+Exec=/home/map/nederland-projection/scripts/start_all.sh
+X-GNOME-Autostart-enabled=true

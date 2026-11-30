@@ -17,11 +17,18 @@ This repo holds the project's written record and the source files kept outside t
 | `nederland-projection/scripts/make_story_pictures.py` | Builds the single-slide pictures (views 11 to 16 and 21 to 23) from the full layer pictures |
 | `p5/Code.txt` | The original p5.js live temperature sketch (Synoptic Data), API key removed |
 | `releases/README_V1.txt`, `README_V2.txt` | Notes and SHA-256 checksums for the frozen V1 and V2 release zips |
+| `layer-images/`, `button-pictures/` | The Pi's layer pictures and menu photos (installed to the Desktop) |
+| `pi-state/` | Record of the saved projection mapping and desktop configuration; not installed automatically |
+
+## How changes reach the Pi
+
+This repo is the single home of the project. Merge a change into `main` and the Pi installs it within about 5 minutes
+(`nederland-projection/scripts/update_from_github.sh`). It is checked and built first; if that fails the Pi keeps what it has.
+Don't edit files on the Pi directly.
 
 ## Not in this repo
 
-- Layer pictures, the CartTerra DEM and STL files, and the release zips.
-- The mapper binary and the saved projection mapping (they belong to one Pi), logs, `update-backups/` and the cached OpenStreetMap data in `map-data/`.
+- The CartTerra DEM and STL files, the release zips, the mapper binary, logs and `update-backups/`.
 - Any API key. The Synoptic key lives on the Pi in `~/.config/nederland/synoptic_key`.
 
 ## Ground rules for the projection

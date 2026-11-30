@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Restart Nederland Projection
+Comment=Stop and start the projector mapping and the touchscreen menu again
+Exec=/home/map/nederland-projection/scripts/restart_all.sh
+Icon=/home/map/nederland-projection/icons/nederland-mapper.png
+Terminal=false
+Categories=Graphics;
