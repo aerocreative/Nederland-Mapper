@@ -50,6 +50,7 @@ except ImportError:       # without it the bars show a drawn placeholder scene
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from exhibit_content import TOPICS as LAYERS    # noqa: E402
 from staff_guide import GUIDE                   # noqa: E402
+from glacier_timeline import GlacierTimeline
 
 # Staff guide (staff_guide.py): shown after every start, before the visitor menu.
 GUIDE_AT_LAUNCH = True
@@ -231,6 +232,7 @@ def find_dsi_geometry():
 # --------------------------------------------------------------------------
 
 INPUT_POLL_MS = 2000
+TIMELINE_H = 150          # height of the glacier timeline under its slide's text
 FIT_MIN_PX = 20      # slide text is never shrunk below this (px); keep slides short enough
 SOURCES_PX = (21, 13)   # the Sources slide: preferred and smallest text size (px)
 
@@ -619,8 +621,10 @@ class ControllerApp:
         self._place_home_controls()
         if self.detail is not None and self.detail.winfo_exists():
             layer, page = self.detail.layer, self.detail.page
+            timeline = self.detail.timeline
+            resume = (timeline.year(), timeline.playing) if timeline is not None else None
             self.detail.destroy()
-            self.detail = self._build_detail(layer, page)     # same slide, same picture
+            self.detail = self._build_detail(layer, page, resume)   # same slide, same picture
             self._swap(self.detail)
         elif on_home:
             self._swap(self.home)
@@ -1112,13 +1116,20 @@ class ControllerApp:
 
     # ---- a topic: slides ------------------------------------------------------------
 
-    def _build_detail(self, layer, start_page=0):
+    def _project(self, view):
+        """Project `view` unless it is already up (re-sent if the projector restarts)."""
+        if view != self.current_layer:
+            self.current_layer = view
+            self.link.set_layer(view)
+
+    def _build_detail(self, layer, start_page=0, timeline_resume=None):
         """The slides of one topic. Layout, top to bottom: Home (left) / topic
         name / language (right); the slide's heading; its text with the key of
         that slide underneath; Back / progress dots / Next."""
         lang = self.lang
         frame = tk.Frame(self.container, bg=BG)
         frame.layer, frame.page = layer, start_page
+        frame.timeline = None            # GlacierTimeline while its slide is up
         color = layer["color"]
         slides = layer["slides"]
         sources = layer.get("sources") or {}
@@ -1174,7 +1185,9 @@ class ControllerApp:
                 return
             w = panel.winfo_width() - 2 * self.pad
             h = panel.winfo_height() - 2 * self.pad
-            if state["key"]:
+            if frame.timeline is not None:
+                h -= TIMELINE_H + self.pad
+            elif state["key"]:
                 h -= self._key_height(len(state["key"])) + self.pad
             if w < 50 or h < 30:
                 return
@@ -1193,6 +1206,11 @@ class ControllerApp:
 
         def show_page(i):
             frame.page = i
+            if frame.timeline is not None:
+                frame.timeline.destroy()                 # stops its timer too
+                frame.timeline = None
+            start_year, playing = show_page.resume or (None, True)   # set by a language switch
+            show_page.resume = None
             on_sources = i >= len(slides)
             if on_sources:
                 head = self.ui("sources")
@@ -1207,10 +1225,17 @@ class ControllerApp:
             else:
                 slide = slides[i]
                 # Project this slide's picture (not sent again if it is already up,
-                # so switching language does not touch the projector).
-                if slide["view"] != self.current_layer:
-                    self.current_layer = slide["view"]    # re-sent if the projector restarts
-                    self.link.set_layer(slide["view"])
+                # so switching language does not touch the projector). An animated
+                # timeline sends the view of the year it opens on itself.
+                if slide.get("timeline") == "arapaho":
+                    frame.timeline = GlacierTimeline(
+                        panel, lang=lang, on_view=self._project, start_year=start_year, autoplay=playing,
+                        height=TIMELINE_H,
+                        theme={"bg": PANEL, "fg": TEXT, "muted": MUTED, "accent": color,
+                               "button": BG, "font": self.family})
+                    frame.timeline.pack_propagate(False)
+                else:
+                    self._project(slide["view"])
                 head = slide["head"].get(lang) or slide["head"]["en"]
                 body = slide.get("text")
                 if body is not None:
@@ -1230,13 +1255,15 @@ class ControllerApp:
             if body is None:                                   # a slide that is only a key
                 key_cv.pack(fill="both", expand=True, padx=self.pad, pady=self.pad)
             else:
-                if key:
+                if frame.timeline is not None:                 # takes the key's place
+                    frame.timeline.pack(side="bottom", fill="x", padx=self.pad, pady=(0, self.pad))
+                elif key:
                     key_cv.configure(height=self._key_height(len(key)))
                     key_cv.pack(side="bottom", fill="x", padx=self.pad, pady=(0, self.pad))
                 txt.configure(text=body)
                 txt.pack(fill="both", expand=True, padx=self.pad, pady=self.pad)
                 fit()
-            self.root.after_idle(lambda: self._draw_key(key_cv, state["key"]))
+            self.root.after_idle(lambda: key_cv.winfo_exists() and self._draw_key(key_cv, state["key"]))
 
             last = i == total - 1
             dots.configure(text="  ".join("●" if k == i else "○" for k in range(total)))
@@ -1247,6 +1274,7 @@ class ControllerApp:
             next_btn.configure(text=self.ui(label))
             next_btn.grid_configure(ipadx=(widest - self.fonts["nav"].measure(self.ui(label))) // 2 + 2 * self.pad)
 
+        show_page.resume = timeline_resume
         show_page(max(0, min(start_page, total - 1)))
         return frame
 
