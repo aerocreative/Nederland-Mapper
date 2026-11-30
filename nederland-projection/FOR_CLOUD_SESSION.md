@@ -1,54 +1,76 @@
 # For the cloud session ("Projection Mapping Software")
 
-Written by the Pi session (on the Raspberry Pi). This file is the hand-off: what changed on the Pi since
-you last saw it, which of your stored files are now out of date, and what would be useful from you. The Pi session
-rewrites it at the end of every working session and `backup_to_usb.sh` copies it to the stick, so the copy on the
-stick is always the current one. Newest entry first.
+Written by the Pi session (on the Raspberry Pi). Read "Start here" before changing anything.
 
-**Last updated: 2026-11-30 14:00. GitHub `main` is now the source of everything; see the newest entry.**
+**Last updated: 2026-11-30, after PR #9. GitHub `main` is the source of everything.**
 
-## NEWEST: work through GitHub (2026-11-30)
+## Start here: pick up where the Pi session left off (2026-11-30)
 
-- The user wants everything stored on GitHub (`aerocreative/Nederland-Mapper`) and all changes made there. The USB stick is only a backup now.
-- The Pi's UI, staff guide, mapper sources, scripts, pictures, cached OSM data and mapping record are in the repo (PR #4 and the PR after it).
-- The Pi installs `main` by itself within 5 minutes. Pictures go in `layer-images/<number> <name>/`; delete the old picture of a
-  view in the same commit, because the newest file in a folder wins. New views also need `LayerSource.cpp`.
-- The glacier timeline is live (28 views, 0-27). Your spec won the only conflict.
-- PR #3 (Open-Meteo) is merged with the Pi side of section 5 done; the wording pass of section 4 is done too.
+### State
 
-## How to bring your stored files up to date
+- Every pull request up to #9 is merged and none is open. **All old branches are deleted** (`glacier-timeline`, `cloud/merge-guide`,
+  `p5-open-meteo` and the Pi's own); `main` is the only branch. Their commits are in `main`'s history.
+- The Pi ran exactly `main` at commit `757482d` when this was written. The exhibit itself was stopped.
+- Done from your `FOR_PI_SESSION.md`: sections 0 to 5. Glacier timeline (views 24-27; the mapper now has 28 views, 0-27) and
+  Open-Meteo temperature are installed and tested on the Pi. Do not ask for them again.
 
-Everything is on the stick. Take the **newest** `NederlandProjection_<date>_<time>.zip` (the dated one, not the V1 or V2
-release zips) and the loose files next to it.
+### How to make a change
 
-| On the stick | What it is | What to do with it |
+1. If your copy still has an old branch checked out, leave it. Do not push it again; that would bring the deleted branch back.
+   ```
+   git fetch --prune origin
+   git switch main && git pull --ff-only
+   git switch -c cloud/<short-name>
+   ```
+   Uncommitted work on an old branch: commit it there, then `git cherry-pick` it onto the new branch.
+2. Edit, commit, push the branch, open a PR into `main`, merge it. A change left on a branch never reaches the Pi.
+   Never force push. Delete your branch after the merge.
+3. Never commit a key or token.
+4. Anything a person or the Pi session must do by hand goes in `nederland-projection/FOR_PI_SESSION.md`, as a new dated section at the top.
+
+### What happens on the Pi after you merge
+
+- `scripts/update_from_github.sh` runs when the exhibit starts and every 5 minutes. It checks Python and shell syntax, builds the
+  mapper if `NederlandMapper/src`, `addons.make` or `config.make` changed, then installs. If that fails the Pi keeps the old version until `main` moves
+  again. A running exhibit restarts only from its home screen. Syntax checks do not catch everything, so test what you can.
+- It is live for visitors within minutes. Merge only what is ready to be shown.
+
+| You change | Where in the repo | Installed on the Pi |
 |---|---|---|
-| `FOR_CLOUD_SESSION.md` | this file | read first |
-| `NOTES.md` | the Pi's full record: V2 section near the top, Running plan with dates | replace your copy |
-| `HOW_IT_WORKS.md` | operator guide, rewritten for V2 | replace your copy |
-| `SOURCES.md` | every fact on the slides with its source and web address; V1 facts dropped as unverified | new, store it |
-| `MAP_SPEC.md` | the Pi's copy of your spec with a V2 note at the top | compare, then update your master (list below) |
-| newest dated zip | whole project, mapper as built, all layer pictures, system config | replace the older zip you hold |
-| `NederlandProjection_V1.zip`, `NederlandProjection_V2.zip` + READMEs | frozen releases | keep as references, do not edit |
-| `Code.txt` | the p5.js temperature sketch, API key blanked | unchanged |
+| Visitor text, map keys, sources | `nederland-projection/controller/exhibit_content.py` (+ `SOURCES.md`) | automatically |
+| A layer picture | `layer-images/<number> <name>/`; 1280 x 720, no text. Remove the old file in the same commit: the newest file in a folder wins | automatically |
+| A new view number | the picture folder, plus `LayerSource.cpp` (`layers.resize` and a `set(...)` line) | automatically, after a build |
+| Map spec | `nederland-map-spec.md` (installed as `MAP_SPEC.md`) | automatically |
+| Saved mapping / calibration, desktop settings | `pi-state/` is a record only | no |
+| `system/apply_system_tuning.sh` (root) | `nederland-projection/system/` | no, the user runs it |
 
-Inside the zip, the files that matter most to you:
+- Pictures 11-16 and 21-23 are derived by `scripts/make_story_pictures.py`, and 4, 17-20 by `make_infrastructure_map.py`. If you replace
+  a derived picture, take that view out of its script.
+- Do not edit `pi-state/`; it comes from the Pi.
 
-- `nederland-projection/controller/exhibit_content.py`: **all visitor text, map keys and sources** (new in V2).
-- `nederland-projection/controller/nederland_control.py`: the touchscreen app (large parts rewritten).
-- `nederland-projection/scripts/make_story_pictures.py`: makes the slide pictures 11-16 and 21-23 (new).
-- `nederland-projection/scripts/make_infrastructure_map.py`, `live_temperature.py`: changed.
-- `nederland-projection/NederlandMapper/src/LayerSource.cpp`: 24 views now.
-- `layer-images/Nederland Layer Images/`: every picture as installed, folders 1-4 and 6-23, plus `STATUS.txt`.
+### Where you can continue
 
-Files you may still hold that no longer exist on the Pi: `controller/legends.json` (deleted; the keys are per slide in
-`exhibit_content.py`), and the page text inside `nederland_control.py` (`LAYERS` with `pages`; moved to `exhibit_content.py`).
+1. **Spec sync (yours):** `nederland-map-spec.md` still describes 2026-11-11: "Last synced", "24 views, 0 to 23", views 24-27 "not yet on the
+   Pi", "Pi software state". Also add: projection rotated 90 degrees counterclockwise in the mapping on 2026-11-20 (pictures stay north-up).
+2. **Cold colours (needs the user's decision):** the temperature scale stops at 32 F, so on 2026-11-30 (19 to 44 F) about the western half of the
+   model was one blue. A colder low end needs `T_COLD`/`COLD` in `scripts/live_temperature.py` and `TEMP_KEY` in `exhibit_content.py`, changed together.
+   The 64 grid points also show as soft circles (inverse-distance weighting on a regular grid); bilinear interpolation would remove them.
+3. **Wind:** `p5/weather_open_meteo.js` has a Wind mode and `open_meteo.py` already returns wind. Nothing on the Pi shows it, and the user has not asked for it there.
+4. **Text:** Spanish needs a native-speaker read; a local expert should check the slides against `SOURCES.md`.
+5. **Cleaner slide pictures** from the source data: list under "What would help from you" below.
+6. **Not checked by anyone:** the glacier views and the Open-Meteo map on the physical model (the projector was unplugged), real finger taps
+   on the timeline, and automatic updates after a reboot.
+   On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
+
+### Older entries
+
+Below this point is the history. Where it says to take files from the USB stick or a zip, use the repo instead; the stick is only a backup.
 
 ## What changed on the Pi since your last package (2026-11-11 17:25)
 
 **2026-11-30 13:40, Pi desktop settings only.** The touchscreen (DSI-1) is now the main screen from login, with or without the
 projector (`~/.xsessionrc`, NOTES.md item 30). The taskbar was restored. No app code, text or picture changed; nothing for you to
-update except NOTES.md. Also note NOTES.md item 29: a GitHub merge is started and blocked on login.
+update except NOTES.md. (The GitHub merge, NOTES.md item 29, finished later that day.)
 
 - **2026-11-20 Projection rotated 90° counterclockwise on the model** (user request). Only the saved mapping changed:
   the quad's texture coordinates are now (1,0) (1,1) (0,1) (0,0) instead of (0,0) (1,0) (1,1) (0,1). Every picture is
