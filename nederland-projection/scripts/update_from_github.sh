@@ -1,6 +1,8 @@
 #!/bin/bash
 # Installs whatever is new on GitHub (aerocreative/Nederland-Mapper, branch main).
 # Run every 5 minutes by the user timer nederland-update.timer; safe to run by hand.
+# start_all.sh runs it with --at-start: at most 10 s to reach GitHub, and a change that
+# needs the mapper built (minutes) is left to the timer so the exhibit starts at once.
 #   1. fetch; stop if main has not moved and nothing is waiting
 #   2. pull into ~/nederland-mapper (fast-forward only, never reset)
 #   3. check the Python files; build the mapper if its sources changed
@@ -9,9 +11,12 @@
 # A failed check or build leaves the running exhibit as it was.
 # Never touches: the saved mapping, API keys, logs, anything needing root (system/).
 # Always the installed copy, even when this file is run from the clone.
-[ "$(cd "$(dirname "$0")/.." && pwd)" = "$HOME/nederland-projection" ] || exec "$HOME/nederland-projection/scripts/update_from_github.sh"
+[ "$(cd "$(dirname "$0")/.." && pwd)" = "$HOME/nederland-projection" ] || exec "$HOME/nederland-projection/scripts/update_from_github.sh" "$@"
 . "$(dirname "$0")/common.sh"
 CLONE="$HOME/nederland-mapper"
+AT_START=; FETCH_S=60
+[ "$1" = --at-start ] && { AT_START=1; FETCH_S=10; }
+export GIT_TERMINAL_PROMPT=0
 STATE="$HOME/.config/nederland/deployed_commit"
 BTN_DIR="$HOME/Desktop/Nederland Button Pictures"
 BAK="$HOME/backups/github-update/$(date +%Y%m%d-%H%M%S)"
@@ -35,7 +40,7 @@ restart_if_idle() {
 }
 
 cd "$CLONE" || exit 1
-timeout 60 git fetch -q origin main 2>/dev/null || { once "cannot reach GitHub"; restart_if_idle; exit 0; }
+timeout $FETCH_S git fetch -q origin main 2>/dev/null || { once "cannot reach GitHub"; restart_if_idle; exit 0; }
 new="$(git rev-parse origin/main)"; old="$(cat "$STATE" 2>/dev/null)"
 if [ "$new" = "$old" ]; then restart_if_idle; exit 0; fi
 [ "$(cat "$BAD" 2>/dev/null)" = "$new" ] && { restart_if_idle; exit 0; }   # already failed; wait for a fix
@@ -53,12 +58,13 @@ for f in "$SRC"/controller/*.py "$SRC"/scripts/*.py; do
 done
 for f in "$SRC"/scripts/*.sh; do bash -n "$f" 2>/dev/null || fail "shell error in $(basename "$f")"; done
 [ -s "$SRC/scripts/start_all.sh" ] || fail "start_all.sh missing"
-mkdir -p "$BAK"
 
 # Mapper: build first (--checksum keeps std_compat.h's time, see NOTES.md).
 APP="$SRC/NederlandMapper"
 if [ -n "$(rsync -rcn --out-format=%n "$APP/src/" "$OF_APP_DIR/src/")" ] \
    || ! cmp -s "$APP/addons.make" "$OF_APP_DIR/addons.make" || ! cmp -s "$APP/config.make" "$OF_APP_DIR/config.make"; then
+  [ -n "$AT_START" ] && { once "mapper build needed for ${new:0:7}: starting the installed version first"; exit 0; }
+  mkdir -p "$BAK"
   say "building the mapper for ${new:0:7}"
   cp -a "$OF_APP_DIR/src" "$OF_APP_DIR/addons.make" "$OF_APP_DIR/config.make" "$OF_APP_DIR/bin/NederlandMapper" "$BAK/"
   rsync -a --checksum "$APP/src/" "$OF_APP_DIR/src/"
@@ -70,6 +76,7 @@ if [ -n "$(rsync -rcn --out-format=%n "$APP/src/" "$OF_APP_DIR/src/")" ] \
   fi
 fi
 
+mkdir -p "$BAK"
 # Install. Replaced files go to $BAK; files deleted on GitHub are moved there too.
 # From here on a failed copy is not recorded as deployed, so the next run tries again.
 put() { rsync -rlpc --backup --backup-dir="$BAK/$2" "${@:4}" "$1" "$3"; }
