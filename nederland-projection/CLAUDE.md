@@ -48,6 +48,26 @@ below current:
    changed" list, fix the "Last updated" line, then run the backup (which copies it loose to the stick together with
    CLAUDE.md, HOW_IT_WORKS.md, SOURCES.md and MAP_SPEC.md).
 
+10. **GitHub is the home of everything (user instruction, 2026-11-30: "everything to be stored and saved on the github repo, and all
+   changes to be made there").** Edit only in the working copy `~/nederland-mapper` (this file is `nederland-projection/CLAUDE.md` there,
+   the map spec is `nederland-map-spec.md`): `git switch main && git pull`, new branch, edit, commit, push, `gh pr create`, `gh pr merge`,
+   back to `main`. The Pi's updater then installs it (within 5 min, or run `scripts/update_from_github.sh`). Never edit `~/CLAUDE.md`,
+   `~/nederland-projection/` or the oF app's `src/` directly: the next update overwrites them (old copies go to
+   `~/backups/github-update/`). Leave the clone clean and on `main`, or updates wait. After changing pictures or the calibration on the Pi,
+   run `scripts/save_pi_state.sh` and commit. Never commit a key or token; never force push. Details: "Updates from GitHub" below.
+
+## Updates from GitHub (2026-11-30)
+
+- `scripts/update_from_github.sh`, run by the user timer `nederland-update.timer` (2 min after login, then every 5 min; unit files in
+  `system/user-systemd/`, installed in `~/.config/systemd/user/`). Fetches main, fast-forwards the clone, checks Python and shell syntax, builds the
+  mapper if its sources changed, copies into `~/nederland-projection`, `~/CLAUDE.md`, the two Desktop picture folders, records the commit in
+  `~/.config/nederland/deployed_commit`. Restarts a running exhibit only when the heartbeat says layer 0 (home screen); a stopped exhibit
+  stays stopped. A failed check or build keeps the running version, and that commit is not tried again until main moves.
+- Not touched by updates: saved mapping, API keys, logs, autostart/system config (`pi-state/` is a record only; restore by hand), `system/` root script.
+- Log: `logs/events.log` (lines `update:`), `/tmp/nederland_build.log`. Stop: `systemctl --user disable --now nederland-update.timer`.
+- Whoever can push to main decides what runs on this Pi. gh's login is in `~/.config/gh/hosts.yml` (plain text).
+- The ofxPiMapper addon itself is not pulled; only our app is. Its patches are in `addon-patches/ofxPiMapper.diff`.
+
 ## VERSION 2 (2026-11-11 night) - read this before the older sections
 
 `~/nederland-projection/VERSION` says `V2`. V1 is frozen in `~/Nederland-Projection-V1/` and on the stick. **Sections further
@@ -618,7 +638,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-11-30 (13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-11-30 (14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -811,15 +831,16 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    The user ran V2 at about 23:20 and exited at 23:27: "This is fantastic. So much better." Cloud-supplied slide pictures:
    when one arrives, install it and take that view out of `make_story_pictures.py` so a re-run does not out-date it.
 
-29. [!] **Merge with GitHub (aerocreative/Nederland-Mapper, private, main), user request 2026-11-30. BLOCKED on token permissions**
-   (13:45: `gh` 2.106.0 in ~/.local/bin, logged in as aerocreative from the stick's token file, `gh auth setup-git` done; but the
-   token sees no repositories: API 404, git fetch 403. User must give the fine-grained token this repo, Contents + Pull requests
-   read/write. Newer backup `~/backups/nederland-pi-20261130-1341.zip`; local work committed on branch `pi-local-20261130`.) Done: backups `~/backups/nederland-pi-20261130-1320.zip`
-   (whole project, tested) and `...-extras.zip` (built mapper, mapping, Desktop pictures, CLAUDE.md); `~/nederland-projection` is now a
-   git repo, branch `pi-local`, remote origin set, everything committed (pycache excluded in .git/info/exclude). No secrets found.
-   To do: `git fetch origin`, merge origin/main with --allow-unrelated-histories, resolve (Pi wins UI; GitHub wins data/content/cloud
-   work; unclear = stop and ask), build (rsync --checksum), run once, push, PR with gh, merge, local main + pull, USB backup.
-   Rules: no force push, no reset --hard, no clean, no checkout -- on uncommitted work.
+29. [x] **Merged with GitHub (2026-11-30 13:55, PR #4).** Signed in through the browser (gh; the stick's token never worked for the repo and
+   later became invalid). Clone in `~/nederland-mapper`, branch `pi-local-20261130` from the shared base `d77f7dd`. One conflict:
+   `nederland-map-spec.md`, GitHub's version taken. Glacier timeline wired in: mapper has 28 views (0-27), `_build_detail` shows
+   `GlacierTimeline` (150 px, `TIMELINE_H`) where the key would go; year and pause survive a language switch. Text there fits at 22 px, all other slides as
+   before. Tested: all slides EN + ES, autoplay 24-25-26-27-24, tap, language, leaving; views 24, 27 captured from HDMI (projector unplugged,
+   so not seen on the model). Backup: `~/backups/nederland-pi-20261130-1341.zip`, old binary `~/backups/NederlandMapper.bin-before-merge-20261130`.
+   **Open: PR #3 (Open-Meteo weather) is not merged**, and the Synoptic API answers 403 (no new temperature data since 2026-11-12); section 4 of
+   FOR_PI_SESSION.md (wording of the Pi docs) not done.
+
+31. [x] **GitHub is the source, the Pi pulls (2026-11-30, user request).** See rule 10 and "Updates from GitHub".
 
 30. [~] **Touchscreen is always the default screen (2026-11-30 13:35, user request: "if the projector is not plugged in, the screen
    that is always on (the dsi screen) should be automatically the default").** Symptoms: projector unplugged, blank strip on the left of
