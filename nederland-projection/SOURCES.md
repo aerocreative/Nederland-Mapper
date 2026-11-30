@@ -55,7 +55,7 @@ not all read in full, so a local expert should still read the slides once before
 ## Live Temperature
 | Statement | Source |
 |---|---|
-| The readings | Synoptic Data: https://synopticdata.com |
+| The temperatures (NOAA GFS + HRRR models, 64 points, every 15 min) | Open-Meteo GFS API: https://open-meteo.com/en/docs/gfs-api (data CC BY 4.0, credit Open-Meteo: https://open-meteo.com/en/license). Synoptic Data was the source until 2026-11-30 |
 | Air cools about 3.5°F per 1,000 feet | National Weather Service glossary: https://www.weather.gov/cae/weatherterms.html |
 | Cold air sinks and pools in valleys on calm, clear nights | NWS Morristown: https://www.weather.gov/mrx/haltemp |
 

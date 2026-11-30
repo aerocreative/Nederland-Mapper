@@ -15,15 +15,16 @@ This repo holds the project's written record and the source files kept outside t
 | `nederland-projection/FOR_CLOUD_SESSION.md` | Hand-off notes from the Pi session: what changed and what's still open |
 | `nederland-projection/controller/exhibit_content.py` | All visitor text (English and Spanish), map keys and source lists |
 | `nederland-projection/scripts/make_story_pictures.py` | Builds the single-slide pictures (views 11 to 16 and 21 to 23) from the full layer pictures |
-| `p5/Code.txt` | The original p5.js live temperature sketch (Synoptic Data), API key removed |
+| `nederland-projection/scripts/open_meteo.py` | Open-Meteo fetch for the Pi's live temperature layer (no API key). Steps to switch the Pi over: `FOR_PI_SESSION.md` section 5 |
+| `p5/weather_open_meteo.js` | Current p5.js weather sketch: Temperature and Wind modes, Open-Meteo GFS data on an 8 x 8 grid over the model footprint, no API key. Paste into the p5 editor as `sketch.js`; set `PI_FRAME = true` for a 1280 x 720 canvas |
+| `p5/Code.txt` | The original p5.js live temperature sketch (Synoptic Data), API key removed. The Pi's `live_temperature.py` still uses Synoptic until the Pi session does section 5 of `FOR_PI_SESSION.md` |
 | `releases/README_V1.txt`, `README_V2.txt` | Notes and SHA-256 checksums for the frozen V1 and V2 release zips |
 
 ## Not in this repo yet
 
 - The rest of the Pi project: `nederland_control.py`, the NederlandMapper openFrameworks sources, the other scripts and the system config. They're inside the Pi's dated backup zip on the USB stick.
 - Layer pictures, the CartTerra DEM and STL files, and the release zips.
-- The Open-Meteo version of the p5.js temperature and wind sketch.
-- Any API key. The Synoptic key lives on the Pi in `~/.config/nederland/synoptic_key`.
+- Any API key. The Open-Meteo sketch needs none; the Synoptic key lives on the Pi in `~/.config/nederland/synoptic_key`.
 
 ## Ground rules for the projection
 
