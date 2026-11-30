@@ -18,3 +18,7 @@ __pycache__/
 .DS_Store
 ._*
 Thumbs.db
+
+# Made on the Pi
+nederland-projection/logs/
+nederland-projection/update-backups/

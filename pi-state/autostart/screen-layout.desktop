@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Layout
+Exec=sh -c "sleep 2; xrandr --output DSI-1 --mode 800x480 --pos 0x0 --primary --output HDMI-1 --mode 1280x720 --right-of DSI-1"

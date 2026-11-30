@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Disable screen blanking
+Comment=Keep touchscreen and projector on (Nederland exhibit)
+Exec=sh -c "sleep 3; xset s off s noblank -dpms"
+X-GNOME-Autostart-enabled=true
