@@ -1,4 +1,4 @@
-# Nederland Topographic Projection — How It Works
+# Nederland Topographic Projection: how it works
 
 Practical guide for whoever looks after the exhibit. `NOTES.md` (same folder on the
 USB stick) has the full technical notes, history and the running plan.
@@ -12,7 +12,7 @@ Last updated 2026-11-12 for **version 2 (V2)**. Version 1 is kept as `NederlandP
   only the glaciers, then where their meltwater goes, then the land that fills Barker Reservoir). Under the text is a
   small key for the colours on that slide.
 - The last slide of each topic is **Sources**: short citations (what the information is and who published it) and a few official websites for reading more. The exact pages are in `SOURCES.md`, not on the screen. **⌂ Home** (top left) returns to the menu and the model goes plain white.
-- **Live Temperature** projects the current air temperature, made from real weather-station readings every 10 minutes
+- **Live Temperature** projects the current air temperature, made from NOAA weather models every 15 minutes
   (needs Wi-Fi). The picture has no numbers on it; the readings are on the touchscreen.
 - **Español / English** is in the top right corner of every screen, away from the other buttons.
 - A screen nobody touches for 3 minutes goes back to the menu, in English (`IDLE_RESET_S` in the controller; 0 = never).
@@ -62,7 +62,7 @@ picture, run the script again** or the slides will show the old one. You can als
 - File names don't matter; PNG or JPG. Best size **1280 × 720** (the projector's size). Bigger pictures
   are shrunk automatically, smaller ones stretched. The picture is stretched to fill the whole area you
   lined up on the model (its four corners go to the four corners of the mapped area).
-- The projector notices new pictures **within a few seconds** — no restart. To replace one, drop the new
+- The projector notices new pictures **within a few seconds**, with no restart. To replace one, drop the new
   picture in the same folder: the **newest** picture in a folder is used.
 - Open **`STATUS.txt`** in that folder to see which picture each view is using and whether anything is wrong
   (damaged file, unsupported type, still copying…). A bad new file never replaces a good picture.
@@ -84,23 +84,21 @@ picture, run the script again** or the slides will show the old one. You can als
 
 ## Live temperature (button 5)
 
-- `scripts/live_temperature.py` (a port of the p5.js sketch `Code.txt`; the copy on the stick has the API key blanked out) asks the Synoptic Data service for the latest
-  temperatures of the weather stations inside the area the model covers, fills the gaps between them, and saves the map as
-  `~/openFrameworks/apps/myApps/NederlandMapper/bin/data/layers/5_live_temperature.png` every 10 minutes. The projector
-  picks it up by itself. Colours: blue 32°F → yellow 66°F → red 100°F, one band per degree; each ringed dot is a station (no numbers on the model since V2).
-- The touchscreen's first Live Temperature slide shows the latest readings ("Latest readings (4:38 PM): 33°F to 51°F at 15 stations").
+- `scripts/live_temperature.py` asks Open-Meteo (NOAA GFS and HRRR weather models; no API key) for the temperature at 64 points over the
+  area the model covers, fills the gaps between them, and saves the map as
+  `~/openFrameworks/apps/myApps/NederlandMapper/bin/data/layers/5_live_temperature.png` every 15 minutes. The projector
+  picks it up by itself. Colours: blue 32°F → yellow 66°F → red 100°F, one band per degree (no numbers or dots on the model).
+- The touchscreen's first Live Temperature slide shows the range ("Latest readings (4:38 PM): 33°F to 51°F.").
 - **No internet?** The last map stays on the projector and the page says "No new readings since …". It retries every minute.
-- The API key is kept in `~/.config/nederland/synoptic_key` (only readable by user `map`), not in the code.
-  A new key goes into that file (one line); then restart.
 - The map covers the same area as the model (since 2026-11-11; before that it was a 10-mile square, which was too small).
-  To change it, edit `MODEL_W/E/S/N` at the top of `scripts/live_temperature.py`.
+  To change it, edit `MODEL_W/E/S/N` at the top of `scripts/open_meteo.py`.
 - Its log: `/tmp/nederland_livetemp.log`; `scripts/status.sh` shows how old the map is.
 
 ## Daily use
 
 - Power on and wait ~30–40 s: the touchscreen shows "Starting the projector…", then the staff guide; tap **Start the exhibit** (or wait 2 minutes).
 - **✕ Exit** (bottom left of the menu, only with mouse and keyboard plugged in; or Esc) closes **everything**: the menu, the projector program and the live-temperature
-  updater; the projector then shows the desktop. (Exit needs a mouse **and** keyboard plugged in.)
+  updater; the projector then shows the desktop.
 - Desktop icons: **Nederland Projection** = start everything again (only what isn't running);
   **Restart Nederland Projection** = stop and start everything.
 - A mouse alone shows the cursor; mouse + keyboard also enable the Exit button, the Esc key and the
@@ -126,7 +124,7 @@ Plug in mouse + keyboard, click the projector window, then (ofxPiMapper keys; **
 
 ## When something looks wrong
 
-Run `~/nederland-projection/scripts/status.sh` in a terminal — it shows both programs, how long ago the projector
+Run `~/nederland-projection/scripts/status.sh` in a terminal. It shows both programs, how long ago the projector
 program last reported in, temperature/throttling, the picture status and the last events.
 
 | Symptom | What to do |
@@ -178,7 +176,7 @@ system config, addon patches) plus fresh copies of `NOTES.md`, this file, `SOURC
 4. `git clone https://github.com/kr15h/ofxPiMapper ~/openFrameworks/addons/ofxPiMapper`, then `git apply addon-patches/ofxPiMapper.diff`
    (or copy the patched `Vec2.cpp`/`Vec3.cpp` into `src/Types/`). Do **not** use ofxOMXPlayer / `addons.make.rpi`.
 5. Unzip; copy `nederland-projection/` to `~/` and `mapper-as-built/NederlandMapper` to `~/openFrameworks/apps/myApps/`
-   (it contains the saved mapping, snapshots and the binary; to rebuild: `make JOBS=-j3` there — it takes a long time the first time).
+   (it contains the saved mapping, snapshots and the binary; to rebuild: `make JOBS=-j3` there; the first build takes a long time).
    Copy `layer-images/Nederland Layer Images` to `~/Desktop/`.
 6. Copy `system-config/autostart/*` to `~/.config/autostart/`, `system-config/desktop/*` to `~/Desktop/`, `system-config/libfm/libfm.conf` to `~/.config/libfm/`.
 7. Run the system tuning script, reboot. Expect `DISPLAY=:0 xrandr --listmonitors` to show DSI-1 primary at +0+0 and HDMI-1 1280×720 at +800+0.

@@ -25,7 +25,7 @@ Nederland, Colorado area, running on a Raspberry Pi 4.
   custom source called **"Nederland Layers"** that shows one of six images
   (idle + five layers) and cross-fades between them when told to over OSC.
 * **scripts/live_temperature.py** – makes layer 5 (live air temperature from the
-  Synoptic Data API, every 10 min) as `bin/data/layers/5_live_temperature.png`.
+  Open-Meteo, every 15 min) as `bin/data/layers/5_live_temperature.png`.
   You map one surface onto the model once; every layer then uses the same warp.
 
 | Layer | Button                     | Picture goes in `~/Desktop/Nederland Layer Images/…` |

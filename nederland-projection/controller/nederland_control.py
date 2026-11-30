@@ -86,7 +86,7 @@ UI = {
         "sources_more": "Official websites",
         "switch_lang": "Español",          # the button shows the OTHER language
         "tiles": "▦  Tiles", "circles": "●  Circles", "bars": "▥  Bars",
-        "live_now": "Latest readings ({time}): {lo}°F to {hi}°F at {n} stations.",
+        "live_now": "Latest readings ({time}): {lo}°F to {hi}°F.",
         "live_stale": "No new readings since {time}. The map shows the last ones received.",
         "live_none": "Live readings are not available yet.",
     },
@@ -104,7 +104,7 @@ UI = {
         "sources_more": "Sitios oficiales",
         "switch_lang": "English",
         "tiles": "▦  Mosaico", "circles": "●  Círculos", "bars": "▥  Barras",
-        "live_now": "Últimas lecturas ({time}): de {lo}°F a {hi}°F en {n} estaciones.",
+        "live_now": "Últimas lecturas ({time}): de {lo}°F a {hi}°F.",
         "live_stale": "Sin lecturas nuevas desde {time}. El mapa muestra las últimas recibidas.",
         "live_none": "Las lecturas en vivo aún no están disponibles.",
     },
@@ -122,7 +122,7 @@ def live_summary(lang):
         with open(LIVE_SUMMARY_FILE) as f:
             s = json.load(f)
         t = float(s["time"])
-        lo, hi, n = round(s["min"]), round(s["max"]), int(s["stations"])
+        lo, hi = round(s["min"]), round(s["max"])
     except (OSError, ValueError, KeyError, TypeError):
         return words["live_none"]
     lt = time.localtime(t)
@@ -133,7 +133,7 @@ def live_summary(lang):
         clock = f"{lt.tm_mon}/{lt.tm_mday} {clock}"
     if time.time() - t > LIVE_STALE_S:
         return words["live_stale"].format(time=clock)
-    return words["live_now"].format(time=clock, lo=lo, hi=hi, n=n)
+    return words["live_now"].format(time=clock, lo=lo, hi=hi)
 
 APP_TITLE = "Nederland, Colorado"
 

@@ -148,6 +148,39 @@ backup overwrites, so make these changes on the Pi. Facts stay as they are; only
   — live temperature ..." become "Session 2026-11-02: live temperature ...".
 - The visitor text in `exhibit_content.py` was checked and needs no change; it already follows the user's rules.
 
+## 5. Live temperature: switch from Synoptic to Open-Meteo (user request, 2026-11-30)
+
+The user moved the p5 sketch to Open-Meteo (`p5/weather_open_meteo.js`) and wants the Pi's layer 5 on the same
+source. `live_temperature.py` is not in the repo, so the cloud session wrote the fetch part as
+`scripts/open_meteo.py` (standard library only, no key) and left the script change to you.
+
+1. Run `python3 -I scripts/open_meteo.py --selftest`, then `python3 -I scripts/open_meteo.py`: 64 lines, temperatures
+   in a sensible range. If the Pi gets HTTP 429 or "limit exceeded", stop and tell the user.
+2. In `live_temperature.py`, replace the Synoptic fetch with `open_meteo.fetch()`. Each grid point is
+   `{"lat", "lon", "temp_f", ...}`: feed `lat`, `lon`, `temp_f` to the IDW code exactly as you fed stations. The
+   64 points are regular, so IDW stays the right tool; keep the 1°F bands and colours.
+   - The footprint in `open_meteo.py` (`MODEL_W/E/S/N`) must match the script's. Import the script's values if that
+     is simpler than keeping two copies.
+   - Remove the key loading, the "missing key, wait 5 min" branch and the `radius=` query. Keep the failure rule: on
+     any exception keep the old picture and retry in 60 s.
+   - Refresh every 15 minutes instead of 10 (Open-Meteo's current values change every 15 minutes; the sketch uses 15).
+     That is 96 calls a day, far under the 10,000 free limit.
+   - Stop drawing the ringed station dots: grid points are not stations.
+   - `--demo` still works without network.
+3. Summary JSON and `live_summary()` in the controller: change "at 15 stations" to the range alone, for example
+   "Latest readings (4:38 PM): 33°F to 51°F" / the Spanish to match. Change "No new readings since" only if the
+   wording reads wrong; it still fits.
+4. `exhibit_content.py` from the repo already has the new slide text, the Sources line (Open-Meteo, NOAA GFS and HRRR,
+   every 15 minutes) and no "Weather station" key entry. Merge it like the other cloud changes, then check temperature
+   slide 1 still fits (it was the tightest slide at 26 px).
+5. Once it runs: delete `~/.config/nederland/synoptic_key` only if the user says so. Update NOTES.md (live
+   temperature section, layer table row 5, Running plan), HOW_IT_WORKS.md (button 5 section, API key line) and
+   FOR_CLOUD_SESSION.md. `stop_all.sh`, backup, push.
+
+Note for the user's records: Open-Meteo GFS is model data (GFS about 13 km, HRRR 3 km), not station readings. Over
+mountain terrain it is smoother than the old station map and will not show a single odd station. The old 71°F
+outlier problem goes away with it.
+
 ## Things the user should know (also told them in the chat)
 
 - Only Arapaho has a measured area series in the sources used, so only Arapaho animates. The other four glaciers keep

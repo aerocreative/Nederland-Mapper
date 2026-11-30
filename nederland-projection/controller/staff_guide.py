@@ -35,7 +35,7 @@ GUIDE = [
             ("Three programs",
              "The touchscreen menu sends a picture number to the projector program. The projector "
              "program (NederlandMapper, built on ofxPiMapper) bends each picture to fit the model. "
-             "A third program fetches live weather-station temperatures every 10 minutes over "
+             "A third program fetches live temperatures every 15 minutes over "
              "Wi-Fi. A watchdog restarts any of them that crashes or freezes. If the touchscreen "
              "says \"Projector restarting\", wait about 15 seconds."),
             ("It looks after itself",

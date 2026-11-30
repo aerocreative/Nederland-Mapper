@@ -20,8 +20,8 @@ setsid -f "$DIR/supervise.sh" mapper "$MAPPER_LOG" \
   --heartbeat "$HEARTBEAT_FILE" --hang-after 45 --restart-on-clean-exit \
   -- "$DIR/start_mapper.sh" < /dev/null > /dev/null 2>&1
 
-# Live temperature picture for layer 5 (fetches every 10 min; needs Wi-Fi and
-# the API key in ~/.config/nederland/synoptic_key). Independent of the others.
+# Live temperature picture for layer 5 (Open-Meteo, every 15 min; needs Wi-Fi).
+# Independent of the others.
 setsid -f "$DIR/supervise.sh" livetemp "$LIVETEMP_LOG" \
   -- python3 -u "$DIR/live_temperature.py" < /dev/null > /dev/null 2>&1
 
