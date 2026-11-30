@@ -2,7 +2,7 @@
 
 - V3 = V2 plus an overhaul pass: wording, touchscreen refinements, `DESIGN.md`, a slide text check in the updater. Details: CLAUDE.md
   "VERSION 3" and Running plan item 34. Nothing to build; the updater installs it.
-- Tags: `v2-final` (last V2 commit), `v3` (the V3 merge). Going back to V2: `releases/README_V3.txt`.
+- Marker branches, keep them: `v2-final` (last V2 commit), `v3` (the V3 merge). `cloud/v3-overhaul` is merged and can be deleted. Going back to V2: `releases/README_V3.txt`.
 - Please check on the real touchscreen: finger taps on Home and the language button, the first slide of a topic (no Back button),
   the staff guide in one colour, and that no slide logs "does not fit" with the Pi's fonts.
 - Two open findings the user has not decided on: the staff guide shows to visitors for up to 2 minutes after every automatic restart;

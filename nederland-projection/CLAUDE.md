@@ -76,8 +76,10 @@ below current:
 
 `VERSION` says `V3`. V3 is V2 plus Running plan item 34 (wording, touchscreen refinements, `DESIGN.md`, slide text check in the updater).
 No picture, mapper source or calibration changed. Everything in the VERSION 2 section still describes the app.
-Git tags: `v2-final` = the last commit of V2 (`main` just before V3), `v3` = the merge that brought V3 in.
-**Going back to V2:** `git switch main && git pull && git switch -c back-to-v2 && git revert -m 1 v3`, push, PR, merge. The Pi installs it
+Marker branches on GitHub (branches, because the cloud session cannot push tags): `v2-final` = the last commit of V2 (`main` just before V3),
+`v3` = the merge that brought V3 in. Never commit to them or delete them.
+Going back needs them fetched first: `git fetch origin v3`, then use `origin/v3`.
+**Going back to V2:** `git switch main && git pull && git switch -c back-to-v2 && git fetch origin v3 && git revert -m 1 origin/v3`, push, PR, merge. The Pi installs it
 like any other change. Never reset or force push `main`: the Pi's updater only moves forward. See `releases/README_V3.txt`.
 
 ## VERSION 2 (2026-11-11 night) - read this before the older sections
