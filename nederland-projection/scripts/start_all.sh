@@ -7,6 +7,15 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$DIR/common.sh"
 export DISPLAY="${DISPLAY:-:0}"
 
+# Install what is new on GitHub first (10 s limit to reach it; offline = carry on).
+# Skipped when the exhibit already runs, and when the updater itself is restarting it.
+# Then start again from the (possibly new) copy of this script.
+if [ -z "$NEDERLAND_CHECKED" ] && ! supervisor_pid controller > /dev/null && ! supervisor_pid mapper > /dev/null; then
+  NEDERLAND_CHECKED=1 "$DIR/update_from_github.sh" --at-start < /dev/null > /dev/null 2>&1
+  NEDERLAND_CHECKED=1 exec "$DIR/start_all.sh"
+fi
+unset NEDERLAND_CHECKED
+
 # At boot, screen-layout.desktop arranges the screens a couple of seconds after
 # login. Wait (up to 30 s) until the projector sits to the right of the
 # touchscreen, so the mapper opens on the projector, not the touchscreen.
