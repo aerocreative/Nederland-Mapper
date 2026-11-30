@@ -1,5 +1,8 @@
 # For the Pi session: merge through GitHub, then add the glacier timeline (cloud session, 2026-11-23/24)
 
+> **All of this file (sections 0 to 5) was done on 2026-11-30; see `FOR_CLOUD_SESSION.md`, "Start here".** It is kept as a record.
+> Put new requests to the Pi session above this note, as a dated section.
+
 Start with section 0. It replaces the USB stick as the way files move between the Pi and the cloud session.
 
 ## 0. Merge your UI changes with the cloud changes through GitHub (2026-11-24)
