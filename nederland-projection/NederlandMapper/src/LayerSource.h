@@ -1,0 +1,96 @@
+#pragma once
+
+#include "ofMain.h"
+#include "FboSource.h"
+#include "ImageLoader.h"
+
+// An ofxPiMapper FBO source that shows one of several map layers and
+// cross-fades between them. Map ONE surface onto the topographic model with
+// this source; every layer is then warped to the model identically.
+//
+// Layer artwork comes from the "Nederland Layer Images" folder on the Desktop
+// (one numbered sub-folder per view; see ImageLoader.h). Images are loaded in
+// the background and replaced live when files change. Until a layer has an
+// image it shows a generated placeholder (the idle layer 0 shows plain white).
+//
+// Efficiency: the FBO is only redrawn while something changes (a cross-fade,
+// a new image, or an animated placeholder). In the steady state the addon
+// skips the FBO completely.
+//
+// Image quality: the calibrated quad on the projector is much smaller than the
+// 1280x720 FBO (about 730x620 px), so the picture is shrunk when it is drawn.
+// The FBO therefore uses a GL_TEXTURE_2D texture with mipmaps (trilinear, plus
+// anisotropic filtering when the GPU has it): every projector pixel averages
+// the picture pixels it covers, so thin streams and roads neither break up nor
+// alias. The mipmaps are rebuilt only when the FBO is redrawn.
+class LayerSource : public ofx::piMapper::FboSource {
+public:
+	LayerSource(int width = 1280, int height = 720);
+	~LayerSource();
+
+	// Optional; call before the source is registered with ofxPiMapper.
+	void configure(const std::string & uploadDir, const std::string & legacyDir);
+
+	void setup();
+	void update();
+	void draw();
+
+	// Render-thread housekeeping (installs freshly loaded images); every frame.
+	void service();
+
+	void setLayer(int index);
+	int getLayer() const { return target; }
+	int getNumLayers() const { return (int)layers.size(); }
+
+	// True while frames must be produced quickly (fade, new image, animation).
+	bool isBusy() const;
+
+	// Read all images again, ignoring what was loaded or rejected before.
+	void reloadImages();
+	void shutdown();
+
+	// Seconds for a cross-fade between layers.
+	float fadeSeconds = 0.8f;
+
+private:
+	struct Layer {
+		std::string label;     // upper case, drawn on the placeholder
+		std::string title;     // for STATUS.txt
+		ofColor color;
+		ofTexture tex;
+		bool hasImage = false;
+	};
+
+	void drawLayer(int index, float alpha);
+	void drawPlaceholder(const Layer & layer, int index);
+	void drawMarker(float labelAlpha);
+	void allocateFilteredFbo();
+	void refreshMipmaps();
+	void applyResult(ImageLoader::Result & r);
+	void markDirty();
+	bool isAnimated(int index) const { return index != 0 && !layers[index].hasImage; }
+	bool needsAnotherFrame() const;
+
+	std::vector<Layer> layers;
+	ImageLoader loader;
+	std::string uploadDir, legacyDir;
+	int width, height;
+	int current = 0;        // layer fading out
+	int target = 0;         // layer fading in
+	float mix = 1.0f;       // 0 = all current, 1 = all target
+	int redrawFrames = 3;   // frames still to draw after a change
+	bool mipmaps = false;   // FBO texture has a mipmap chain (false = plain linear filtering)
+
+	// "You are here" marker: the red dot is drawn on top of every layer, the
+	// words only on the white idle screen (view 0). Position in source pixels (1280x720 picture space). Override with
+	// the environment variable NEDERLAND_YOU_ARE_HERE="x,y", or "off" to hide it.
+	bool markerOn = true;
+	float markerX = 944.0f, markerY = 417.0f;   // Wild Bear Nature Center
+	ofTrueTypeFont markerFont;
+	// The 1280x720 picture covers the (almost square) model, so one picture pixel
+	// is wider than it is tall on the model. The marker is drawn squeezed by this
+	// factor vertically so that the dot is round and the text is not condensed
+	// once it is on the model. = (width / height) / (model width / model height),
+	// model 31526.65 m x 31620.76 m (MAP_SPEC.md). Set in setup().
+	float markerStretch = 1.0f;
+};

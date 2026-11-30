@@ -18,11 +18,10 @@ This repo holds the project's written record and the source files kept outside t
 | `p5/Code.txt` | The original p5.js live temperature sketch (Synoptic Data), API key removed |
 | `releases/README_V1.txt`, `README_V2.txt` | Notes and SHA-256 checksums for the frozen V1 and V2 release zips |
 
-## Not in this repo yet
+## Not in this repo
 
-- The rest of the Pi project: `nederland_control.py`, the NederlandMapper openFrameworks sources, the other scripts and the system config. They're inside the Pi's dated backup zip on the USB stick.
 - Layer pictures, the CartTerra DEM and STL files, and the release zips.
-- The Open-Meteo version of the p5.js temperature and wind sketch.
+- The mapper binary and the saved projection mapping (they belong to one Pi), logs, `update-backups/` and the cached OpenStreetMap data in `map-data/`.
 - Any API key. The Synoptic key lives on the Pi in `~/.config/nederland/synoptic_key`.
 
 ## Ground rules for the projection

@@ -1,0 +1,413 @@
+#include "LayerSource.h"
+
+#include <cmath>
+
+LayerSource::LayerSource(int w, int h) : width(w), height(h) {
+	// Must match the ids used by the touchscreen controller.
+	// 0-5 are the touchscreen's buttons; 6-10 are the single-species pictures of
+	// "Animal Migration" (3 is its overview). They are ordinary layers: the
+	// touchscreen switches to them with /layer 6 .. /layer 10.
+	// 11-23 (V2) are the single-slide pictures: each slide of a topic on the
+	// touchscreen projects its own simplified picture (controller/exhibit_content.py).
+	// 24-27 are the years of the glacier timeline (controller/glacier_timeline.py).
+	layers.resize(28);
+	auto set = [&](int i, const char * label, const char * title, ofColor color) {
+		layers[i].label = label;
+		layers[i].title = title;
+		layers[i].color = color;
+	};
+	set(0, "IDLE",                      "shown before anyone taps a button", ofColor(0, 0, 0));
+	set(1, "FOLIAGE BY ELEVATION",      "Foliage by Elevation",         ofColor(79, 157, 93));
+	set(2, "WATER & GLACIERS",          "Water & Glaciers",             ofColor(59, 142, 194));
+	set(3, "ANIMAL MIGRATION",          "Animal Migration",             ofColor(201, 138, 58));
+	set(4, "NEDERLAND INFRASTRUCTURE",  "Nederland Infrastructure",     ofColor(176, 86, 107));
+	// Picture is written by scripts/live_temperature.py into bin/data/layers/5_live_temperature.png
+	set(5, "LIVE TEMPERATURE",          "Live Temperature",             ofColor(224, 120, 40));
+	set(6, "WILDLIFE: ELK",             "Wildlife - Elk",               ofColor(201, 138, 58));
+	set(7, "WILDLIFE: MOOSE",           "Wildlife - Moose",             ofColor(201, 138, 58));
+	set(8, "WILDLIFE: MULE DEER",       "Wildlife - Mule Deer",         ofColor(201, 138, 58));
+	set(9, "WILDLIFE: BLACK BEAR",      "Wildlife - Black Bear",        ofColor(201, 138, 58));
+	set(10, "WILDLIFE: BIGHORN SHEEP",  "Wildlife - Bighorn Sheep",     ofColor(201, 138, 58));
+	set(11, "WATER: GLACIERS",          "Water - Glaciers",             ofColor(59, 142, 194));
+	set(12, "WATER: MELTWATER",         "Water - Glacier Meltwater",    ofColor(59, 142, 194));
+	set(13, "WATER: BARKER RESERVOIR",  "Water - Barker Reservoir",     ofColor(59, 142, 194));
+	set(14, "ELK: SUMMER",              "Elk - Summer",                 ofColor(201, 138, 58));
+	set(15, "ELK: WINTER",              "Elk - Winter",                 ofColor(201, 138, 58));
+	set(16, "ELK: ROUTES",              "Elk - Routes and Crossings",   ofColor(201, 138, 58));
+	set(17, "INFRASTRUCTURE: ROADS",    "Infrastructure - Roads",       ofColor(176, 86, 107));
+	set(18, "INFRASTRUCTURE: HOMES",    "Infrastructure - Homes and Fire", ofColor(176, 86, 107));
+	set(19, "INFRASTRUCTURE: WATER",    "Infrastructure - Water and Power", ofColor(176, 86, 107));
+	set(20, "INFRASTRUCTURE: RAILROAD", "Infrastructure - Railroad",    ofColor(176, 86, 107));
+	set(21, "FOLIAGE: AROUND TOWN",     "Foliage - Around Town",        ofColor(79, 157, 93));
+	set(22, "FOLIAGE: HIGH FOREST",     "Foliage - High Forest",        ofColor(79, 157, 93));
+	set(23, "FOLIAGE: ABOVE THE TREES", "Foliage - Above the Trees",    ofColor(79, 157, 93));
+	set(24, "GLACIER 1900",             "Glacier 1900",                 ofColor(59, 142, 194));
+	set(25, "GLACIER 1960",             "Glacier 1960",                 ofColor(59, 142, 194));
+	set(26, "GLACIER 1973",             "Glacier 1973",                 ofColor(59, 142, 194));
+	set(27, "GLACIER 1999",             "Glacier 1999",                 ofColor(59, 142, 194));
+}
+
+LayerSource::~LayerSource() {
+	loader.stop();
+}
+
+void LayerSource::configure(const std::string & upload, const std::string & legacy) {
+	uploadDir = upload;
+	legacyDir = legacy;
+}
+
+void LayerSource::setup() {
+	// This name is what appears in ofxPiMapper's source-selection list (mode 4)
+	// and is stored in the saved mapping, so do not change it.
+	name = "Nederland Layers";
+	allocateFilteredFbo();
+
+	ImageLoader::Settings s;
+	s.uploadDir = uploadDir;
+	s.legacyDir = legacyDir;
+	s.maxWidth = width;
+	s.maxHeight = height;
+	for (const auto & L : layers) {
+		ImageLoader::LayerInfo info;
+		info.title = L.title;
+		info.optional = (&L == &layers[0]);
+		s.layers.push_back(info);
+	}
+	loader.start(s);
+
+	// "You are here" marker (see LayerSource.h).
+	const std::string where = ofGetEnv("NEDERLAND_YOU_ARE_HERE");
+	if (where == "off" || where == "none") {
+		markerOn = false;
+	} else if (!where.empty()) {
+		const auto parts = ofSplitString(where, ",", true, true);
+		if (parts.size() == 2) {
+			markerX = ofClamp(ofToFloat(parts[0]), 0, width);
+			markerY = ofClamp(ofToFloat(parts[1]), 0, height);
+		} else {
+			ofLogWarning("LayerSource") << "NEDERLAND_YOU_ARE_HERE should be \"x,y\" or \"off\"; got \"" << where << "\"";
+		}
+	}
+	markerStretch = ((float)width / (float)height) / (31526.65f / 31620.76f);
+	if (markerOn) {
+		// Rendered markerStretch times larger and squeezed vertically when drawn,
+		// so the glyphs stay sharp in both directions (see drawMarker).
+		ofTrueTypeFontSettings fs("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+		                          (int)std::lround(13.0f * markerStretch));
+		fs.antialiased = true;
+		fs.addRanges({ ofUnicode::Latin, ofUnicode::Latin1Supplement });
+		if (!markerFont.load(fs)) {
+			ofLogWarning("LayerSource") << "marker font not found - using the built-in font";
+		}
+		ofLogNotice("LayerSource") << "\"You are here\" marker at " << markerX << "," << markerY;
+	}
+	markDirty();
+}
+
+void LayerSource::shutdown() {
+	loader.stop();
+}
+
+// Replaces FboSource::allocate(): the addon's FBO gets oF's default texture,
+// which on desktop GL is a rectangle texture, and those cannot have mipmaps.
+// The addon only uses `fbo` and `texture` (normalized texture coordinates), so
+// a GL_TEXTURE_2D target works unchanged.
+void LayerSource::allocateFilteredFbo() {
+	clear();
+	fbo = new ofFbo();
+	ofFboSettings s;
+	s.width = width;
+	s.height = height;
+	s.internalformat = GL_RGBA;
+	s.textureTarget = GL_TEXTURE_2D;
+	s.minFilter = GL_LINEAR;
+	s.maxFilter = GL_LINEAR;
+	s.wrapModeHorizontal = GL_CLAMP_TO_EDGE;
+	s.wrapModeVertical = GL_CLAMP_TO_EDGE;
+	s.useDepth = false;
+	s.useStencil = false;
+	s.numSamples = 0;
+	fbo->allocate(s);
+	fbo->begin();
+	ofClear(0, 0, 0, 255);
+	fbo->end();
+	texture = &fbo->getTexture();
+
+	ofTexture & t = fbo->getTexture();
+	t.generateMipmap();
+	mipmaps = t.hasMipmap();
+	if (mipmaps) {
+		t.setTextureMinMagFilter(GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR);
+		// Anisotropic filtering: the picture is shrunk more across than down.
+		const GLenum maxAniso = 0x84FF, aniso = 0x84FE;   // GL_(MAX_)TEXTURE_MAX_ANISOTROPY
+		if (ofGLCheckExtension("GL_EXT_texture_filter_anisotropic") ||
+		    ofGLCheckExtension("GL_ARB_texture_filter_anisotropic")) {
+			GLfloat most = 1.0f;
+			glGetFloatv(maxAniso, &most);
+			const GLfloat use = std::min(4.0f, std::max(1.0f, most));
+			glBindTexture(GL_TEXTURE_2D, t.getTextureData().textureID);
+			glTexParameterf(GL_TEXTURE_2D, aniso, use);
+			glBindTexture(GL_TEXTURE_2D, 0);
+			ofLogNotice("LayerSource") << "FBO " << width << "x" << height << ": mipmapped, anisotropic x" << use;
+		} else {
+			ofLogNotice("LayerSource") << "FBO " << width << "x" << height << ": mipmapped (no anisotropic filtering)";
+		}
+	} else {
+		ofLogWarning("LayerSource") << "FBO mipmaps not available - using plain linear filtering";
+	}
+}
+
+void LayerSource::refreshMipmaps() {
+	if (mipmaps) fbo->getTexture().generateMipmap();
+}
+
+void LayerSource::reloadImages() {
+	loader.requestRescan();
+}
+
+void LayerSource::markDirty() {
+	redrawFrames = 3;
+	setDisableDraw(false);   // let the addon draw our FBO again
+}
+
+bool LayerSource::needsAnotherFrame() const {
+	return redrawFrames > 0 || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current));
+}
+
+bool LayerSource::isBusy() const {
+	return needsAnotherFrame();
+}
+
+void LayerSource::service() {
+	// One image per frame keeps the texture uploads from ever causing a hitch.
+	ImageLoader::Result r;
+	if (loader.tryReceive(r)) applyResult(r);
+}
+
+void LayerSource::applyResult(ImageLoader::Result & r) {
+	if (r.layer < 0 || r.layer >= (int)layers.size()) return;
+	Layer & L = layers[r.layer];
+
+	if (r.cleared) {
+		L.tex.clear();
+		L.hasImage = false;
+		ofLogNotice("LayerSource") << "layer " << r.layer << ": image removed - back to the placeholder";
+		markDirty();
+		return;
+	}
+
+	ofTexture t;
+	t.allocate(r.pixels);
+	t.loadData(r.pixels);
+	if (!t.isAllocated()) {
+		ofLogError("LayerSource") << "layer " << r.layer << ": could not create a texture for " << r.label;
+		return;
+	}
+	t.setTextureMinMagFilter(GL_LINEAR, GL_LINEAR);
+	t.setTextureWrap(GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
+	L.tex = std::move(t);
+	L.hasImage = true;
+	r.pixels.clear();   // the pixels now live on the GPU
+	ofLogNotice("LayerSource") << "layer " << r.layer << ": showing " << r.label;
+	markDirty();
+}
+
+void LayerSource::setLayer(int index) {
+	if (index < 0 || index >= (int)layers.size() || index == target) return;
+	// If a fade is in progress, start the new fade from whatever is mostly visible.
+	current = (mix >= 0.5f) ? target : current;
+	target = index;
+	if (fadeSeconds > 0.0f) {
+		mix = 0.0f;
+	} else {
+		mix = 1.0f;
+		current = target;
+	}
+	ofLogNotice("LayerSource") << "layer -> " << index;
+	markDirty();
+}
+
+void LayerSource::update() {
+	if (mix < 1.0f) {
+		// Clamp the step so one long frame cannot skip the whole fade.
+		const float dt = std::min(0.25f, std::max(0.0f, (float)ofGetLastFrameTime()));
+		mix = std::min(1.0f, mix + dt / std::max(0.05f, fadeSeconds));
+		if (mix >= 1.0f) {
+			current = target;
+			markDirty();   // draw the final, fully opaque frame
+		}
+	}
+}
+
+void LayerSource::draw() {
+	ofClear(0, 0, 0, 255);
+	ofEnableAlphaBlending();
+
+	if (mix < 1.0f) {
+		// A true cross-dissolve: the outgoing layer opaque, the incoming layer
+		// on top with rising opacity (smoothstep). Destination alpha stays 1.
+		drawLayer(current, 1.0f);
+		const float t = mix * mix * (3.0f - 2.0f * mix);
+		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+		drawLayer(target, t);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	} else {
+		drawLayer(target, 1.0f);
+	}
+	if (markerOn) {
+		// The words belong to the white home screen (view 0) only; inside a topic
+		// just the dot stays. They fade together with the picture.
+		const float t = mix * mix * (3.0f - 2.0f * mix);
+		float label = (target == 0) ? 1.0f : 0.0f;
+		if (mix < 1.0f) label = (current == 0 ? 1.0f - t : 0.0f) + (target == 0 ? t : 0.0f);
+		drawMarker(label);
+	}
+	ofSetColor(255);
+
+	// The addon calls draw() between fbo->begin() and fbo->end(). The mipmaps
+	// can only be built from a finished frame, so close the FBO here, rebuild
+	// them, and reopen it for the addon's own end().
+	if (mipmaps) {
+		fbo->end();
+		refreshMipmaps();
+		fbo->begin();
+	}
+
+	if (redrawFrames > 0) --redrawFrames;
+	// Nothing left to animate: tell the addon to skip this FBO until something changes.
+	if (!needsAnotherFrame()) setDisableDraw(true);
+}
+
+void LayerSource::drawLayer(int index, float alpha) {
+	const Layer & L = layers[index];
+	const int a = (int)(ofClamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
+	if (L.hasImage && L.tex.isAllocated()) {
+		// Stretch to the full source: the image's four corners land on the
+		// corners of the mapped surface, whatever the image's aspect ratio.
+		ofSetColor(255, 255, 255, a);
+		L.tex.draw(0, 0, width, height);
+	} else if (index == 0) {
+		// Idle with no image: light the whole model plain white.
+		ofSetColor(255, 255, 255, a);
+		ofDrawRectangle(0, 0, width, height);
+	} else {
+		ofPushStyle();
+		ofSetColor(255, 255, 255, a);
+		drawPlaceholder(L, index);
+		ofPopStyle();
+	}
+}
+
+void LayerSource::drawPlaceholder(const Layer & L, int index) {
+	float a = ofGetStyle().color.a;  // oF 0.12: style color is ofFloatColor, alpha already 0..1
+	ofColor c = L.color;
+
+	// Background tint.
+	ofSetColor(c.r * 0.25f, c.g * 0.25f, c.b * 0.25f, 255 * a);
+	ofDrawRectangle(0, 0, width, height);
+
+	// Fake "contour lines" so you can see the warp while mapping.
+	ofNoFill();
+	ofSetLineWidth(2);
+	float t = ofGetElapsedTimef() * 0.15f;
+	for (int ring = 1; ring <= 9; ++ring) {
+		ofSetColor(c, 200 * a);
+		ofBeginShape();
+		for (int i = 0; i <= 120; ++i) {
+			float ang = TWO_PI * i / 120.0f;
+			float r = ring * height * 0.05f *
+			          (1.0f + 0.18f * ofSignedNoise(cos(ang) + ring * 0.3f, sin(ang), t + index));
+			ofVertex(width * 0.5f + cos(ang) * r * 1.6f, height * 0.5f + sin(ang) * r);
+		}
+		ofEndShape();
+	}
+	ofFill();
+
+	// Border, to check edges when mapping.
+	ofNoFill();
+	ofSetLineWidth(6);
+	ofSetColor(c, 255 * a);
+	ofDrawRectangle(4, 4, width - 8, height - 8);
+	ofFill();
+
+	// Label (bitmap font scaled up; no font file required).
+	std::string text = ofToString(index) + "  " + L.label;
+	float scale = 4.0f;
+	ofPushMatrix();
+	ofTranslate(40, 80);
+	ofScale(scale, scale);
+	ofSetColor(255, 255, 255, 255 * a);
+	ofDrawBitmapString(text, 0, 0);
+	ofSetColor(255, 255, 255, 170 * a);
+	ofScale(0.5f, 0.5f);
+	ofDrawBitmapString("placeholder - put an image in the \"" + ofToString(index) + "\" folder", 0, 30);
+	ofDrawBitmapString("of Desktop/Nederland Layer Images", 0, 50);
+	ofPopMatrix();
+}
+
+// "You are here": a red dot with a dark and a light ring (readable on white and
+// on any picture) and a small two-language label on a dark plate. The label is
+// drawn with opacity labelAlpha (1 on the home screen, 0 inside a topic).
+//
+// Drawn in a local frame: origin at the marker, sizes multiplied by
+// markerStretch, then squeezed vertically by the same factor. On the model this
+// gives a round dot and normal-width letters (the picture itself is stretched
+// across by markerStretch); the height is the same as before.
+void LayerSource::drawMarker(float labelAlpha) {
+	const float k = markerStretch;
+	ofPushStyle();
+	ofPushMatrix();
+	ofTranslate(markerX, markerY);
+	ofScale(1.0f, 1.0f / k);
+
+	ofFill();
+	ofSetCircleResolution(64);
+	ofSetColor(255, 255, 255, 255);
+	ofDrawCircle(0, 0, 13 * k);
+	ofSetColor(0, 0, 0, 255);
+	ofDrawCircle(0, 0, 11 * k);
+	ofSetColor(255, 40, 40, 255);
+	ofDrawCircle(0, 0, 7.5f * k);
+
+	const int a = (int)std::lround(255.0f * ofClamp(labelAlpha, 0.0f, 1.0f));
+	if (a <= 0) {
+		ofPopMatrix();
+		ofPopStyle();
+		return;
+	}
+	const std::string line1 = "You are here";
+	const bool ttf = markerFont.isLoaded();
+	const std::string line2 = ttf ? "Usted est\u00e1 aqu\u00ed" : "Usted esta aqui";
+	const float lineH = ttf ? markerFont.getLineHeight() : 14.0f * k;
+	const float w1 = ttf ? markerFont.stringWidth(line1) : line1.size() * 8.0f * k;
+	const float w2 = ttf ? markerFont.stringWidth(line2) : line2.size() * 8.0f * k;
+	const float pad = 6.0f * k;
+	const float boxW = std::max(w1, w2) + 2 * pad;
+	const float boxH = 2 * lineH + 2 * pad - 2 * k;
+	// Plate to the upper right of the dot; flipped to the left / below near an
+	// edge (x is in picture pixels, y in local units = picture pixels * k).
+	float bx = 16 * k, by = -14 * k - boxH;
+	if (markerX + bx + boxW > width - 4) bx = -16 * k - boxW;
+	if (markerY + by / k < 4) by = 16 * k;
+	ofSetColor(0, 0, 0, a);
+	ofDrawRectRounded(bx - 1.5f * k, by - 1.5f * k, boxW + 3 * k, boxH + 3 * k, 6 * k);
+	ofSetColor(255, 255, 255, a);
+	ofNoFill();
+	ofSetLineWidth(1.5f);
+	ofDrawRectRounded(bx, by, boxW, boxH, 5 * k);
+	ofFill();
+	const float y1 = by + pad + lineH * 0.78f, y2 = y1 + lineH;
+	if (ttf) {
+		markerFont.drawString(line1, bx + pad, y1);
+		ofSetColor(255, 210, 120, a);
+		markerFont.drawString(line2, bx + pad, y2);
+	} else {
+		ofPushMatrix();
+		ofScale(k, k);   // the bitmap font has a fixed size
+		ofDrawBitmapString(line1, (bx + pad) / k, y1 / k);
+		ofDrawBitmapString(line2, (bx + pad) / k, y2 / k);
+		ofPopMatrix();
+	}
+	ofPopMatrix();
+	ofPopStyle();
+}
