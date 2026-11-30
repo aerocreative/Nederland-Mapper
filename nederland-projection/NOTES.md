@@ -862,6 +862,9 @@ session: items 0, 19, 20 and the "How the project is organised" section)
 
 32. [x] **Open-Meteo, PR #3 (2026-11-30, user: "all yes").** See Live temperature layer. The wording pass (no em dashes) is done too; the stick's token file was deleted.
 
+33. [x] **Merged branches deleted, cloud hand-off rewritten (2026-11-30).** `main` is the only branch. `FOR_CLOUD_SESSION.md` "Start here" tells the
+   cloud session how to continue through GitHub; keep that section current (rule 9). Check `FOR_PI_SESSION.md` for new requests at the start of a session.
+
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be
