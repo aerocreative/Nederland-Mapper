@@ -1,0 +1,97 @@
+#!/bin/bash
+# Installs whatever is new on GitHub (aerocreative/Nederland-Mapper, branch main).
+# Run every 5 minutes by the user timer nederland-update.timer; safe to run by hand.
+#   1. fetch; stop if main has not moved and nothing is waiting
+#   2. pull into ~/nederland-mapper (fast-forward only, never reset)
+#   3. check the Python files; build the mapper if its sources changed
+#   4. copy into place. Anything replaced or removed is kept in ~/backups/github-update/
+#   5. restart the exhibit if it is running, only while it shows the home screen
+# A failed check or build leaves the running exhibit as it was.
+# Never touches: the saved mapping, API keys, logs, anything needing root (system/).
+. "$(dirname "$0")/common.sh"
+CLONE="$HOME/nederland-mapper"
+STATE="$HOME/.config/nederland/deployed_commit"
+BTN_DIR="$HOME/Desktop/Nederland Button Pictures"
+BAK="$HOME/backups/github-update/$(date +%Y%m%d-%H%M%S)"
+PENDING="$RUN_DIR/update_restart_pending"
+BAD="$RUN_DIR/update_failed_commit"
+exec 9> "$RUN_DIR/update.lock"; flock -n 9 || exit 0
+
+# say TEXT: log it; `once` keeps a repeating message to one line until it changes.
+say() { echo "$*"; log_event "update: $*"; }
+once() { [ "$(cat "$RUN_DIR/update.last" 2>/dev/null)" = "$*" ] || say "$*"; printf %s "$*" > "$RUN_DIR/update.last"; }
+
+# Restart only if the exhibit runs and shows the home screen (heartbeat: "frame fps layer").
+restart_if_idle() {
+  [ -e "$PENDING" ] || return 0
+  if ! supervisor_pid controller > /dev/null; then rm -f "$PENDING"; return 0; fi
+  if [ "$(awk '{print $3; exit}' "$HEARTBEAT_FILE" 2>/dev/null)" != 0 ]; then
+    once "restart waiting: exhibit in use"; return 0
+  fi
+  rm -f "$PENDING"; say "restarting the exhibit"
+  DISPLAY="${DISPLAY:-:0}" "$PROJECT_DIR/scripts/restart_all.sh" 9>&-
+}
+
+cd "$CLONE" || exit 1
+timeout 60 git fetch -q origin main 2>/dev/null || { once "cannot reach GitHub"; restart_if_idle; exit 0; }
+new="$(git rev-parse origin/main)"; old="$(cat "$STATE" 2>/dev/null)"
+if [ "$new" = "$old" ]; then restart_if_idle; exit 0; fi
+[ "$(cat "$BAD" 2>/dev/null)" = "$new" ] && { restart_if_idle; exit 0; }   # already failed; wait for a fix
+
+if [ "$(git branch --show-current)" != main ] || [ -n "$(git status --porcelain)" ]; then
+  once "waiting: $CLONE has unfinished work (branch $(git branch --show-current))"; restart_if_idle; exit 0
+fi
+git merge -q --ff-only origin/main || { once "main cannot fast-forward; needs a person"; exit 1; }
+SRC="$CLONE/nederland-projection"
+fail() { echo "$new" > "$BAD"; say "FAILED at ${new:0:7}: $*; keeping the version that runs"; exit 1; }
+
+# Checks before anything is installed.
+for f in "$SRC"/controller/*.py "$SRC"/scripts/*.py; do
+  python3 -I -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$f" 2>/dev/null || fail "Python error in $(basename "$f")"
+done
+for f in "$SRC"/scripts/*.sh; do bash -n "$f" 2>/dev/null || fail "shell error in $(basename "$f")"; done
+[ -s "$SRC/scripts/start_all.sh" ] || fail "start_all.sh missing"
+mkdir -p "$BAK"
+
+# Mapper: build first (--checksum keeps std_compat.h's time, see CLAUDE.md).
+APP="$SRC/NederlandMapper"
+if [ -n "$(rsync -rcn --out-format=%n "$APP/src/" "$OF_APP_DIR/src/")" ] \
+   || ! cmp -s "$APP/addons.make" "$OF_APP_DIR/addons.make" || ! cmp -s "$APP/config.make" "$OF_APP_DIR/config.make"; then
+  say "building the mapper for ${new:0:7}"
+  cp -a "$OF_APP_DIR/src" "$OF_APP_DIR/addons.make" "$OF_APP_DIR/config.make" "$OF_APP_DIR/bin/NederlandMapper" "$BAK/"
+  rsync -a --checksum "$APP/src/" "$OF_APP_DIR/src/"
+  cp "$APP/addons.make" "$APP/config.make" "$OF_APP_DIR/"
+  if ! (cd "$OF_APP_DIR" && make JOBS=-j3 > /tmp/nederland_build.log 2>&1); then
+    rsync -a --checksum "$BAK/src/" "$OF_APP_DIR/src/"; cp "$BAK/addons.make" "$BAK/config.make" "$OF_APP_DIR/"
+    cp -a "$BAK/NederlandMapper" "$OF_APP_DIR/bin/NederlandMapper.restored" && mv -f "$OF_APP_DIR/bin/NederlandMapper.restored" "$OF_APP_DIR/bin/NederlandMapper"
+    fail "mapper build (see /tmp/nederland_build.log)"
+  fi
+fi
+
+# Install. Replaced files go to $BAK; files deleted on GitHub are moved there too.
+# From here on a failed copy is not recorded as deployed, so the next run tries again.
+put() { rsync -rlpc --backup --backup-dir="$BAK/$2" "${@:4}" "$1" "$3"; }
+ok=1
+put "$SRC/" project "$PROJECT_DIR/" --exclude CLAUDE.md --exclude __pycache__ --exclude logs/ || ok=0
+put "$CLONE/nederland-map-spec.md" project "$PROJECT_DIR/MAP_SPEC.md" || ok=0
+put "$SRC/CLAUDE.md" home "$HOME/CLAUDE.md" || ok=0
+[ -d "$CLONE/layer-images" ] && { put "$CLONE/layer-images/" layer-images "$IMAGES_DIR/" || ok=0; }
+[ -d "$CLONE/button-pictures" ] && { put "$CLONE/button-pictures/" button-pictures "$BTN_DIR/" || ok=0; }
+if [ -n "$old" ] && git cat-file -e "$old" 2>/dev/null; then
+  while IFS= read -r -d '' f; do
+    case "$f" in
+      nederland-projection/CLAUDE.md) continue ;;
+      nederland-projection/*) t="$PROJECT_DIR/${f#nederland-projection/}" ;;
+      layer-images/*) t="$IMAGES_DIR/${f#layer-images/}" ;;
+      button-pictures/*) t="$BTN_DIR/${f#button-pictures/}" ;;
+      *) continue ;;
+    esac
+    [ -f "$t" ] && mkdir -p "$BAK/removed/$(dirname "$f")" && mv "$t" "$BAK/removed/$f"
+  done < <(git diff -z --no-renames --name-only --diff-filter=D "$old" "$new")
+fi
+[ "$ok" = 1 ] || { say "copying failed at ${new:0:7}; will try again"; exit 1; }
+find "$BAK" -type d -empty -delete 2>/dev/null
+mkdir -p "$(dirname "$STATE")"; echo "$new" > "$STATE"; rm -f "$BAD"
+say "installed ${new:0:7} ($(git log -1 --format=%s "$new"))"
+touch "$PENDING"
+restart_if_idle

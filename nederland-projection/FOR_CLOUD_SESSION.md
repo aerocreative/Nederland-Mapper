@@ -5,7 +5,16 @@ you last saw it, which of your stored files are now out of date, and what would 
 rewrites it at the end of every working session and `backup_to_usb.sh` copies it to the stick, so the copy on the
 stick is always the current one. Newest entry first.
 
-**Last updated: 2026-11-30 13:40 (Pi desktop settings only, see newest entry). Current version on the Pi: V2 plus the three changes of entry 9 and the staff guide of 2026-11-12 (they are in the newest dated zip, not in the frozen `NederlandProjection_V2.zip`).**
+**Last updated: 2026-11-30 14:00. GitHub `main` is now the source of everything; see the newest entry.**
+
+## NEWEST: work through GitHub (2026-11-30)
+
+- The user wants everything stored on GitHub (`aerocreative/Nederland-Mapper`) and all changes made there. The USB stick is only a backup now.
+- The Pi's UI, staff guide, mapper sources, scripts, pictures, cached OSM data and mapping record are in the repo (PR #4 and the PR after it).
+- The Pi installs `main` by itself within 5 minutes. Pictures go in `layer-images/<number> <name>/`; delete the old picture of a
+  view in the same commit, because the newest file in a folder wins. New views also need `LayerSource.cpp`.
+- The glacier timeline is live (28 views, 0-27). Your spec won the only conflict.
+- Open: PR #3 (Open-Meteo) is unmerged. The Synoptic API answers 403 on the Pi.
 
 ## How to bring your stored files up to date
 
