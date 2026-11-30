@@ -1,23 +1,19 @@
 #!/usr/bin/env python3
 """Live temperature picture for projection layer 5.
 
-Ported from the p5.js sketch Code.txt: fetches the latest air temperature of
-the weather stations inside the area of the terrain model from the Synoptic Data API,
-interpolates them (inverse-distance weighting) into 1-degree colour bands
-(blue 32F -> yellow 66F -> red 100F), draws the stations on top and writes a
-1280x720 PNG that NederlandMapper shows as layer 5.
+Reads the current air temperature from Open-Meteo (NOAA GFS and HRRR models,
+see open_meteo.py) at 64 points over the terrain model, interpolates them
+(inverse-distance weighting) into 1-degree colour bands (blue 32F -> yellow
+66F -> red 100F) and writes a 1280x720 PNG that NederlandMapper shows as
+layer 5. No API key. Started as a port of the p5.js sketch p5/Code.txt.
 
 The mapper picks the file up by itself (it watches bin/data/layers/), so
 nothing else has to talk to it. The picture is written atomically; if a fetch
 fails the previous picture stays on the projector.
 
-The API key is NOT in this file. Put it (alone on one line) in
-    ~/.config/nederland/synoptic_key        (chmod 600)
-or in the environment variable SYNOPTIC_API_KEY.
-
-Usage:  live_temperature.py            loop forever (every 10 min)
+Usage:  live_temperature.py            loop forever (every 15 min)
         live_temperature.py --once     one update, then exit
-        live_temperature.py --demo     no network: fake stations (for testing)
+        live_temperature.py --demo     no network: made-up points (for testing)
 """
 import argparse
 import json
@@ -26,21 +22,21 @@ import os
 import random
 import sys
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import open_meteo  # noqa: E402
 
 # The picture must cover EXACTLY the area of the printed terrain model, because
 # it is stretched onto the same mapped quad as every other layer. These are the
 # model's edges (Web Mercator / EPSG:3857 box of the CartTerra export, see the
 # "Nederland map spec"). Until 2026-11-11 this script drew a 10-mile square
-# around 39.982,-105.509 instead, which put every station in the wrong place
+# around 39.982,-105.509 instead, which put every point in the wrong place
 # on the model (the model is about 15 miles across).
-MODEL_W, MODEL_E = -105.721638, -105.438429     # longitude of the west / east edge
-MODEL_S, MODEL_N = 39.881027, 40.098657         # latitude of the south / north edge
-REFRESH_S = 10 * 60
+W, E = open_meteo.MODEL_W, open_meteo.MODEL_E   # longitude of the west / east edge
+S, N = open_meteo.MODEL_S, open_meteo.MODEL_N   # latitude of the south / north edge
+REFRESH_S = 15 * 60                # Open-Meteo's current values change every 15 min
 RETRY_S = 60                       # after a failed fetch
 
 T_COLD, T_MID, T_HOT = 32, 66, 100
@@ -48,9 +44,6 @@ COLD, MID, HOT = (0, 70, 255), (255, 225, 0), (230, 0, 0)
 BAND = 1
 GRID_W, GRID_H = 160, 90           # interpolated at this size, then enlarged
 OUT_W, OUT_H = 1280, 720
-MAX_AGE_MIN = 60                   # station reports older than this are ignored
-
-W, E, S, N = MODEL_W, MODEL_E, MODEL_S, MODEL_N
 
 
 def merc_y(lat):
@@ -64,17 +57,9 @@ def to_uv(lat, lon):
             (merc_y(N) - merc_y(lat)) / (merc_y(N) - merc_y(S)))
 
 
-# One query circle that contains the whole model (centre of the box, radius to a corner).
-CENTER_LAT, CENTER_LON = (S + N) / 2, (W + E) / 2
-_dy = (N - S) / 2 * 69.0
-_dx = (E - W) / 2 * 69.0 * math.cos(math.radians(CENTER_LAT))
-QUERY_RADIUS_MI = math.hypot(_dx, _dy) + 0.5
-
-KEY_FILE = os.path.expanduser("~/.config/nederland/synoptic_key")
 DEFAULT_OUT = os.path.join(os.environ.get("OF_APP_DIR") or
                            os.path.expanduser("~/openFrameworks/apps/myApps/NederlandMapper"),
                            "bin/data/layers/5_live_temperature.png")
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 # Summary for the touchscreen ("Latest readings ..."), in RAM.
 SUMMARY = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "nederland", "live_temperature.json")
 
@@ -93,49 +78,9 @@ def temp_rgb(t):
     return blend(MID, HOT, min(max((t - T_MID) / (T_HOT - T_MID), 0), 1))
 
 
-def read_key():
-    key = os.environ.get("SYNOPTIC_API_KEY", "").strip()
-    if not key:
-        try:
-            with open(KEY_FILE) as f:
-                key = f.read().strip()
-        except OSError:
-            pass
-    return key
-
-
-def get_json(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "nederland-projection/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
-
-
-def fetch_points(key):
-    """[(u, v, temp_F)] with u,v in 0..1 across the mapped area (v=0 is north)."""
-    try:
-        token = get_json("https://api.synopticdata.com/v2/auth?apikey="
-                         + urllib.parse.quote(key)).get("TOKEN") or key
-    except (urllib.error.URLError, ValueError, OSError):
-        token = key                      # same fallback as Code.txt
-    q = urllib.parse.urlencode({
-        "radius": f"{CENTER_LAT:.5f},{CENTER_LON:.5f},{QUERY_RADIUS_MI:.2f}",
-        "vars": "air_temp", "within": MAX_AGE_MIN, "units": "english", "token": token})
-    data = get_json("https://api.synopticdata.com/v2/stations/latest?" + q)
-    summary = data.get("SUMMARY") or {}
-    if summary.get("RESPONSE_CODE") != 1:
-        raise RuntimeError("API error: " + str(summary.get("RESPONSE_MESSAGE")))
-    points = []
-    for st in data.get("STATION") or []:
-        try:
-            t = st["OBSERVATIONS"]["air_temp_value_1"]["value"]
-            lat, lon = float(st["LATITUDE"]), float(st["LONGITUDE"])
-        except (KeyError, TypeError, ValueError):
-            continue
-        if t is None or not (S <= lat <= N and W <= lon <= E):
-            continue
-        u, v = to_uv(lat, lon)
-        points.append((u, v, float(t)))
-    return points
+def fetch_points():
+    """[(u, v, temp_F)] with u,v in 0..1 across the model (v=0 is north)."""
+    return [(*to_uv(p["lat"], p["lon"]), p["temp_f"]) for p in open_meteo.fetch()]
 
 
 def demo_points():
@@ -144,7 +89,7 @@ def demo_points():
 
 
 def interpolate(points):
-    """Temperature grid GRID_W x GRID_H as a PIL 'F' image (IDW, as in Code.txt)."""
+    """Temperature grid GRID_W x GRID_H as a PIL 'F' image (IDW)."""
     vals = []
     for j in range(GRID_H):
         v = (j + 0.5) / GRID_H
@@ -180,17 +125,6 @@ def render(points):
         img = Image.merge("RGB", [level.point(luts[k]) for k in range(3)])
     else:
         img = Image.new("RGB", (OUT_W, OUT_H), (0, 0, 0))
-
-    # No words on the model (MAP_SPEC.md): each station is a ringed dot in its own
-    # colour. The readings and the time are on the touchscreen (summary JSON).
-    d = ImageDraw.Draw(img)
-    for u, v, t in points:
-        x, y = u * OUT_W, v * OUT_H
-        c = tuple(int(a) for a in temp_rgb(t))
-        # wide ellipses: the picture is stretched 1.78x across on the model
-        d.ellipse((x - 16, y - 9, x + 16, y + 9), fill=(0, 0, 0))
-        d.ellipse((x - 13, y - 7.5, x + 13, y + 7.5), fill=(255, 255, 255))
-        d.ellipse((x - 9, y - 5, x + 9, y + 5), fill=c)
     return img
 
 
@@ -201,37 +135,28 @@ def write_atomic(img, out):
     os.replace(tmp, out)
 
 
-def update(key, out, demo):
-    points = demo_points() if demo else fetch_points(key)
-    if not points:
-        raise RuntimeError("no stations reported a temperature")
+def update(out, demo):
+    points = demo_points() if demo else fetch_points()
     write_atomic(render(points), out)
     temps = [p[2] for p in points]
     if not demo:
         os.makedirs(os.path.dirname(SUMMARY), exist_ok=True)
         with open(SUMMARY + ".tmp", "w") as f:
-            json.dump({"time": time.time(), "stations": len(points),
+            json.dump({"time": time.time(), "points": len(points),
                        "min": min(temps), "max": max(temps)}, f)
         os.replace(SUMMARY + ".tmp", SUMMARY)
-    log(f"{len(points)} stations, {min(temps):.0f}-{max(temps):.0f}F -> {out}")
+    log(f"{len(points)} points, {min(temps):.0f}-{max(temps):.0f}F -> {out}")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--once", action="store_true")
-    ap.add_argument("--demo", action="store_true", help="fake stations, no network")
+    ap.add_argument("--demo", action="store_true", help="made-up points, no network")
     ap.add_argument("--out", default=DEFAULT_OUT)
     a = ap.parse_args()
-    key = "" if a.demo else read_key()
-    while not a.demo and not key:
-        log(f"no API key: put it in {KEY_FILE} or set SYNOPTIC_API_KEY")
-        if a.once:
-            sys.exit(1)
-        time.sleep(300)
-        key = read_key()
     while True:
         try:
-            update(key, a.out, a.demo)
+            update(a.out, a.demo)
             ok = True
         except Exception as e:           # network down, API error, ...: keep the old picture
             log(f"update failed ({type(e).__name__}: {e}); keeping the previous picture")

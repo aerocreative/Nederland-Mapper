@@ -14,7 +14,7 @@ stick is always the current one. Newest entry first.
 - The Pi installs `main` by itself within 5 minutes. Pictures go in `layer-images/<number> <name>/`; delete the old picture of a
   view in the same commit, because the newest file in a folder wins. New views also need `LayerSource.cpp`.
 - The glacier timeline is live (28 views, 0-27). Your spec won the only conflict.
-- Open: PR #3 (Open-Meteo) is unmerged. The Synoptic API answers 403 on the Pi.
+- PR #3 (Open-Meteo) is merged with the Pi side of section 5 done; the wording pass of section 4 is done too.
 
 ## How to bring your stored files up to date
 
