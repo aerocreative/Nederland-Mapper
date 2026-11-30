@@ -5,7 +5,16 @@ you last saw it, which of your stored files are now out of date, and what would 
 rewrites it at the end of every working session and `backup_to_usb.sh` copies it to the stick, so the copy on the
 stick is always the current one. Newest entry first.
 
-**Last updated: 2026-11-11 23:40. Current version on the Pi: V2 plus the three changes of entry 9 (they are in the newest dated zip, not in the frozen `NederlandProjection_V2.zip`).**
+**Last updated: 2026-11-30 14:00. GitHub `main` is now the source of everything; see the newest entry.**
+
+## NEWEST: work through GitHub (2026-11-30)
+
+- The user wants everything stored on GitHub (`aerocreative/Nederland-Mapper`) and all changes made there. The USB stick is only a backup now.
+- The Pi's UI, staff guide, mapper sources, scripts, pictures, cached OSM data and mapping record are in the repo (PR #4 and the PR after it).
+- The Pi installs `main` by itself within 5 minutes. Pictures go in `layer-images/<number> <name>/`; delete the old picture of a
+  view in the same commit, because the newest file in a folder wins. New views also need `LayerSource.cpp`.
+- The glacier timeline is live (28 views, 0-27). Your spec won the only conflict.
+- PR #3 (Open-Meteo) is merged with the Pi side of section 5 done; the wording pass of section 4 is done too.
 
 ## How to bring your stored files up to date
 
@@ -36,6 +45,23 @@ Files you may still hold that no longer exist on the Pi: `controller/legends.jso
 `exhibit_content.py`), and the page text inside `nederland_control.py` (`LAYERS` with `pages`; moved to `exhibit_content.py`).
 
 ## What changed on the Pi since your last package (2026-11-11 17:25)
+
+**2026-11-30 13:40, Pi desktop settings only.** The touchscreen (DSI-1) is now the main screen from login, with or without the
+projector (`~/.xsessionrc`, CLAUDE.md item 30). The taskbar was restored. No app code, text or picture changed; nothing for you to
+update except CLAUDE.md. Also note CLAUDE.md item 29: a GitHub merge is started and blocked on login.
+
+- **2026-11-20 Projection rotated 90° counterclockwise on the model** (user request). Only the saved mapping changed:
+  the quad's texture coordinates are now (1,0) (1,1) (0,1) (0,0) instead of (0,0) (1,0) (1,1) (0,1). Every picture is
+  still made north-up at 1280x720 exactly as before; do NOT rotate your pictures. Picture north now lands on the quad's
+  left edge (projector-left).
+
+- **2026-11-12 Staff guide at launch** (user: "when nederland projection v2 launches, there is a guide that walks a museum
+  staff member through how the app works, how to set up the raspberry pi and projector, and how the projection mapping
+  software works"). New file `controller/staff_guide.py` (4 parts, 23 pages, English only); `nederland_control.py` shows it
+  after the loading screen, "Start the exhibit" leaves it, 2 minutes untouched starts the exhibit, reopened by holding the
+  home title 3 s or "? Staff guide" in the admin strip. No mapper or picture change. Your copies of `nederland_control.py`,
+  `HOW_IT_WORKS.md` and `CLAUDE.md` are out of date. Useful from you: a check that the projector set-up page matches the
+  actual mount and projector (keystone/zoom advice is generic; the Pi session does not know the projector's menus).
 
 1. **17:30 Water layer installed** as you asked (picture, key, four pages rewritten to describe the graphic).
 2. **20:30** Foliage text fixed (model low point about 7,400 ft). A map key for live temperature was added. The stick was

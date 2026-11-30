@@ -15,16 +15,23 @@ This repo holds the project's written record and the source files kept outside t
 | `nederland-projection/FOR_CLOUD_SESSION.md` | Hand-off notes from the Pi session: what changed and what's still open |
 | `nederland-projection/controller/exhibit_content.py` | All visitor text (English and Spanish), map keys and source lists |
 | `nederland-projection/scripts/make_story_pictures.py` | Builds the single-slide pictures (views 11 to 16 and 21 to 23) from the full layer pictures |
-| `nederland-projection/scripts/open_meteo.py` | Open-Meteo fetch for the Pi's live temperature layer (no API key). Steps to switch the Pi over: `FOR_PI_SESSION.md` section 5 |
+| `nederland-projection/scripts/open_meteo.py` | Open-Meteo fetch for the Pi's live temperature layer (no API key). |
 | `p5/weather_open_meteo.js` | Current p5.js weather sketch: Temperature and Wind modes, Open-Meteo GFS data on an 8 x 8 grid over the model footprint, no API key. Paste into the p5 editor as `sketch.js`; set `PI_FRAME = true` for a 1280 x 720 canvas |
-| `p5/Code.txt` | The original p5.js live temperature sketch (Synoptic Data), API key removed. The Pi's `live_temperature.py` still uses Synoptic until the Pi session does section 5 of `FOR_PI_SESSION.md` |
+| `p5/Code.txt` | The original p5.js live temperature sketch (Synoptic Data), API key removed. The Pi moved to Open-Meteo on 2026-11-30 |
 | `releases/README_V1.txt`, `README_V2.txt` | Notes and SHA-256 checksums for the frozen V1 and V2 release zips |
+| `layer-images/`, `button-pictures/` | The Pi's layer pictures and menu photos (installed to the Desktop) |
+| `pi-state/` | Record of the saved projection mapping and desktop configuration; not installed automatically |
 
-## Not in this repo yet
+## How changes reach the Pi
 
-- The rest of the Pi project: `nederland_control.py`, the NederlandMapper openFrameworks sources, the other scripts and the system config. They're inside the Pi's dated backup zip on the USB stick.
-- Layer pictures, the CartTerra DEM and STL files, and the release zips.
-- Any API key. The Open-Meteo sketch needs none; the Synoptic key lives on the Pi in `~/.config/nederland/synoptic_key`.
+This repo is the single home of the project. Merge a change into `main` and the Pi installs it within about 5 minutes
+(`nederland-projection/scripts/update_from_github.sh`). It is checked and built first; if that fails the Pi keeps what it has.
+Don't edit files on the Pi directly.
+
+## Not in this repo
+
+- The CartTerra DEM and STL files, the release zips, the mapper binary, logs and `update-backups/`.
+- Any API key. Open-Meteo needs none.
 
 ## Ground rules for the projection
 

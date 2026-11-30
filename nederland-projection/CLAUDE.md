@@ -1,4 +1,4 @@
-# Nederland Topographic Projection — Project Context
+# Nederland Topographic Projection: project context
 
 Context handoff for Claude Code. Summarizes the goal, how the system is designed,
 the hardware/OS setup already done on the Pi, and where work currently stands.
@@ -47,6 +47,26 @@ below current:
    would help from it. At the end of every session that changed anything, add a dated entry at the top of its "What
    changed" list, fix the "Last updated" line, then run the backup (which copies it loose to the stick together with
    CLAUDE.md, HOW_IT_WORKS.md, SOURCES.md and MAP_SPEC.md).
+
+10. **GitHub is the home of everything (user instruction, 2026-11-30: "everything to be stored and saved on the github repo, and all
+   changes to be made there").** Edit only in the working copy `~/nederland-mapper` (this file is `nederland-projection/CLAUDE.md` there,
+   the map spec is `nederland-map-spec.md`): `git switch main && git pull`, new branch, edit, commit, push, `gh pr create`, `gh pr merge`,
+   back to `main`. The Pi's updater then installs it (within 5 min, or run `scripts/update_from_github.sh`). Never edit `~/CLAUDE.md`,
+   `~/nederland-projection/` or the oF app's `src/` directly: the next update overwrites them (old copies go to
+   `~/backups/github-update/`). Leave the clone clean and on `main`, or updates wait. After changing pictures or the calibration on the Pi,
+   run `scripts/save_pi_state.sh` and commit. Never commit a key or token; never force push. Details: "Updates from GitHub" below.
+
+## Updates from GitHub (2026-11-30)
+
+- `scripts/update_from_github.sh`, run by the user timer `nederland-update.timer` (2 min after login, then every 5 min; unit files in
+  `system/user-systemd/`, installed in `~/.config/systemd/user/`). Fetches main, fast-forwards the clone, checks Python and shell syntax, builds the
+  mapper if its sources changed, copies into `~/nederland-projection`, `~/CLAUDE.md`, the two Desktop picture folders, records the commit in
+  `~/.config/nederland/deployed_commit`. Restarts a running exhibit only when the heartbeat says layer 0 (home screen); a stopped exhibit
+  stays stopped. A failed check or build keeps the running version, and that commit is not tried again until main moves.
+- Not touched by updates: saved mapping, API keys, logs, autostart/system config (`pi-state/` is a record only; restore by hand), `system/` root script.
+- Log: `logs/events.log` (lines `update:`), `/tmp/nederland_build.log`. Stop: `systemctl --user disable --now nederland-update.timer`.
+- Whoever can push to main decides what runs on this Pi. gh's login is in `~/.config/gh/hosts.yml` (plain text).
+- The ofxPiMapper addon itself is not pulled; only our app is. Its patches are in `addon-patches/ofxPiMapper.diff`.
 
 ## VERSION 2 (2026-11-11 night) - read this before the older sections
 
@@ -115,6 +135,8 @@ buttons ("variants"), 11 mapper layers, or numbers on the temperature map descri
      "Streams that fill it" -> "Streams to Barker", and a "Where this information comes from" sub-heading on the Sources
      slide that lasted ten minutes. The rule is in the docstring of `exhibit_content.py`. Fit re-measured with
      `harness/tour2.py`: all story slides 30 px (temperature 26 and 29), Sources 18-21 px.
+- **Staff guide (2026-11-12, Running plan item 27):** shown on the touchscreen after every start, before the menu;
+  text in `controller/staff_guide.py`.
 - **Still open for V2:** Spanish needs a native-speaker read (new text, Claude's translation); a local expert should read
   the slides against `SOURCES.md` (several sources are Wikipedia or a single news article: Moffat Tunnel, 2001 purchase,
   175 ft dam); the cloud session could supply cleaner single-feature pictures (note at the top of MAP_SPEC.md); bighorn and
@@ -203,6 +225,7 @@ full screen on DSI touchscreen   (re-sent after a mapper restart)         full s
 
 ```
 controller/nederland_control.py     Python 3 + Tkinter touch UI, no 3rd-party deps
+controller/staff_guide.py           staff guide shown at launch (GUIDE; 2026-11-12)
 NederlandMapper/                    openFrameworks app (built copy: ~/openFrameworks/apps/myApps/NederlandMapper)
   addons.make                       ofxGui, ofxPiMapper, ofxXmlSettings (ofxOsc removed 2026-11-11: OscInbox replaced it)
   config.make                       PROJECT_CFLAGS = -include $(CURDIR)/src/std_compat.h
@@ -328,7 +351,7 @@ README.md                           developer overview
   4× MSAA (the oF default here) is off. Esc no longer quits the app.
 - Input (keys/mouse) is forwarded to ofxPiMapper for calibration. Keys 2/3/4
   show the cursor (edit modes), 1 hides it (presentation mode). **The typed words
-  "new" (delete all surfaces), "ext" (quit), "rbt", "sdn" are blocked** — the addon
+  "new" (delete all surfaces), "ext" (quit), "rbt", "sdn" are blocked**: the addon
   acts on them in every mode (this is how the mapping got wiped). Delete a surface
   with Backspace/Delete in mapping mode instead. `--allow-key-sequences` restores them.
 - Calibration workflow: mode 4 → select "Nederland Layers" as source; mode 3 →
@@ -336,7 +359,7 @@ README.md                           developer overview
 
 **Constraints (V2: 24 entries, ids 0-23; the `view` numbers in `exhibit_content.py` must exist in `LayerSource.cpp`).** V1 wording: Layer ids must match between `LAYERS` (Python; ids 0–5 plus layer 3's `"variants"` ids 6–10) and the
 `layers` vector in `LayerSource.cpp` (**11 entries, ids 0–10, since 2026-11-11**; 6–10 = Wildlife Elk/Moose/Mule Deer/Black Bear/Bighorn Sheep). The source name `Nederland Layers` is stored
-in the saved mapping — do not rename it. Keep `src/std_compat.h` unchanged unless
+in the saved mapping; do not rename it. Keep `src/std_compat.h` unchanged unless
 you want a full rebuild (see Current status → build gotchas).
 
 ## Layer images (the Desktop folder)
@@ -375,7 +398,11 @@ Rules (implemented in `ImageLoader.cpp`):
   a view returns it to the placeholder.
 - `/reload` (OSC) or restarting forces a re-read; rejected files are retried when they change.
 
-## Live temperature layer (2026-11-02)
+## Live temperature layer (2026-11-02; Open-Meteo since 2026-11-30)
+
+- **Current (2026-11-30):** source is Open-Meteo (`scripts/open_meteo.py`, NOAA GFS + HRRR, 8 x 8 grid, no key), every 15 min, no station dots.
+  The footprint constants are in `open_meteo.py` only. Synoptic answered 403 on 2026-11-30. Summary JSON has `points` in place of `stations`.
+  Everything below about stations, the API key, the circle query and 10 minutes is history. `~/.config/nederland/synoptic_key` is unused; delete only if the user says so.
 
 - **Changed 2026-11-11:** the map now covers the model's exact footprint: `MODEL_W/E/S/N` at the top of the script
   (W -105.721638, E -105.438429, S 39.881027, N 40.098657), positions in Web Mercator; the API query is still one `radius=` circle
@@ -431,7 +458,7 @@ supervisor starts, restarts are appended with a `=== time starting name ===` lin
 - **ofxPiMapper** cloned to `~/openFrameworks/addons/ofxPiMapper`
   (github.com/kr15h/ofxPiMapper). No official Pi 4 support; treated as generic
   desktop Linux (`TARGET_RASPBERRY_PI` is NOT defined, so its reboot/shutdown key
-  words are no-ops anyway). **Do not use ofxOMXPlayer / `addons.make.rpi`** — the OpenMAX
+  words are no-ops anyway). **Do not use ofxOMXPlayer / `addons.make.rpi`**; the OpenMAX
   video stack doesn't exist on the Pi 4.
 - **Desktop session switched to X11** (raspi-config → Advanced → Wayland → X11).
   Reason: under Wayland the oF polygonExample crashed and window placement /
@@ -452,7 +479,7 @@ supervisor starts, restarts are appended with a `=== time starting name ===` lin
   - `~/.config/autostart/screen-layout.desktop`:
     `Exec=sh -c "sleep 2; xrandr --output DSI-1 --mode 800x480 --pos 0x0 --primary --output HDMI-1 --mode 1280x720 --right-of DSI-1"`
   - Making the projector primary moves the taskbar to it and leaves the
-    touchscreen blank — keep DSI-1 primary.
+    touchscreen blank; keep DSI-1 primary.
 - LayerSource's 1280×720 size matches the projector's resolution.
 - **Screen blanking disabled** (2026-10-29): it was blanking/DPMS-off after
   600 s. Fixed per-user with `~/.config/autostart/no-screen-blank.desktop`
@@ -465,7 +492,7 @@ supervisor starts, restarts are appended with a `=== time starting name ===` lin
   showed `0x80000` (soft temperature limit reached since boot; no actual throttling bits).
   A heatsink/fan is advisable for all-day use. This is why the performance governor is NOT on by default.
 
-### System tuning (`system/apply_system_tuning.sh`) — status: RUN 2026-11-11 21:00 except the apt upgrade (see Running plan item 8)
+### System tuning (`system/apply_system_tuning.sh`): status: RUN 2026-11-11 21:00 except the apt upgrade (see Running plan item 8)
 
 Needs root; the user runs it: `! sudo bash ~/nederland-projection/system/apply_system_tuning.sh`
 (preview without root: `bash …/apply_system_tuning.sh --dry-run`; undo the settings: `--revert`).
@@ -508,9 +535,9 @@ Done (earlier sessions, 2026-10-28/29):
   - Changing `std_compat.h` (or just its **mtime**) forces a full rebuild of the app and all addon
     objects (many minutes). **`rsync -a` from the project copy bumped its mtime on 2026-10-29 and
     started exactly that.** Always sync with `rsync -a --checksum src/ …`; if it happens, stop `make`
-    (TaskStop/SIGTERM — make removes the half-built target), `touch -d '2026-10-28 23:55' src/std_compat.h`
+    (TaskStop/SIGTERM; make removes the half-built target), `touch -d '2026-10-28 23:55' src/std_compat.h`
     in both copies and run make again. Addon objects live in `~/openFrameworks/addons/obj/…`, core objects in
-    `libs/openFrameworksCompiled/lib/linuxaarch64/obj`. `make -n` wrongly lists the whole core as out of date — ignore it.
+    `libs/openFrameworksCompiled/lib/linuxaarch64/obj`. `make -n` wrongly lists the whole core as out of date; ignore it.
   - Run long builds with `run_in_background` and wait for the notification.
 - **First run on the projector (2026-10-29):** `-m 1` correctly opens on HDMI-1.
   - Projector was black at first: no `bin/data/ofxpimapper.xml` existed, so
@@ -523,7 +550,7 @@ Done (earlier sessions, 2026-10-28/29):
   - **User requests (2026-10-29):** the user will supply the four layer images; the
     contour-line placeholders stay only until then. Idle (menu, layer 0, no image) projects
     **plain white**. Controller has a temporary **"✕ Exit" button** (admin mode only).
-  - The mapping was found wiped to `<surfaces></surfaces>` at 00:37 — almost certainly the typed
+  - The mapping was found wiped to `<surfaces></surfaces>` at 00:37; almost certainly the typed
     word "new" (see Mapper) + autosave. Now prevented (key guard) and self-healing (MappingGuard).
   - Stopping the mapper with a signal logs `terminate called without an active
     exception` (exit 134): ofxPiMapper's DirectoryWatcher thread isn't joined. Harmless
@@ -532,9 +559,9 @@ Done (earlier sessions, 2026-10-28/29):
     xdotool/xwininfo/ImageMagick aren't installed; Python PIL 11.1 is (`python3 -I` for scripts).
 - Mouse/keyboard admin mode and loading screen (see "Controller behavior updates" below).
 
-### Session 2026-10-29 afternoon — hardening + performance (this is the change log)
+### Session 2026-10-29 afternoon: hardening + performance (this is the change log)
 
-Everything changed in this session (user request: "make NederlandMapper better — more efficient, more
+Everything changed in this session (user request: "make NederlandMapper better: more efficient, more
 reliable, more robust; add a Desktop folder for the 4 images; update/tune the Pi; write it all to
 CLAUDE.md and update the USB drive"):
 
@@ -545,7 +572,7 @@ CLAUDE.md and update the USB drive"):
   `/layer` values were clamped (99 → layer 4) instead of ignored; ofxOsc receiver died on one bad packet;
   OSC port was shared with any other copy (`reuse=true`); OSC was open to the whole network; Esc quit the app;
   4× MSAA on for a flat image; FBO re-rendered 60×/s while static; addon watcher log spam; wiped mapping.
-- Verified on the projector with generated test pictures (kept in the scratchpad only — never in the user's folder):
+- Verified on the projector with generated test pictures (kept in the scratchpad only; never in the user's folder):
   1280×720 PNG, 4000×3000 JPEG (shrunk, grid lines stay crisp), 2001×777 odd size (stretched), RGBA PNG (transparent third
   shown dark), corrupt JPEG / 0-byte / `._junk.png` / `.heic` / unnumbered pictures (STATUS notes), hot-add, hot-remove,
   mid-fade colour (all three channels agree on one blend position = true dissolve), mapping restore (wiped and missing).
@@ -569,14 +596,14 @@ Boot path: `~/.config/autostart/nederland-projection.desktop` → `start_all.sh`
 `~/Desktop/restart-nederland-projection.desktop` ("Restart Nederland Projection" icon → `restart_all.sh`);
 the existing "Nederland Projection" icon still runs `start_all.sh` (starts only what isn't running).
 
-**System**: tuning script written and dry-run tested but **not applied (needs the user's sudo password)** — see System tuning.
+**System**: tuning script written and dry-run tested but **not applied (needs the user's sudo password)**; see System tuning.
 Nothing under /etc, /boot or systemd was changed by Claude this session.
 
 **Observations for the user**: (1) the saved mapping's quad is (164,28)–(1444,748), i.e. it runs 164 px off the right
-and 28 px off the bottom of the 1280×720 projector — probably unfinished calibration; (2) no fan, 66–70 °C under load;
+and 28 px off the bottom of the 1280×720 projector; probably unfinished calibration; (2) no fan, 66–70 °C under load;
 (3) Wi-Fi power-save is on.
 
-### Session 2026-11-02 — live temperature layer + Spanish + UI polish
+### Session 2026-11-02: live temperature layer + Spanish + UI polish
 
 User requests: integrate `Code.txt` (USB stick) as a 5th "live temperature" view; every page translatable English ⇄ Spanish;
 then "Put español to the left of exit. Make this UI better."
@@ -588,7 +615,7 @@ then "Put español to the left of exit. Make this UI better."
 - Docs: HOW_IT_WORKS.md (live temperature + language sections), README.md.
 - Note: at 16:38 the controller was closed with Exit/Esc 10 s after a restart (mouse+keyboard attached; not by Claude). Restarted 16:46.
 
-### Session 2026-11-02 (later) — Exit closes everything
+### Session 2026-11-02 (later): Exit closes everything
 
 User request: "when the app closes, or I exit the app, everything relating to the app also closes, like ofxPiMapper".
 - `supervise.sh` new option `--stop-all-on-clean-exit`: when the program exits with status 0 (controller: Exit button / Esc /
@@ -611,11 +638,11 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 - `src/Types/Vec2.cpp` and `Vec3.cpp` default constructors (2026-10-29): `Vec2::Vec2(){ Vec2(0,0); }` only built a
   temporary, leaving x/y(/z) uninitialised; now `x = 0; y = 0;` (and `z = 0;`). Fixes random values in default-constructed vectors.
   Rollback copies of the originals: scratchpad `rollback/addon-Types-as-found` (temporary).
-- Not patched (not needed): `Application::onKeyPressed` typed-word commands — handled in our `ofApp` instead.
+- Not patched (not needed): `Application::onKeyPressed` typed-word commands; handled in our `ofApp` instead.
 
 ## Running plan
 
-Last updated: 2026-11-11 (23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-11-30 (14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -702,7 +729,7 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    Original instructions from the cloud session follow. On the stick:
    `2_water.png` (also inside the zip under `layer-images/Nederland Layer Images/2 Water and Glaciers/`) and a `legends.json`
    with a new entry `"2"`. Steps, nothing to compile:
-   1. `cp "/media/map/USB DISK1/2_water.png" ~/Desktop/"Nederland Layer Images"/"2 Water and Glaciers"/` — the running mapper
+   1. `cp "/media/map/USB DISK1/2_water.png" ~/Desktop/"Nederland Layer Images"/"2 Water and Glaciers"/`; the running mapper
       picks it up within seconds; `STATUS.txt` should say `View 2 - Water & Glaciers  OK: "2_water.png" (1280x720)`.
    2. `cp ~/nederland-projection/controller/legends.json ~/nederland-projection/controller/legends.json.bak-2026-11-11` then
       `cp "/media/map/USB DISK1/legends.json" ~/nederland-projection/controller/legends.json`. The stick copy is the Pi's 14:07
@@ -773,29 +800,81 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    projector without taking over the touchscreen, run the mapper alone:** `cd ~/openFrameworks/apps/myApps/NederlandMapper/bin
    && DISPLAY=:0 setsid -f ./NederlandMapper -f -M HDMI-1 -p 9100`, send `/layer` to port 9100, then `pkill -x NederlandMapper`.
 
+27. [x] **Staff guide at launch (2026-11-12, user: "when nederland projection v2 launches, there is a guide that walks a
+   museum staff member through how the app works, how to set up the raspberry pi and projector, and how the projection mapping
+   software works").** New `controller/staff_guide.py` (`GUIDE`: 4 parts, each `title`, `color`, `pages` = (heading, text);
+   English only, staff-facing). `nederland_control.py`: `GUIDE_AT_LAUNCH = True`, `GUIDE_TIMEOUT_S = 120`, `GUIDE_PX = (22, 15)`,
+   `GUIDE_HOLD_MS = 3000`; `_finish_loading` opens `show_guide()` after `show_home`; `_build_guide` / `_guide_contents`
+   (contents page = 4 tiles; part pages with ☰ Contents, "Start the exhibit ›" top right, Back / "Part x of 4" + dots /
+   Next, which becomes "Part n ›" and finally "Start ✓"); `_idle_check` starts the exhibit after 120 s untouched;
+   reopen by a 3 s hold on the home title (`_guide_hold_*`) or "? Staff guide" next to Exit in the admin strip
+   (`_home_guide_btn`). The guide sends `/layer 0` (white) if another view was up; `show_home` destroys it; the
+   reconnect screen returns to it. Copy before the change: `update-backups/nederland_control.before-guide.py`.
+   **Learned while writing it:** ofxPiMapper autosaves every 60 s while not in mode 1 (`Application::update`,
+   `_autoSaveInterval`), so "quit without saving" does not exist; in mode 3 Shift+F = quad to full screen, f = next preset,
+   q/t/g/h/c add surfaces, z = undo, arrows nudge 1 px (Shift 10). The guide and HOW_IT_WORKS.md say so; HOW_IT_WORKS.md
+   also got the manual restore of an older mapping snapshot.
+   Tested 2026-11-12 16:00 on the real touchscreen with scratchpad harnesses (`guide_tour.py`: every page fits at 22 px,
+   screenshots, timeout, hold, admin strip; `guide_walk.py`: pressing Next walks all 23 pages and ends on home). Mapper was
+   not running (OSC to unused port 9199). **Not checked: real finger taps; whether the projector-settings advice
+   (keystone 0, zoom off, focus ring) matches the actual projector's menus.**
+
+28. [x] **Projection rotated 90° counterclockwise (2026-11-20, user request).** Done in the mapping only, no rebuild, no picture
+   changed: `bin/data/ofxpimapper.xml` texCoords of the quad changed from (0,0)(1,0)(1,1)(0,1) to **(1,0)(1,1)(0,1)(0,0)**
+   (vertices = the user's 11-13 calibration, untouched). Picture north now goes to projector-left. Before-copy:
+   `update-backups/ofxpimapper.before-rotate-ccw_2026-11-20.xml`; MappingGuard snapshot `ofxpimapper_20261120_142754.xml`.
+   Checked with the mapper alone on port 9100 (scrot of view 4: Barker vertical, Hwy 119 at the top). **Why it was needed:** the
+   software always sent north to the projector's top edge; the model sits turned a quarter turn relative to the projector. The
+   rotation is kept if the user drags corners in mode 3, but undone if mode 2 (texture editing) resets the texcoords. Side
+   effect: the "You are here" label now reads along the rotated map (sideways from the projector's point of view); the dot is
+   unaffected (round either way). To undo: copy the before-copy back with the mapper stopped.
+
 25. [x] **Hand-off file for the cloud session (2026-11-11 23:35, user: keep the Claude chat session "up to date with
    instructions in the drive for what has changed here").** New `FOR_CLOUD_SESSION.md` in the project (rule 9);
    `backup_to_usb.sh` now also puts it, `SOURCES.md` and `MAP_SPEC.md` loose on the stick and at the top of the zip.
    The user ran V2 at about 23:20 and exited at 23:27: "This is fantastic. So much better." Cloud-supplied slide pictures:
    when one arrives, install it and take that view out of `make_story_pictures.py` so a re-run does not out-date it.
 
+29. [x] **Merged with GitHub (2026-11-30 13:55, PR #4).** Signed in through the browser (gh; the stick's token never worked for the repo and
+   later became invalid). Clone in `~/nederland-mapper`, branch `pi-local-20261130` from the shared base `d77f7dd`. One conflict:
+   `nederland-map-spec.md`, GitHub's version taken. Glacier timeline wired in: mapper has 28 views (0-27), `_build_detail` shows
+   `GlacierTimeline` (150 px, `TIMELINE_H`) where the key would go; year and pause survive a language switch. Text there fits at 22 px, all other slides as
+   before. Tested: all slides EN + ES, autoplay 24-25-26-27-24, tap, language, leaving; views 24, 27 captured from HDMI (projector unplugged,
+   so not seen on the model). Backup: `~/backups/nederland-pi-20261130-1341.zip`, old binary `~/backups/NederlandMapper.bin-before-merge-20261130`.
+   PR #3 and the wording pass followed the same day (item 32).
+
+31. [x] **GitHub is the source, the Pi pulls (2026-11-30, user request).** See rule 10 and "Updates from GitHub".
+
+30. [~] **Touchscreen is always the default screen (2026-11-30 13:35, user request: "if the projector is not plugged in, the screen
+   that is always on (the dsi screen) should be automatically the default").** Symptoms: projector unplugged, blank strip on the left of
+   the touchscreen, no icons. Causes: (a) the standard lxpanel-pi panel had been replaced at 13:21 by an empty 150 px one
+   (`~/.config/lxpanel-pi/panels/left`, no plugins); (b) pcmanfm starts before `screen-layout.desktop` runs (its `sleep 2`), so
+   the icons were drawn on HDMI-1 (likely cause; restarting pcmanfm with DSI-1 primary fixed it). HDMI-1 always reads "connected"
+   because cmdline.txt forces it; a 0-byte `/sys/class/drm/card1-HDMI-A-1/edid` means nothing is plugged in (or no EDID).
+   Fix: `/etc/xdg/lxpanel-pi/panels/panel` copied to the user panels folder, `left` removed; new `~/.xsessionrc` sets DSI-1 primary at
+   0,0 and HDMI-1 at +800 before the desktop starts. HDMI-1 is deliberately left on (the mapper needs it; a late plug-in must work).
+   If icons/taskbar vanish again: `pkill -9 -x lxpanel-pi; pkill -9 -x pcmanfm` (lxsession restarts both). Old configs:
+   `~/backups/desktop-config_2026-11-30/`. **To do: confirm after a reboot.** FOR_CLOUD_SESSION.md and backup_to_usb.sh (now also saves ~/.xsessionrc) edited, not committed to git.
+
+32. [x] **Open-Meteo, PR #3 (2026-11-30, user: "all yes").** See Live temperature layer. The wording pass (no em dashes) is done too; the stick's token file was deleted.
+
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be
    patched, keep it minimal and list it under **Addon patches**.
-2. [x] Keep the two source copies in sync (`~/nederland-projection/NederlandMapper/src` ⇄ the oF app dir) — use
+2. [x] Keep the two source copies in sync (`~/nederland-projection/NederlandMapper/src` ⇄ the oF app dir); use
    `rsync -a --checksum`. The addon patches live only in the addon.
 3. [~] Calibrate the projection: mode 4 (pick source) → 3 (drag corners onto the model) → `s` (save) → 1 (present).
    Current saved quad runs off the projector's right/bottom edge (see Observations). MappingGuard snapshots every save.
 4. [x] Touchscreen controller runs, taps switch the layer, Back returns to white idle; reconnect screen added.
 5. [x] Paths fixed for user `map`; autostart entry points at `scripts/start_all.sh`.
 6. [~] Autostart INSTALLED (`~/.config/autostart/nederland-projection.desktop` → start_all.sh, waits ≤30 s for HDMI-1 at +800+0,
-   now starts supervisors). **Still to do: a real reboot test** — after rebooting check `scripts/status.sh` shows both
+   now starts supervisors). **Still to do: a real reboot test**; after rebooting check `scripts/status.sh` shows both
    supervisors, heartbeat fresh, OSC listening, menu on the touchscreen, projector white. (Kernel/firmware updates from the tuning
    script also need that reboot.)
 7b. [x] Bars-layout pictures: real photos in `~/Desktop/Nederland Button Pictures/` (user may swap them).
 7. [~] **Layer images:** Desktop folder `~/Desktop/Nederland Layer Images/` is ready; waiting for the **user to upload the four
-   pictures** (any names, PNG/JPG, best 1280×720) into the numbered folders — they appear on the projector within seconds;
+   pictures** (any names, PNG/JPG, best 1280×720) into the numbered folders; they appear on the projector within seconds;
    check `STATUS.txt`. Final description text still goes in `LAYERS` in `controller/nederland_control.py`. Don't create artwork.
 8. [~] **System tuning script RUN by the user 2026-11-11 21:00** (log `/var/log/nederland-tuning.log`). Applied: wait-online, cloud-init,
    rpcbind(+socket), nfs-blkmap, e2scrub, apt-daily/-upgrade and man-db timers disabled; Wi-Fi power save off (`iw` confirms "off");
@@ -811,7 +890,7 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    projector. This is also the outstanding real reboot test of item 6. Then record it here and in HOW_IT_WORKS.md and stop_all.sh.
 9. [ ] Before the exhibit: decide whether to remove the temporary Exit button; consider a heatsink/fan (66–70 °C under load,
    no cooling); consider an inactivity timeout that returns the touchscreen/projector to the home screen (not implemented).
-11. [x] Live temperature as layer 5 (2026-11-02) — running, tested with real data.
+11. [x] Live temperature as layer 5 (2026-11-02): running, tested with real data.
 12. [x] English/Spanish on every page + UI polish (2026-11-02). **Spanish text is Claude's translation of placeholder copy:
     have a native speaker review the final text** (title "Vegetación según la altitud", elk = "uapití", etc.).
 13. [ ] User to check on the touchscreen: language button position, admin-only layout switcher (revert with
