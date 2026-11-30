@@ -72,6 +72,14 @@ below current:
 - Nothing pushes by itself: an edit on the Pi reaches GitHub only if it is committed and merged (rule 10).
 - The ofxPiMapper addon itself (kr15h/ofxPiMapper, commit 88fa982) is not pulled; only our app is. Its patches are in `addon-patches/ofxPiMapper.diff`.
 
+## VERSION 3 (2026-11-30) - the overhaul pass
+
+`VERSION` says `V3`. V3 is V2 plus Running plan item 34 (wording, touchscreen refinements, `DESIGN.md`, slide text check in the updater).
+No picture, mapper source or calibration changed. Everything in the VERSION 2 section still describes the app.
+Git tags: `v2-final` = the last commit of V2 (`main` just before V3), `v3` = the merge that brought V3 in.
+**Going back to V2:** `git switch main && git pull && git switch -c back-to-v2 && git revert -m 1 v3`, push, PR, merge. The Pi installs it
+like any other change. Never reset or force push `main`: the Pi's updater only moves forward. See `releases/README_V3.txt`.
+
 ## VERSION 2 (2026-11-11 night) - read this before the older sections
 
 `~/nederland-projection/VERSION` says `V2`. V1 is frozen in `~/Nederland-Projection-V1/` and on the stick. **Sections further
@@ -646,7 +654,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-11-30 (14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-11-30 (14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -864,6 +872,17 @@ session: items 0, 19, 20 and the "How the project is organised" section)
 
 33. [x] **Merged branches deleted, cloud hand-off rewritten (2026-11-30).** `main` is the only branch. `FOR_CLOUD_SESSION.md` "Start here" tells the
    cloud session how to continue through GitHub; keep that section current (rule 9). Check `FOR_PI_SESSION.md` for new requests at the start of a session.
+
+34. [x] **VERSION 3: overhaul pass from the cloud session (2026-11-30, user: humanizer on all text, ponytail review of the backend, antislop on the UI;
+   "keep current look, refine").** No mapper change, no rebuild. Text: 4 slide edits EN + ES (one merged sentence, heading "2026: little
+   snow, record heat", "real danger" -> "danger", one Sources line), 6 staff guide headings renamed to name the thing. UI: no Back button on
+   a topic's first slide (the dimmed one did nothing), "Official websites" no longer in capitals, top-bar buttons 48 px or taller
+   (`self.tap_pady`), staff guide in one accent (`GUIDE_ACCENT`; the per-part `color` keys are gone from `staff_guide.py`). New `DESIGN.md`
+   (direction, reasons, known gaps). Backend review found nothing that must be fixed; one guard added: `exhibit_content.py` has a self-check
+   (`python3 controller/exhibit_content.py`) and `update_from_github.sh` runs it before installing. Open findings for the user are in the
+   chat of that day (staff guide shown to visitors after every automatic restart; the updater only checks syntax of the other Python files).
+   Tested on a virtual 800x480 X screen with the real controller code: every slide EN + ES by pressing Next, guide, three layouts, reconnect
+   screen; story slides 20 to 30 px, Sources 15 to 21 px, no "does not fit". **Not checked: the Pi, the projector, real fingers.**
 
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.

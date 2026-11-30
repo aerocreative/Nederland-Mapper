@@ -56,6 +56,7 @@ fail() { echo "$new" > "$BAD"; say "FAILED at ${new:0:7}: $*; keeping the versio
 for f in "$SRC"/controller/*.py "$SRC"/scripts/*.py; do
   python3 -I -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$f" 2>/dev/null || fail "Python error in $(basename "$f")"
 done
+python3 -I "$SRC/controller/exhibit_content.py" > /dev/null 2>&1 || fail "slide text check (run controller/exhibit_content.py to see why)"
 for f in "$SRC"/scripts/*.sh; do bash -n "$f" 2>/dev/null || fail "shell error in $(basename "$f")"; done
 [ -s "$SRC/scripts/start_all.sh" ] || fail "start_all.sh missing"
 
