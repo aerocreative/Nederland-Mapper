@@ -14,7 +14,8 @@ Shown:
     Colorado" for 3 seconds, or tap "? Staff guide" in the admin strip
     (mouse + keyboard plugged in).
 
-Each part: "title", "color", "pages" = list of (heading, text). Keep a page to
+Each part: "title", "pages" = list of (heading, text). Headings name the thing
+(no "what this does", "when to do it"). Keep a page to
 about 80 words so it fits at 20 px or more; the controller shrinks text that
 is too long and logs "guide text does not fit" below GUIDE_PX[1].
 Write plain statements (same style rule as exhibit_content.py).
@@ -24,9 +25,8 @@ Facts here must match HOW_IT_WORKS.md and CLAUDE.md.
 GUIDE = [
     {
         "title": "How the exhibit works",
-        "color": "#7cc576",
         "pages": [
-            ("What visitors do",
+            ("Visitors and the touchscreen",
              "The touchscreen shows five topics. A tap on a topic starts a short set of slides with "
              "Back and Next buttons. Each slide lights up its own picture on the model. The last "
              "slide of every topic lists its sources. ⌂ Home returns to the menu and the model "
@@ -38,7 +38,7 @@ GUIDE = [
              "A third program fetches live temperatures every 15 minutes over "
              "Wi-Fi. A watchdog restarts any of them that crashes or freezes. If the touchscreen "
              "says \"Projector restarting\", wait about 15 seconds."),
-            ("It looks after itself",
+            ("Starting and resetting",
              "Everything starts on its own about 40 seconds after the Pi powers on. A screen nobody "
              "touches for 3 minutes goes back to the menu in English. No internet means the "
              "temperature map keeps its last readings and says when they were taken. Every other "
@@ -59,7 +59,6 @@ GUIDE = [
     },
     {
         "title": "Setting up the Pi and projector",
-        "color": "#4fb3e8",
         "pages": [
             ("Placing the projector",
              "Mount the projector above the model, lens pointing down, so its picture covers the "
@@ -99,15 +98,14 @@ GUIDE = [
     },
     {
         "title": "Lining up the projection",
-        "color": "#f0b84a",
         "pages": [
-            ("What the mapping does",
+            ("One shape, four corners",
              "The projector throws a flat rectangle, but it sees the model at an angle. "
              "ofxPiMapper stretches the picture onto one four-cornered shape, a \"quad\", whose "
              "corners sit on the four corners of the model's base. All the pictures are drawn for "
              "exactly that area, so once the corners match, rivers, roads and the red dot land "
              "in the right places. The quad's source is called \"Nederland Layers\"."),
-            ("When to do it",
+            ("After anything moves",
              "Line it up again after the projector or the model has moved, after the projector's "
              "focus, zoom or keystone was changed, or when roads and rivers sit beside the "
              "terrain they belong to. Leave the touchscreen on the home menu so the model is "
@@ -146,7 +144,6 @@ GUIDE = [
     },
     {
         "title": "Daily care and problems",
-        "color": "#e57373",
         "pages": [
             ("Opening checklist",
              "1. Projector on, then the Pi.\n"
@@ -154,7 +151,7 @@ GUIDE = [
              "3. The model is white, with the red dot on Wild Bear Nature Center.\n"
              "4. Open Water and check the blue streams follow the valleys.\n"
              "5. Open Temperature and check the readings are from today."),
-            ("If something looks wrong",
+            ("Common problems",
              "Projector black: wait 20 seconds, then double-click \"Restart Nederland Projection\" "
              "on the Desktop. Pictures off the terrain: line up the projection again (part 3). "
              "\"No new readings\": check the Wi-Fi. Touchscreen frozen: switch the Pi off and on. "
@@ -163,7 +160,7 @@ GUIDE = [
              "The Pi has no fan. Keep air moving around it and away from sunny windows. Projector "
              "lamps age with use: turn the projector off when the museum closes. Dust the lens "
              "with a dry lens cloth only. Keep drinks away from the model and the touchscreen."),
-            ("Where to read more",
+            ("More to read",
              "On the Pi and on the USB stick: HOW_IT_WORKS.md is the full operator guide, "
              "SOURCES.md lists where every fact on the slides comes from, and CLAUDE.md holds the "
              "technical notes. The script scripts/backup_to_usb.sh copies the whole project, the "

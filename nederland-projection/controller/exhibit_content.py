@@ -70,10 +70,10 @@ TOPICS = [
             {"view": 21,
              "head": T("Around town", "Cerca del pueblo"),
              "text": T(
-                 "Ponderosa pine likes the sunny slopes. Douglas-fir takes the shady "
-                 "ones. Lodgepole pine and aspen grow alongside them, up to about "
-                 "9,000 feet.",
-                 "Al pino ponderosa le gustan las laderas soleadas. El abeto de "
+                 "Ponderosa pine likes the sunny slopes and Douglas-fir takes the "
+                 "shady ones. Lodgepole pine and aspen grow alongside them, up to "
+                 "about 9,000 feet.",
+                 "Al pino ponderosa le gustan las laderas soleadas y el abeto de "
                  "Douglas ocupa las sombreadas. El pino contorta y el álamo temblón "
                  "crecen a su lado, hasta unos 9,000 pies."),
              "key": [K("#aac828", "Ponderosa pine", "Pino ponderosa"),
@@ -178,7 +178,7 @@ TOPICS = [
              "key": [K("#ebfaff", "Glacier in 1999", "El glaciar en 1999"),
                      K("#78b4d2", "Glacier in 1900", "El glaciar en 1900", "outline")]},
             {"view": 27,
-             "head": T("A hard year for the ice", "Un año duro para el hielo"),
+             "head": T("2026: little snow, record heat", "2026: poca nieve, calor récord"),
              "text": T(
                  "In 2026 the mountains had record low snow and record heat. Arapaho "
                  "lost nearly 10 feet of thickness in that one year, about twice its "
@@ -376,10 +376,10 @@ TOPICS = [
              "head": T("Homes in the forest", "Casas en el bosque"),
              "text": T(
                  "Each orange dot is a building. Many homes sit deep in the forest, "
-                 "and wildfire is a real danger there. In July 2016 the Cold Springs "
+                 "and wildfire is a danger there. In July 2016 the Cold Springs "
                  "Fire burned 528 acres and eight homes near town.",
                  "Cada punto naranja es un edificio. Muchas casas están dentro del "
-                 "bosque, y allí los incendios son un peligro real. En julio de 2016 "
+                 "bosque, y allí los incendios son un peligro. En julio de 2016 "
                  "el incendio Cold Springs quemó 528 acres y ocho casas cerca del "
                  "pueblo."),
              "key": [K("#ffaa5a", "Building", "Edificio", "dot"),
@@ -462,8 +462,8 @@ TOPICS = [
             "from": [
                 T("Live temperature: Open-Meteo, from the NOAA GFS and HRRR weather models, every 15 minutes.",
                   "Temperatura en vivo: Open-Meteo, de los modelos del tiempo GFS y HRRR de la NOAA, cada 15 minutos."),
-                T("How air cools with height and settles in valleys: National Weather Service.",
-                  "Cómo el aire se enfría con la altura y se asienta en los valles: Servicio Meteorológico Nacional de EE. UU."),
+                T("Air cooling with height and cold air in valleys: National Weather Service.",
+                  "Enfriamiento del aire con la altura y aire frío en los valles: Servicio Meteorológico Nacional de EE. UU."),
             ],
             "more": [
                 T("National Weather Service, Boulder office: weather.gov/bou",
@@ -472,3 +472,33 @@ TOPICS = [
         },
     },
 ]
+
+
+def _selftest(views=range(0, 28)):
+    """Run by scripts/update_from_github.sh before an update is installed:
+    a slip here would otherwise reach the exhibit as a crash on a visitor's tap."""
+    styles = {"solid", "line", "dash", "hatch", "outline", "outline_fill", "dot"}
+    both = lambda t: isinstance(t, dict) and all(isinstance(t.get(k), str) and t[k].strip() for k in ("en", "es"))  # noqa: E731
+    hexc = lambda c: len(c) == 7 and c[0] == "#" and int(c[1:], 16) >= 0  # noqa: E731
+    assert [t["id"] for t in TOPICS] == list(range(1, len(TOPICS) + 1))
+    for t in TOPICS:
+        assert hexc(t["color"]) and both(t["title"]) and both(t["short"]) and t["slides"], t["id"]
+        for s in t["slides"]:
+            where = (t["id"], s["head"]["en"])
+            assert s["view"] in views and both(s["head"]), where
+            assert s["text"] is None or both(s["text"]), where
+            assert s["text"] is not None or s.get("key"), where
+            assert s.get("timeline") in (None, "arapaho"), where
+            for k in s.get("key") or []:
+                assert hexc(k["color"]) and k["style"] in styles and k["en"] and k["es"], where
+            for lang in ("en", "es"):
+                text = s["head"][lang] + (s["text"] or {}).get(lang, "")
+                assert "\u2014" not in text and "\u2013" not in text, where
+                assert ("{now}" in text) <= bool(t.get("live")), where
+        for group in ("from", "more"):
+            assert all(both(line) for line in t["sources"][group]), t["id"]
+    print("exhibit_content ok: %d topics, %d slides" % (len(TOPICS), sum(len(t["slides"]) for t in TOPICS)))
+
+
+if __name__ == "__main__":
+    _selftest()

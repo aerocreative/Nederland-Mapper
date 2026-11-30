@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Nederland Topographic Projection — touchscreen controller.
+Nederland Topographic Projection: touchscreen controller.
 
 Runs full-screen on the Raspberry Pi's DSI touchscreen. Each button tells the
 ofxPiMapper app (NederlandMapper) which layer to project onto the topographic
@@ -486,6 +486,8 @@ class ControllerApp:
             "status": tkfont.Font(family=family, size=-int(unit * 0.032)),
         }
         self.pad = max(10, int(unit * 0.025))
+        # Top-bar buttons (Home, language, guide) are at least 48 px tall for fingers.
+        self.tap_pady = max(self.pad // 2 + 2, (49 - self.fonts["nav"].metrics("linespace")) // 2)
         self.body_px = int(unit * 0.064)      # preferred size of the slide text (about 30 px)
         self.key_px = int(unit * 0.044)       # preferred size of map-key labels
 
@@ -731,7 +733,7 @@ class ControllerApp:
     def _exit_button(self, parent):
         """Touch button that closes the controller (temporary, for setup)."""
         btn = tk.Label(parent, text="✕  Exit", font=self.fonts["num"], fg=TEXT,
-                       bg=PANEL, padx=self.pad * 2, pady=self.pad // 2 + 2)
+                       bg=PANEL, padx=self.pad * 2, pady=self.tap_pady)
         state = {"pressed": False}
 
         def press(_e):
@@ -769,7 +771,7 @@ class ControllerApp:
         title.bind("<ButtonPress-1>", self._guide_hold_start)
         title.bind("<ButtonRelease-1>", self._guide_hold_cancel)
         # Español / English: alone in the top right corner.
-        self._home_lang = self._lang_button(hdr, pady=self.pad // 2 + 2)
+        self._home_lang = self._lang_button(hdr, pady=self.tap_pady)
         self._home_lang.place(relx=1.0, y=0, anchor="ne")
 
         # Admin strip along the bottom (mouse + keyboard plugged in): Exit on the
@@ -777,7 +779,7 @@ class ControllerApp:
         self._admin_bar = tk.Frame(frame, bg=BG)
         self._home_exit = self._exit_button(self._admin_bar)
         guide_btn = tk.Label(self._admin_bar, text="?  Staff guide", font=self.fonts["num"], fg=TEXT,
-                             bg=PANEL, padx=self.pad * 2, pady=self.pad // 2 + 2)
+                             bg=PANEL, padx=self.pad * 2, pady=self.tap_pady)
         guide_btn.pack(side="left", padx=(self.pad // 2, 0))
         guide_btn.bind("<ButtonRelease-1>", lambda e: self.show_guide()
                        if 0 <= e.x <= e.widget.winfo_width() and 0 <= e.y <= e.widget.winfo_height() else None)
@@ -1021,7 +1023,8 @@ class ControllerApp:
 
         def press(_e):
             state["pressed"] = True
-            btn.configure(bg="#26332e")
+            if btn.command is not None:
+                btn.configure(bg="#26332e")
 
         def release(e):
             btn.configure(bg=btn.base_bg)
@@ -1139,9 +1142,9 @@ class ControllerApp:
         top = tk.Frame(frame, bg=BG)
         top.pack(fill="x", padx=self.pad, pady=(self.pad, 0))
         home = self._nav_button(top, self.ui("home"), lambda: self.show_home(send=True))
-        home.configure(pady=self.pad // 2 + 2, padx=self.pad + 6)
+        home.configure(pady=self.tap_pady, padx=self.pad + 6)
         home.pack(side="left")
-        lang_btn = self._lang_button(top, pady=self.pad // 2 + 2)
+        lang_btn = self._lang_button(top, pady=self.tap_pady)
         lang_btn.pack(side="right")
         title_text = tr(layer, "title", lang)
         room = self.width - 5 * self.pad - home.winfo_reqwidth() - lang_btn.winfo_reqwidth()
@@ -1218,7 +1221,7 @@ class ControllerApp:
                 for group, title in (("from", None), ("more", "sources_more")):
                     lines = sources.get(group) or []
                     if lines:
-                        parts.append((self.ui(title).upper() + "\n" if title else "") + "\n".join(
+                        parts.append((self.ui(title) + "\n" if title else "") + "\n".join(
                             "•  " + (s.get(lang) or s["en"]) for s in lines))
                 body = "\n\n".join(parts)
                 key, sizes = [], SOURCES_PX
@@ -1268,7 +1271,8 @@ class ControllerApp:
             last = i == total - 1
             dots.configure(text="  ".join("●" if k == i else "○" for k in range(total)))
             prev_btn.command = (lambda: show_page(i - 1)) if i > 0 else None
-            prev_btn.configure(fg=TEXT if i > 0 else "#4a5651")
+            prev_btn.base_bg = PANEL if i > 0 else BG      # first slide: no Back button
+            prev_btn.configure(fg=TEXT if i > 0 else BG, bg=prev_btn.base_bg)
             next_btn.command = (lambda: show_page(i + 1)) if not last else (lambda: self.show_home(send=True))
             label = "done" if last else "to_sources" if (sources and i == total - 2) else "next"
             next_btn.configure(text=self.ui(label))
@@ -1313,7 +1317,7 @@ class ControllerApp:
         btn = self._nav_button(parent, text, command)
         btn.base_bg = bg
         btn.configure(bg=bg, fg=fg, font=font or self.fonts["nav"],
-                      pady=self.pad // 2 + 2, padx=self.pad + 6)
+                      pady=self.tap_pady, padx=self.pad + 6)
         return btn
 
     def _build_guide(self, part, page):
@@ -1324,7 +1328,7 @@ class ControllerApp:
         top = tk.Frame(frame, bg=BG)
         top.pack(fill="x", padx=self.pad, pady=(self.pad, 0))
         start_btn = self._guide_button(top, "Start the exhibit  ›", start,
-                                       bg="#7cc576", fg="#0b100e")
+                                       bg=GUIDE_ACCENT, fg="#0b100e")
         start_btn.pack(side="right")
         if part is not None:
             self._guide_button(top, "☰  Contents", lambda: self.show_guide()).pack(side="left")
@@ -1336,7 +1340,7 @@ class ControllerApp:
 
         sec = GUIDE[part]
         pages = sec["pages"]
-        color = sec["color"]
+        color = GUIDE_ACCENT
         tk.Frame(frame, bg=color, height=5).pack(fill="x", padx=self.pad, pady=(self.pad // 2, 0))
 
         bar = tk.Frame(frame, bg=BG)
@@ -1410,13 +1414,12 @@ class ControllerApp:
     def _guide_contents(self, frame):
         """First page of the guide: what it is and the four parts as big buttons."""
         frame.part, frame.page = None, 0
-        tk.Label(frame, text="Welcome. This guide walks you through the exhibit.",
+        tk.Label(frame, text="Four parts. Tap one to read it.",
                  font=self.fonts["head"], fg=TEXT, bg=BG, anchor="w", justify="left",
                  wraplength=self.width - 2 * self.pad).pack(fill="x", padx=self.pad,
                                                              pady=(self.pad, 0))
-        note = (f"Tap a part to read it. The exhibit starts by itself if nobody touches this "
-                f"screen for {GUIDE_TIMEOUT_S // 60} minutes." if GUIDE_TIMEOUT_S else
-                "Tap a part to read it.")
+        note = (f"The exhibit starts by itself if nobody touches this screen for "
+                f"{GUIDE_TIMEOUT_S // 60} minutes." if GUIDE_TIMEOUT_S else "")
         tk.Label(frame, text=note, font=self.fonts["status"], fg=MUTED, bg=BG, anchor="w",
                  justify="left", wraplength=self.width - 2 * self.pad).pack(
             fill="x", padx=self.pad, pady=(self.pad // 3, self.pad // 2))
@@ -1430,7 +1433,7 @@ class ControllerApp:
         for k, sec in enumerate(GUIDE):
             tile = TouchTile(grid, title=f"{k + 1}.  {sec['title']}",
                              subtitle=f"{len(sec['pages'])} pages",
-                             accent=sec["color"],
+                             accent=GUIDE_ACCENT,
                              command=lambda k=k: self.show_guide(k), fonts=self.fonts,
                              fit=lambda w, h: (self._font(min(28, max(16, h // 4)), True),
                                                self.fonts["small"], max(1, w - 40)))
