@@ -66,7 +66,9 @@ below current:
 - Not touched by updates: saved mapping, API keys, logs, autostart/system config (`pi-state/` is a record only; restore by hand), `system/` root script.
 - Log: `logs/events.log` (lines `update:`), `/tmp/nederland_build.log`. Stop: `systemctl --user disable --now nederland-update.timer`.
 - Whoever can push to main decides what runs on this Pi. gh's login is in `~/.config/gh/hosts.yml` (plain text).
-- Starting the exhibit does not pull: it runs the installed copy, at most about 5 minutes behind main (only while logged in and online).
+- `start_all.sh` runs `update_from_github.sh --at-start` first when nothing is running (2026-11-30, user request): fetch limit 10 s, offline or
+  any failure = start the installed version, a change that needs a mapper build is left to the timer. It then re-executes itself
+  (`NEDERLAND_CHECKED=1` stops a second check).
 - Nothing pushes by itself: an edit on the Pi reaches GitHub only if it is committed and merged (rule 10).
 - The ofxPiMapper addon itself (kr15h/ofxPiMapper, commit 88fa982) is not pulled; only our app is. Its patches are in `addon-patches/ofxPiMapper.diff`.
 
