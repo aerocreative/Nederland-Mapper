@@ -47,7 +47,6 @@ TEMP_KEY = [
     K("#b0b14f", "55°F", "55°F"),
     K("#f79500", "77°F", "77°F"),
     K("#e60000", "100°F or warmer", "100°F o más"),
-    K("#ffffff", "Weather station", "Estación meteorológica", "dot"),
 ]
 
 TOPICS = [
@@ -434,18 +433,18 @@ TOPICS = [
         "color": "#e07828",
         "title": T("Live Temperature", "Temperatura en vivo"),
         "short": T("Air temperature right now", "Temperatura del aire ahora"),
-        # The picture is made by scripts/live_temperature.py every 10 minutes.
+        # The picture is made by scripts/live_temperature.py (Open-Meteo, scripts/open_meteo.py) every 15 minutes.
         "live": True,
         "slides": [
             {"view": 5,
              "head": T("The temperature right now", "La temperatura ahora mismo"),
              "text": T(
                  "{now}"
-                 "\n\nEach ringed dot is a weather station. Between stations the color "
-                 "is an estimate.",
+                 "\n\nThe colors come from NOAA weather models, read at 64 points "
+                 "across the map. Between those points the color is an estimate.",
                  "{now}"
-                 "\n\nCada punto con anillo es una estación meteorológica. Entre las "
-                 "estaciones el color es una estimación."),
+                 "\n\nLos colores vienen de los modelos del tiempo de la NOAA, leídos "
+                 "en 64 puntos del mapa. Entre esos puntos el color es una estimación."),
              "key": TEMP_KEY},
             {"view": 5,
              "head": T("Higher is colder", "Más alto, más frío"),
@@ -461,8 +460,8 @@ TOPICS = [
         ],
         "sources": {
             "from": [
-                T("Live readings: Synoptic Data, from weather stations, every 10 minutes.",
-                  "Lecturas en vivo: Synoptic Data, de estaciones meteorológicas, cada 10 minutos."),
+                T("Live temperature: Open-Meteo, from the NOAA GFS and HRRR weather models, every 15 minutes.",
+                  "Temperatura en vivo: Open-Meteo, de los modelos del tiempo GFS y HRRR de la NOAA, cada 15 minutos."),
                 T("How air cools with height and settles in valleys: National Weather Service.",
                   "Cómo el aire se enfría con la altura y se asienta en los valles: Servicio Meteorológico Nacional de EE. UU."),
             ],

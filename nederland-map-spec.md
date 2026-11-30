@@ -218,6 +218,7 @@ Each topic ends with a Sources slide that keeps the last picture. Bighorn sheep 
 
 ### Layer 5: Live temperature
 
+- **Moving to Open-Meteo (2026-11-30, user request):** the source becomes the Open-Meteo GFS endpoint (NOAA GFS + HRRR), current `temperature_2m` at an 8 x 8 grid of points spread evenly in Web Mercator over the footprint, one request, no API key, every 15 minutes; same as `p5/weather_open_meteo.js`. Fetch code: `nederland-projection/scripts/open_meteo.py`. Grid points replace stations, so there are no station dots. Free API terms: non-commercial, under 10,000 calls a day, credit Open-Meteo (CC BY 4.0). Pi steps: `FOR_PI_SESSION.md` section 5. The lines below describe the Synoptic version still running on the Pi until then.
 - `scripts/live_temperature.py` on the Pi, a port of the user's p5.js sketch (`Code.txt`). Synoptic Data `stations/latest`, air temperature, last 60 minutes; inverse-distance weighting (power 2); 1°F bands, blue 32°F to yellow 66°F to red 100°F; refreshed every 10 minutes. Since V2 the picture has no numbers and no time stamp: each station is a ringed dot, and the readings are on the touchscreen.
 - Area: since 2026-11-11 it covers the model's footprint (it was a 10-mile square around 39.982, -105.509, which misplaced stations on a model about 15 miles across). The API query is a circle of 11.1 miles around the footprint centre, clipped to the box.
 - Real fetch on the Pi, 2026-11-11 13:43: 19 stations, 46 to 71°F. One station read 71°F beside stations near 50°F; there is no outlier filter.
