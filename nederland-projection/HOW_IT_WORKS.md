@@ -2,7 +2,7 @@
 
 Practical guide for whoever looks after the exhibit. `NOTES.md` (same folder on the
 USB stick) has the full technical notes, history and the running plan.
-Last updated 2026-11-11 for **version 2 (V2)**. Version 1 is kept as `NederlandProjection_V1.zip`.
+Last updated 2026-11-12 for **version 2 (V2)**. Version 1 is kept as `NederlandProjection_V1.zip`.
 
 ## In one minute
 
@@ -19,6 +19,17 @@ Last updated 2026-11-11 for **version 2 (V2)**. Version 1 is kept as `NederlandP
 - Everything starts by itself when the Pi powers on, and a small watchdog restarts any part that crashes or freezes.
 - The pictures live in the folder **"Nederland Layer Images" on the Desktop** (the live map is made automatically).
   All of them are drawn to the exact area the model covers; `nederland-projection/MAP_SPEC.md` says how.
+
+## Staff guide on the touchscreen (since 2026-11-12)
+
+Every time the exhibit starts, the touchscreen shows a **staff guide** after "Starting the projector": four parts
+(how the exhibit works; setting up the Pi and projector; lining up the projection with ofxPiMapper; daily care and
+problems), 23 short pages with Back / Next. **Start the exhibit** (top right, on every page) opens the visitor menu.
+If nobody touches the guide for 2 minutes the exhibit starts by itself, so an unattended power-on still ends on the menu.
+To open it again: hold a finger on the title "Nederland, Colorado" for 3 seconds, or tap **? Staff guide** in the bottom
+strip (mouse + keyboard plugged in). The text is in `controller/staff_guide.py`; the settings `GUIDE_AT_LAUNCH`
+(False = don't show it at start) and `GUIDE_TIMEOUT_S` are at the top of `controller/nederland_control.py`.
+The model stays plain white while the guide is open.
 
 ## Changing the words
 
@@ -87,7 +98,7 @@ picture, run the script again** or the slides will show the old one. You can als
 
 ## Daily use
 
-- Power on and wait ~30–40 s: the touchscreen shows "Starting the projector…" and then the menu.
+- Power on and wait ~30–40 s: the touchscreen shows "Starting the projector…", then the staff guide; tap **Start the exhibit** (or wait 2 minutes).
 - **✕ Exit** (bottom left of the menu, only with mouse and keyboard plugged in; or Esc) closes **everything**: the menu, the projector program and the live-temperature
   updater; the projector then shows the desktop. (Exit needs a mouse **and** keyboard plugged in.)
 - Desktop icons: **Nederland Projection** = start everything again (only what isn't running);
@@ -102,6 +113,12 @@ Plug in mouse + keyboard, click the projector window, then (ofxPiMapper keys; **
 
 - Every save is snapshotted automatically (`bin/data/mapping_backups/`, newest 40 kept). If the mapping is ever
   wiped, damaged or missing, the next start restores the newest good snapshot by itself.
+- To put back an **older** mapping by hand: `scripts/stop_all.sh`, then copy the snapshot you want (named by date and time)
+  over the live file: `cp ~/openFrameworks/apps/myApps/NederlandMapper/bin/data/mapping_backups/ofxpimapper_<date>_<time>.xml
+  ~/openFrameworks/apps/myApps/NederlandMapper/bin/data/ofxpimapper.xml`, then start with the Nederland Projection icon.
+- Outside mode 1 ofxPiMapper also **saves by itself every 60 seconds**, so always finish in mode 1. Keys that change the
+  mapping in mode 3: Backspace/Delete (removes the selected surface), q t g h c (add surfaces), Shift+F (quad to full
+  screen), f (next preset); z undoes. Arrow keys nudge the selected corner 1 px (10 px with Shift).
 - The typed words `new`, `ext`, `rbt`, `sdn` (ofxPiMapper shortcuts that delete all surfaces / quit / reboot) are
   **disabled**, because typing e.g. "renew" in the projector window used to wipe the mapping. To delete one surface,
   select it in mode 3 and press Backspace/Delete.

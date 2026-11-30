@@ -115,6 +115,8 @@ buttons ("variants"), 11 mapper layers, or numbers on the temperature map descri
      "Streams that fill it" -> "Streams to Barker", and a "Where this information comes from" sub-heading on the Sources
      slide that lasted ten minutes. The rule is in the docstring of `exhibit_content.py`. Fit re-measured with
      `harness/tour2.py`: all story slides 30 px (temperature 26 and 29), Sources 18-21 px.
+- **Staff guide (2026-11-12, Running plan item 27):** shown on the touchscreen after every start, before the menu;
+  text in `controller/staff_guide.py`.
 - **Still open for V2:** Spanish needs a native-speaker read (new text, a first-pass translation); a local expert should read
   the slides against `SOURCES.md` (several sources are Wikipedia or a single news article: Moffat Tunnel, 2001 purchase,
   175 ft dam); the cloud session could supply cleaner single-feature pictures (note at the top of MAP_SPEC.md); bighorn and
@@ -203,6 +205,7 @@ full screen on DSI touchscreen   (re-sent after a mapper restart)         full s
 
 ```
 controller/nederland_control.py     Python 3 + Tkinter touch UI, no 3rd-party deps
+controller/staff_guide.py           staff guide shown at launch (GUIDE; 2026-11-12)
 NederlandMapper/                    openFrameworks app (built copy: ~/openFrameworks/apps/myApps/NederlandMapper)
   addons.make                       ofxGui, ofxPiMapper, ofxXmlSettings (ofxOsc removed 2026-11-11: OscInbox replaced it)
   config.make                       PROJECT_CFLAGS = -include $(CURDIR)/src/std_compat.h
@@ -615,7 +618,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-11-11 (23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-11-30 (13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -773,11 +776,61 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    projector without taking over the touchscreen, run the mapper alone:** `cd ~/openFrameworks/apps/myApps/NederlandMapper/bin
    && DISPLAY=:0 setsid -f ./NederlandMapper -f -M HDMI-1 -p 9100`, send `/layer` to port 9100, then `pkill -x NederlandMapper`.
 
+27. [x] **Staff guide at launch (2026-11-12, user: "when nederland projection v2 launches, there is a guide that walks a
+   museum staff member through how the app works, how to set up the raspberry pi and projector, and how the projection mapping
+   software works").** New `controller/staff_guide.py` (`GUIDE`: 4 parts, each `title`, `color`, `pages` = (heading, text);
+   English only, staff-facing). `nederland_control.py`: `GUIDE_AT_LAUNCH = True`, `GUIDE_TIMEOUT_S = 120`, `GUIDE_PX = (22, 15)`,
+   `GUIDE_HOLD_MS = 3000`; `_finish_loading` opens `show_guide()` after `show_home`; `_build_guide` / `_guide_contents`
+   (contents page = 4 tiles; part pages with ☰ Contents, "Start the exhibit ›" top right, Back / "Part x of 4" + dots /
+   Next, which becomes "Part n ›" and finally "Start ✓"); `_idle_check` starts the exhibit after 120 s untouched;
+   reopen by a 3 s hold on the home title (`_guide_hold_*`) or "? Staff guide" next to Exit in the admin strip
+   (`_home_guide_btn`). The guide sends `/layer 0` (white) if another view was up; `show_home` destroys it; the
+   reconnect screen returns to it. Copy before the change: `update-backups/nederland_control.before-guide.py`.
+   **Learned while writing it:** ofxPiMapper autosaves every 60 s while not in mode 1 (`Application::update`,
+   `_autoSaveInterval`), so "quit without saving" does not exist; in mode 3 Shift+F = quad to full screen, f = next preset,
+   q/t/g/h/c add surfaces, z = undo, arrows nudge 1 px (Shift 10). The guide and HOW_IT_WORKS.md say so; HOW_IT_WORKS.md
+   also got the manual restore of an older mapping snapshot.
+   Tested 2026-11-12 16:00 on the real touchscreen with scratchpad harnesses (`guide_tour.py`: every page fits at 22 px,
+   screenshots, timeout, hold, admin strip; `guide_walk.py`: pressing Next walks all 23 pages and ends on home). Mapper was
+   not running (OSC to unused port 9199). **Not checked: real finger taps; whether the projector-settings advice
+   (keystone 0, zoom off, focus ring) matches the actual projector's menus.**
+
+28. [x] **Projection rotated 90° counterclockwise (2026-11-20, user request).** Done in the mapping only, no rebuild, no picture
+   changed: `bin/data/ofxpimapper.xml` texCoords of the quad changed from (0,0)(1,0)(1,1)(0,1) to **(1,0)(1,1)(0,1)(0,0)**
+   (vertices = the user's 11-13 calibration, untouched). Picture north now goes to projector-left. Before-copy:
+   `update-backups/ofxpimapper.before-rotate-ccw_2026-11-20.xml`; MappingGuard snapshot `ofxpimapper_20261120_142754.xml`.
+   Checked with the mapper alone on port 9100 (scrot of view 4: Barker vertical, Hwy 119 at the top). **Why it was needed:** the
+   software always sent north to the projector's top edge; the model sits turned a quarter turn relative to the projector. The
+   rotation is kept if the user drags corners in mode 3, but undone if mode 2 (texture editing) resets the texcoords. Side
+   effect: the "You are here" label now reads along the rotated map (sideways from the projector's point of view); the dot is
+   unaffected (round either way). To undo: copy the before-copy back with the mapper stopped.
+
 25. [x] **Hand-off file for the cloud session (2026-11-11 23:35, user: keep the chat session "up to date with
    instructions in the drive for what has changed here").** New `FOR_CLOUD_SESSION.md` in the project (rule 9);
    `backup_to_usb.sh` now also puts it, `SOURCES.md` and `MAP_SPEC.md` loose on the stick and at the top of the zip.
    The user ran V2 at about 23:20 and exited at 23:27: "This is fantastic. So much better." Cloud-supplied slide pictures:
    when one arrives, install it and take that view out of `make_story_pictures.py` so a re-run does not out-date it.
+
+29. [!] **Merge with GitHub (aerocreative/Nederland-Mapper, private, main), user request 2026-11-30. BLOCKED on token permissions**
+   (13:45: `gh` 2.106.0 in ~/.local/bin, logged in as aerocreative from the stick's token file, `gh auth setup-git` done; but the
+   token sees no repositories: API 404, git fetch 403. User must give the fine-grained token this repo, Contents + Pull requests
+   read/write. Newer backup `~/backups/nederland-pi-20261130-1341.zip`; local work committed on branch `pi-local-20261130`.) Done: backups `~/backups/nederland-pi-20261130-1320.zip`
+   (whole project, tested) and `...-extras.zip` (built mapper, mapping, Desktop pictures, NOTES.md); `~/nederland-projection` is now a
+   git repo, branch `pi-local`, remote origin set, everything committed (pycache excluded in .git/info/exclude). No secrets found.
+   To do: `git fetch origin`, merge origin/main with --allow-unrelated-histories, resolve (Pi wins UI; GitHub wins data/content/cloud
+   work; unclear = stop and ask), build (rsync --checksum), run once, push, PR with gh, merge, local main + pull, USB backup.
+   Rules: no force push, no reset --hard, no clean, no checkout -- on uncommitted work.
+
+30. [~] **Touchscreen is always the default screen (2026-11-30 13:35, user request: "if the projector is not plugged in, the screen
+   that is always on (the dsi screen) should be automatically the default").** Symptoms: projector unplugged, blank strip on the left of
+   the touchscreen, no icons. Causes: (a) the standard lxpanel-pi panel had been replaced at 13:21 by an empty 150 px one
+   (`~/.config/lxpanel-pi/panels/left`, no plugins); (b) pcmanfm starts before `screen-layout.desktop` runs (its `sleep 2`), so
+   the icons were drawn on HDMI-1 (likely cause; restarting pcmanfm with DSI-1 primary fixed it). HDMI-1 always reads "connected"
+   because cmdline.txt forces it; a 0-byte `/sys/class/drm/card1-HDMI-A-1/edid` means nothing is plugged in (or no EDID).
+   Fix: `/etc/xdg/lxpanel-pi/panels/panel` copied to the user panels folder, `left` removed; new `~/.xsessionrc` sets DSI-1 primary at
+   0,0 and HDMI-1 at +800 before the desktop starts. HDMI-1 is deliberately left on (the mapper needs it; a late plug-in must work).
+   If icons/taskbar vanish again: `pkill -9 -x lxpanel-pi; pkill -9 -x pcmanfm` (lxsession restarts both). Old configs:
+   `~/backups/desktop-config_2026-11-30/`. **To do: confirm after a reboot.** FOR_CLOUD_SESSION.md and backup_to_usb.sh (now also saves ~/.xsessionrc) edited, not committed to git.
 
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
