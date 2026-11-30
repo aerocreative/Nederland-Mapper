@@ -186,5 +186,5 @@ system config, addon patches) plus fresh copies of `NOTES.md`, this file, `SOURC
 Everything is kept in the private GitHub repo `aerocreative/Nederland-Mapper`. Make changes there (merge them into `main`). The Pi
 checks every time the exhibit starts (10 seconds at most) and every 5 minutes, and installs what is new. A change to the
 projector program takes about 3 minutes to build, so that one starts with the old version and switches over afterwards. If the exhibit is running it restarts by itself, but only while it shows the home screen.
-Update now: `~/nederland-projection/scripts/update_from_github.sh`. What happened: `grep update: ~/nederland-projection/logs/events.log`.
+Update now: `~/nederland-projection/scripts/update_from_github.sh`. What happened: `grep -a update: ~/nederland-projection/logs/events.log`.
 A change that does not build is not installed; the exhibit keeps the version it has. Replaced files are kept in `~/backups/github-update/`.
