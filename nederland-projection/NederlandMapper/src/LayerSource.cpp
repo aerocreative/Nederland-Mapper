@@ -9,7 +9,8 @@ LayerSource::LayerSource(int w, int h) : width(w), height(h) {
 	// touchscreen switches to them with /layer 6 .. /layer 10.
 	// 11-23 (V2) are the single-slide pictures: each slide of a topic on the
 	// touchscreen projects its own simplified picture (controller/exhibit_content.py).
-	layers.resize(24);
+	// 24-27 are the years of the glacier timeline (controller/glacier_timeline.py).
+	layers.resize(28);
 	auto set = [&](int i, const char * label, const char * title, ofColor color) {
 		layers[i].label = label;
 		layers[i].title = title;
@@ -40,6 +41,10 @@ LayerSource::LayerSource(int w, int h) : width(w), height(h) {
 	set(21, "FOLIAGE: AROUND TOWN",     "Foliage - Around Town",        ofColor(79, 157, 93));
 	set(22, "FOLIAGE: HIGH FOREST",     "Foliage - High Forest",        ofColor(79, 157, 93));
 	set(23, "FOLIAGE: ABOVE THE TREES", "Foliage - Above the Trees",    ofColor(79, 157, 93));
+	set(24, "GLACIER 1900",             "Glacier 1900",                 ofColor(59, 142, 194));
+	set(25, "GLACIER 1960",             "Glacier 1960",                 ofColor(59, 142, 194));
+	set(26, "GLACIER 1973",             "Glacier 1973",                 ofColor(59, 142, 194));
+	set(27, "GLACIER 1999",             "Glacier 1999",                 ofColor(59, 142, 194));
 }
 
 LayerSource::~LayerSource() {

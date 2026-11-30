@@ -7,6 +7,10 @@ SLIDES. Every slide has
     head   the heading
     text   two or three short sentences (None = the slide is only a map key)
     key    the few colours that matter on THIS slide (may be empty)
+    timeline  (optional) name of an animated timeline shown under the text
+           instead of the key strip: "arapaho" = glacier_timeline.py. It
+           plays the measured years by itself and sends their views (24-27);
+           "view" is the picture shown when the slide opens.
 A "Sources" slide is added automatically at the end from the topic's "sources":
     from   short citations: what the information is and who it came from
     more   official (government) web sites where a visitor can learn more,
@@ -150,6 +154,54 @@ TOPICS = [
                  "Continental: Arapaho, Arikaree, Navajo, Isabelle y Fair. Son los "
                  "puntos blancos. Arapaho es el glaciar más grande de Colorado."),
              "key": [K("#ebfaff", "Glacier", "Glaciar", "dot")]},
+            # Glacier timeline (2026-11-23). Numbers: glacier_record.py and SOURCES.md.
+            {"view": 24,
+             "timeline": "arapaho",
+             "head": T("Watch Arapaho shrink", "Mire cómo se encoge Arapaho"),
+             "text": T(
+                 "Arapaho Glacier has been measured since 1900. Press a year, or let "
+                 "it play. On the model, the circle covers as much ground as the ice "
+                 "did that year.",
+                 "El glaciar Arapaho se mide desde 1900. Toque un año o déjelo "
+                 "avanzar. En el modelo, el círculo cubre tanto terreno como el "
+                 "hielo ese año."),
+             "key": [K("#ebfaff", "Glacier that year", "El glaciar ese año"),
+                     K("#78b4d2", "Glacier in 1900", "El glaciar en 1900", "outline")]},
+            {"view": 27,
+             "head": T("Thinner, too", "También más delgado"),
+             "text": T(
+                 "From 1900 to 1960 the ice got about 2.5 feet thinner every year. "
+                 "From 1960 to 2005 it thinned about 4 inches a year. A 2010 study "
+                 "found the thickest ice was about 50 feet.",
+                 "De 1900 a 1960 el hielo perdió unos 2.5 pies de grosor cada año. "
+                 "De 1960 a 2005 perdió unas 4 pulgadas al año. Un estudio de 2010 "
+                 "halló que el hielo más grueso medía unos 50 pies."),
+             "key": [K("#ebfaff", "Glacier in 1999", "El glaciar en 1999"),
+                     K("#78b4d2", "Glacier in 1900", "El glaciar en 1900", "outline")]},
+            {"view": 27,
+             "head": T("A hard year for the ice", "Un año duro para el hielo"),
+             "text": T(
+                 "In 2026 the mountains had record low snow and record heat. Arapaho "
+                 "lost nearly 10 feet of thickness in that one year, about twice its "
+                 "pace of the five years before.",
+                 "En 2026 las montañas tuvieron la menor nieve y el mayor calor "
+                 "registrados. "
+                 "Arapaho perdió casi 10 pies de grosor en ese solo año, cerca del "
+                 "doble de su ritmo de los cinco años anteriores."),
+             "key": [K("#ebfaff", "Glacier in 1999", "El glaciar en 1999"),
+                     K("#78b4d2", "Glacier in 1900", "El glaciar en 1900", "outline")]},
+            {"view": 27,
+             "head": T("The last corner", "El último rincón"),
+             "text": T(
+                 "The ice left sits in a shady corner below the peaks, where "
+                 "avalanches add snow, and that slows the melt. In 2010 scientists "
+                 "wrote it could vanish in as few as 65 years at its recent pace.",
+                 "El hielo que queda está en un rincón con sombra bajo las cumbres, "
+                 "donde las avalanchas suman nieve, y eso frena el deshielo. En 2010 "
+                 "los científicos escribieron que a su ritmo reciente podría "
+                 "desaparecer en apenas 65 años."),
+             "key": [K("#ebfaff", "Glacier in 1999", "El glaciar en 1999"),
+                     K("#78b4d2", "Glacier in 1900", "El glaciar en 1900", "outline")]},
             {"view": 12,
              "head": T("Meltwater heads downhill", "El deshielo corre cuesta abajo"),
              "text": T(
@@ -192,8 +244,12 @@ TOPICS = [
                   "Ubicación de los glaciares: Servicio Geológico de EE. UU. Arroyos: trazados sobre el terreno del modelo."),
                 T("Barker Reservoir and Boulder's water: City of Boulder.",
                   "Embalse Barker y el agua de Boulder: Ciudad de Boulder."),
-                T("Glacier studies: University of Colorado Mountain Research Station; Arctic, Antarctic, and Alpine Research, 2010.",
-                  "Estudios de los glaciares: Mountain Research Station, Universidad de Colorado; Arctic, Antarctic, and Alpine Research, 2010."),
+                T("Arapaho Glacier's size and thickness since 1900: University of Colorado; Arctic, Antarctic, and Alpine Research, 2010.",
+                  "Tamaño y grosor del glaciar Arapaho desde 1900: Universidad de Colorado; Arctic, Antarctic, and Alpine Research, 2010."),
+                T("Glacier thinning in 2026: Colorado State University, reported by the Associated Press.",
+                  "Pérdida de grosor en 2026: Universidad Estatal de Colorado, según Associated Press."),
+                T("Glacier studies: University of Colorado Mountain Research Station.",
+                  "Estudios de los glaciares: Mountain Research Station, Universidad de Colorado."),
             ],
             "more": [
                 T("City of Boulder: bouldercolorado.gov", "Ciudad de Boulder: bouldercolorado.gov"),
