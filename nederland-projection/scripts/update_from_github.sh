@@ -8,6 +8,8 @@
 #   5. restart the exhibit if it is running, only while it shows the home screen
 # A failed check or build leaves the running exhibit as it was.
 # Never touches: the saved mapping, API keys, logs, anything needing root (system/).
+# Always the installed copy, even when this file is run from the clone.
+[ "$(cd "$(dirname "$0")/.." && pwd)" = "$HOME/nederland-projection" ] || exec "$HOME/nederland-projection/scripts/update_from_github.sh"
 . "$(dirname "$0")/common.sh"
 CLONE="$HOME/nederland-mapper"
 STATE="$HOME/.config/nederland/deployed_commit"
