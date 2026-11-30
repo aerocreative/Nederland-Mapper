@@ -18,7 +18,7 @@ below current:
    next session doesn't repeat it.
 4. Put the date (YYYY-MM-DD) on the "Last updated" line whenever you change the
    plan.
-5. The user wants every change written into this file and the project backed up
+5. The user wants every change written into this file (in the clone, see rule 10) and the project backed up
    to the USB stick at the end of a session: run `~/nederland-projection/scripts/backup_to_usb.sh`
    (puts a dated zip plus loose copies of CLAUDE.md and HOW_IT_WORKS.md on every
    mounted stick). Do it AFTER the last edit of this file.
@@ -66,7 +66,9 @@ below current:
 - Not touched by updates: saved mapping, API keys, logs, autostart/system config (`pi-state/` is a record only; restore by hand), `system/` root script.
 - Log: `logs/events.log` (lines `update:`), `/tmp/nederland_build.log`. Stop: `systemctl --user disable --now nederland-update.timer`.
 - Whoever can push to main decides what runs on this Pi. gh's login is in `~/.config/gh/hosts.yml` (plain text).
-- The ofxPiMapper addon itself is not pulled; only our app is. Its patches are in `addon-patches/ofxPiMapper.diff`.
+- Starting the exhibit does not pull: it runs the installed copy, at most about 5 minutes behind main (only while logged in and online).
+- Nothing pushes by itself: an edit on the Pi reaches GitHub only if it is committed and merged (rule 10).
+- The ofxPiMapper addon itself (kr15h/ofxPiMapper, commit 88fa982) is not pulled; only our app is. Its patches are in `addon-patches/ofxPiMapper.diff`.
 
 ## VERSION 2 (2026-11-11 night) - read this before the older sections
 
@@ -862,7 +864,7 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be
    patched, keep it minimal and list it under **Addon patches**.
-2. [x] Keep the two source copies in sync (`~/nederland-projection/NederlandMapper/src` ⇄ the oF app dir); use
+2. [x] (Superseded 2026-11-30 by rule 10: the updater does this.) Keep the two source copies in sync (`~/nederland-projection/NederlandMapper/src` ⇄ the oF app dir); use
    `rsync -a --checksum`. The addon patches live only in the addon.
 3. [~] Calibrate the projection: mode 4 (pick source) → 3 (drag corners onto the model) → `s` (save) → 1 (present).
    Current saved quad runs off the projector's right/bottom edge (see Observations). MappingGuard snapshots every save.
@@ -923,9 +925,8 @@ python3 scripts/live_temperature.py --once --out /tmp/x.png   # one live-tempera
 python3 controller/nederland_control.py --windowed --show-cursor   # UI test
 # Switch the projected layer without the touchscreen (0-10):
 python3 -c "import socket,struct; socket.socket(2,2).sendto(b'/layer\0\0,i\0\0'+struct.pack('>i',1),('127.0.0.1',9000))"
-# Rebuild after editing the mapper sources (keep std_compat.h's mtime!):
-rsync -a --checksum ~/nederland-projection/NederlandMapper/src/ ~/openFrameworks/apps/myApps/NederlandMapper/src/
-cd ~/openFrameworks/apps/myApps/NederlandMapper && make JOBS=-j3
+# Install what is on GitHub main now (builds the mapper if its sources changed; see rule 10, never edit the installed copies):
+~/nederland-projection/scripts/update_from_github.sh
 # Test a new build safely (does not touch the live mapping or the user's pictures): copy bin/ to the scratchpad,
 # run it with its own images folder and OSC port while the real mapper is stopped:
 #   cp -a .../NederlandMapper/bin $SP/test/bin; cd $SP/test/bin
