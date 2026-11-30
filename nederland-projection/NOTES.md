@@ -64,7 +64,7 @@ below current:
   `~/.config/nederland/deployed_commit`. Restarts a running exhibit only when the heartbeat says layer 0 (home screen); a stopped exhibit
   stays stopped. A failed check or build keeps the running version, and that commit is not tried again until main moves.
 - Not touched by updates: saved mapping, API keys, logs, autostart/system config (`pi-state/` is a record only; restore by hand), `system/` root script.
-- Log: `logs/events.log` (lines `update:`), `/tmp/nederland_build.log`. Stop: `systemctl --user disable --now nederland-update.timer`.
+- Log: `logs/events.log` (`grep -a update:`; the file has old null bytes), `/tmp/nederland_build.log`. Stop: `systemctl --user disable --now nederland-update.timer`.
 - Whoever can push to main decides what runs on this Pi. gh's login is in `~/.config/gh/hosts.yml` (plain text).
 - `start_all.sh` runs `update_from_github.sh --at-start` first when nothing is running (2026-11-30, user request): fetch limit 10 s, offline or
   any failure = start the installed version, a change that needs a mapper build is left to the timer. It then re-executes itself
