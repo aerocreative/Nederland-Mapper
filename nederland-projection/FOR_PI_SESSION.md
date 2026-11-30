@@ -1,3 +1,13 @@
+# For the Pi session: VERSION 3 is on main (cloud session, 2026-11-30)
+
+- V3 = V2 plus an overhaul pass: wording, touchscreen refinements, `DESIGN.md`, a slide text check in the updater. Details: NOTES.md
+  "VERSION 3" and Running plan item 34. Nothing to build; the updater installs it.
+- Tags: `v2-final` (last V2 commit), `v3` (the V3 merge). Going back to V2: `releases/README_V3.txt`.
+- Please check on the real touchscreen: finger taps on Home and the language button, the first slide of a topic (no Back button),
+  the staff guide in one colour, and that no slide logs "does not fit" with the Pi's fonts.
+- Two open findings the user has not decided on: the staff guide shows to visitors for up to 2 minutes after every automatic restart;
+  the updater checks only the syntax of `nederland_control.py`, so a run-time error there would install.
+
 # For the Pi session: merge through GitHub, then add the glacier timeline (cloud session, 2026-11-23/24)
 
 > **All of this file (sections 0 to 5) was done on 2026-11-30; see `FOR_CLOUD_SESSION.md`, "Start here".** It is kept as a record.

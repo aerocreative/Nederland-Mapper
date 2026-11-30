@@ -1,0 +1,31 @@
+# Touchscreen design direction
+
+Owner's direction (2026-11-30): keep the current look and refine it. This file records why the screen looks the way it
+does, so later changes can be checked against it. The filter applied on top is antislop (during mode).
+
+Reading this as: a museum kiosk for walk-up visitors of any age, in a dark, plain signage style.
+Dial: ENERGY 1 / RHYTHM 1 / MOTION 1.
+
+## Decisions and their reasons
+
+| Decision | Reason |
+|---|---|
+| Dark background (`BG #0f1513`, panels `#1a2320`) | The room is dimmed for the projector. A bright touchscreen would wash out the model next to it. |
+| One color per topic (5), nothing else colored | The color on a home tile is the same color as the topic's rule, title and Next button, so a visitor always knows which topic they are in. |
+| Colored edge on each home tile | It is the topic color above; it is the only place the five colors meet, which makes the home screen the legend for the rest. |
+| Five tiles of equal size | Five topics of equal weight. No topic is the featured one. |
+| Staff guide in one pale gray-green (`GUIDE_ACCENT`) | Staff pages must not look like a sixth visitor topic. One accent, used for Start and Next. |
+| Text 30 px, shrinking no lower than 20 px | Read standing, at arm's length, by all ages. Sources may go smaller because few people read them. |
+| Font: first of Inter, Noto Sans, DejaVu Sans installed | Needs Spanish accents and the symbols on the buttons, and wide, open letter shapes at 30 px. |
+| Back and Next carry ‹ and › | Direction is readable without reading English or Spanish. |
+| No Back button on a topic's first slide | A dimmed Back looked tappable and did nothing. Home is in the top left. |
+| Motion only on the glacier timeline and the loading dots | The timeline is the subject of its slide and has a Pause button. Nothing else moves. |
+| Buttons at least 48 px tall | Fingers, including children's and gloved ones in winter. |
+| No legend, title or credit in the projected picture | Owner's rule: the touchscreen carries the words. |
+
+## Known gaps
+
+- Keyboard: visitors cannot use the screen with a keyboard. A keyboard on this Pi belongs to staff and to ofxPiMapper,
+  whose calibration keys (1 to 4, arrows) would collide with any shortcuts here.
+- Sources slides shrink to 15 to 21 px on the longest topics.
+- Checked on a virtual 800x480 screen, not with fingers on the real panel.
