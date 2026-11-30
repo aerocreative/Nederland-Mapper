@@ -1,21 +1,23 @@
-# Nederland map spec
+# Nederland map spec (copy for the Pi)
 
-Master copy, kept as the project doc `nederland-map-spec.md` in the project "Projection Mapping Software"
-(the cloud session that makes the layer pictures). The Pi carries a copy at `~/nederland-projection/MAP_SPEC.md`; that
-copy is the master for nothing. This file is the master for the footprint, the lat/lon to pixel formula and the layer
-sources. The Pi's `NOTES.md` (stored here as `pi/NOTES-part1.md` and `pi/NOTES-part2.md` (one file on the Pi, stored here in two parts)) is the detailed record for software on the Pi.
+> **V2 note from the Pi session (2026-11-11 22:15).** The touchscreen now shows slides, and each slide projects its own
+> picture: mapper views 11-23 in addition to 0-10. Views 11-16 and 21-23 are DERIVED on the Pi from the full pictures 2, 6
+> and 1 by colour (`scripts/make_story_pictures.py`); 17-20 are drawn from OpenStreetMap (`make_infrastructure_map.py --all`).
+> The live temperature picture no longer carries numbers or a time stamp. Map keys are per slide in
+> `controller/exhibit_content.py`; `legends.json` is gone. Cleaner slide pictures made from the source data (single-feature
+> renders of the water layer, elk summer range without the winter range drawn over it) would be welcome from the cloud session:
+> same footprint, 1280 x 720, no text, dropped into the numbered folder.
 
-**Last synced with the Pi: 2026-11-11 23:40, backup `NederlandProjection_2026-11-11_2339.zip` (V2 plus the three changes
-of hand-off entry 9).** Hand-off file: `pi/FOR_CLOUD_SESSION.md`.
-
-Still binding and unchanged by V2: the footprint, the lat/lon to pixel formula, 1280 x 720, black = no light, no text on
-projected pictures, the marker at (944, 417) drawn by the mapper and never baked into a picture.
+This is the map and data reference for the exhibit, kept as the project doc "nederland-map-spec" in the user's
+project "Projection Mapping Software" (the cloud session that makes the layer pictures). This copy was
+written 2026-11-11 from the USB backup of 14:07. The cloud copy is the master for the footprint and layer sources;
+this file is the master for nothing, so when the two differ, tell the user rather than editing this one.
 
 The single source of truth for the printed terrain model and every projected graphic layer. All layers must be rendered to exactly this footprint.
 
 Status: LOCKED to the CartTerra export of 2026-11-10 (session d63793eb-7925-46b1-a876-50488301ede7). The extent below is read from that export's DEM GeoTIFF, so it describes what was actually printed.
 
-Pi state in this document: as of the USB backup NederlandProjection_2026-11-11_2339.zip (V2).
+Pi state in this document: as of the USB backup NederlandProjection_2026-11-11_1407.zip (the Pi's own NOTES.md of the same time is the detailed record for software on the Pi).
 
 ## Footprint (as exported)
 
@@ -57,75 +59,37 @@ Reference: Nederland town center (39.9614, -105.5108) is fx = 0.744, fy = 0.369,
 
 - Render each layer as an image in EPSG:3857 covering exactly the extent above, north up. Aspect ratio 31526.65 : 31620.76 (0.9970). Working canvas: 2680 x 2688 px (8 px per DEM cell).
 - Deliver to the Pi as 1280 x 720 (the LayerSource FBO size; the picture is stretched to the FBO, and the ofxPiMapper quad on the model's corners undoes the stretch).
-- Black = no light. No text on projected pictures.
+- Black = no light. Text uses a black outline.
 - In ofxPiMapper, calibrate one quad to the model's four base corners; all layers share it.
 - Optional refinement: pre-warp layers using the DEM and the projector's position to cancel sideways shift on tall terrain. Model Z for this = 7.1 mm + (elevation - 2256.9 m) * 0.03733 mm/m.
 - Scripts on the Pi that draw their own pictures (`live_temperature.py`, `make_infrastructure_map.py`) carry the footprint as `MODEL_W/E/S/N` in lat/lon and use the same Web Mercator mapping straight to 1280 x 720. If the footprint ever changes, change it in both.
 
 ### Where pictures go on the Pi
 
-- Desktop folder `~/Desktop/Nederland Layer Images/`, one numbered sub-folder per mapper view (one or two digits); file names are free, the newest picture in a folder wins, hot-reloaded within seconds; `STATUS.txt` there reports what each view uses.
-- The mapper (`LayerSource.cpp`) has 24 views, 0 to 23, since V2. All 23 picture views report OK in `STATUS.txt` of the 23:39 backup.
+- Desktop folder `~/Desktop/Nederland Layer Images/`, one numbered sub-folder per mapper layer (one or two digits); file names are free, the newest picture in a folder wins, hot-reloaded within seconds; `STATUS.txt` there reports what each view uses.
+- Mapper layers and what each shows as of the 14:07 backup:
 
-| View | Folder / picture on the Pi | Made by | Shown on a slide |
-|---:|---|---|---|
-| 0 | none (plain white; optional `0 Home Screen`) | | home screen |
-| 1 | `1 Foliage by Elevation/1_foliage.png` | cloud session (LANDFIRE) | Foliage, first slide and "All the colors" |
-| 2 | `2 Water and Glaciers/2_water.png` | cloud session (DEM) | Water, last slide |
-| 3 | `3 Animal Migration/3_wildlife.png` | cloud session (CPW) | no |
-| 4 | `4 Nederland Infrastructure/4_infrastructure.png` | Pi, OpenStreetMap | no |
-| 5 | `bin/data/layers/5_live_temperature.png` (no Desktop folder; a `5 ...` folder would override it) | Pi, every 10 min | Temperature, both slides |
-| 6 | `6 Wildlife - Elk/3_wildlife_elk.png` | cloud session (CPW) | no (input for 14 to 16) |
-| 7 | `7 Wildlife - Moose/3_wildlife_moose.png` | cloud session (CPW) | Animals, moose |
-| 8 | `8 Wildlife - Mule Deer/3_wildlife_mule_deer.png` | cloud session (CPW) | Animals, mule deer |
-| 9 | `9 Wildlife - Black Bear/3_wildlife_black_bear.png` | cloud session (CPW) | Animals, black bear |
-| 10 | `10 Wildlife - Bighorn Sheep/3_wildlife_bighorn.png` | cloud session (CPW) | no |
-| 11 | `11 Water - Glaciers/11_water_glaciers.png` | Pi, derived from 2 | Water, glaciers only |
-| 12 | `12 Water - Glacier Meltwater/12_water_glacier_meltwater.png` | Pi, derived from 2 | Water, meltwater paths |
-| 13 | `13 Water - Barker Reservoir/13_water_barker_reservoir.png` | Pi, derived from 2 | Water, land that fills Barker |
-| 14 | `14 Elk - Summer/14_elk_summer.png` | Pi, derived from 6 | Animals, elk in summer |
-| 15 | `15 Elk - Winter/15_elk_winter.png` | Pi, derived from 6 | Animals, elk in winter |
-| 16 | `16 Elk - Routes and Crossings/16_elk_routes_and_crossings.png` | Pi, derived from 6 | Animals, routes and road crossings |
-| 17 | `17 Infrastructure - Roads/17_infrastructure_roads.png` | Pi, OpenStreetMap | Infrastructure, roads |
-| 18 | `18 Infrastructure - Homes and Fire/18_infrastructure_homes.png` | Pi, OpenStreetMap | Infrastructure, homes and fire stations |
-| 19 | `19 Infrastructure - Water and Power/19_infrastructure_water_power.png` | Pi, OpenStreetMap | Infrastructure, water and power |
-| 20 | `20 Infrastructure - Railroad/20_infrastructure_rail.png` | Pi, OpenStreetMap | Infrastructure, railroad |
-| 21 | `21 Foliage - Around Town/21_foliage_around_town.png` | Pi, derived from 1 | Foliage, around town |
-| 22 | `22 Foliage - High Forest/22_foliage_high_forest.png` | Pi, derived from 1 | Foliage, high forest |
-| 23 | `23 Foliage - Above the Trees/23_foliage_above_the_trees.png` | Pi, derived from 1 | Foliage, above the trees |
+| Layer | View | Picture on the Pi |
+|---:|---|---|
+| 0 | Idle | none (plain white) |
+| 1 | Foliage by Elevation | `1_foliage.png` |
+| 2 | Water and Glaciers | `2_water.png` (on the stick, not yet copied to the Pi) |
+| 3 | Animal Migration (overview) | `3_wildlife.png` |
+| 4 | Nederland Infrastructure | `4_infrastructure.png` (generated on the Pi) |
+| 5 | Live Temperature | `bin/data/layers/5_live_temperature.png` (generated every 10 min; no Desktop folder) |
+| 6 | Wildlife - Elk | `3_wildlife_elk.png` |
+| 7 | Wildlife - Moose | `3_wildlife_moose.png` |
+| 8 | Wildlife - Mule Deer | `3_wildlife_mule_deer.png` |
+| 9 | Wildlife - Black Bear | `3_wildlife_black_bear.png` |
+| 10 | Wildlife - Bighorn Sheep | `3_wildlife_bighorn.png` |
 
-### Slides and the view each one projects (V2)
+### Legends: NOT on the projection (decided by user, 2026-11-10)
 
-| Topic | Views in slide order |
-|---|---|
-| Foliage | 1 → 21 around town → 22 high forest → 23 above the trees → 1 with the full key |
-| Water | 11 glaciers only → 12 glacier meltwater → 13 land that fills Barker → 2 all creeks |
-| Animals | 14 elk summer → 15 elk winter → 16 elk routes and crossings → 7 moose → 8 mule deer → 9 black bear |
-| Infrastructure | 17 roads → 18 homes and fire stations → 19 water and power → 20 railroad |
-| Temperature | 5 → 5 |
-
-Each topic ends with a Sources slide that keeps the last picture. Bighorn sheep (10) and the all-animals overview (3) have no slide; the user can ask for them back.
-
-### Slide pictures 11 to 23: how the Pi makes them, and what the cloud session could replace
-
-- The Pi has no GIS data. `scripts/make_story_pictures.py [water] [elk] [foliage]` derives 11 to 16 and 21 to 23 from pictures 2, 6 and 1 **by colour**; `scripts/make_infrastructure_map.py --all` draws 4 and 17 to 20 from the cached OpenStreetMap data. If a full picture is replaced, both scripts must be run again on the Pi.
-- Known limits of the derived pictures: elk summer (14) shows only summer range that is not also winter range (in picture 6 the winter range is drawn on top); one small black speck in elk winter (15); the Barker mask in 13 is colour-based.
-- Cleaner pictures rendered here from the source data would be welcome (not urgent). Same footprint, 1280 x 720, black background, no text, no marker:
-  - **14 Elk summer:** summer range including where it overlaps winter range. Summer range (30,105,45), concentration areas (60,190,80), calving areas as stripes (255,80,195).
-  - **15 Elk winter:** winter range (40,90,225), concentration and severe winter range (80,210,255).
-  - **16 Elk routes and crossings:** both ranges very dim (14,50,22) and (16,36,92), migration routes (255,225,0), highway crossings (255,45,45).
-  - **11 / 12 / 13 Water:** 11 = the five glaciers alone; 12 = glaciers and their meltwater paths bright, other creeks dim, no Barker fill; 13 = only the Barker drainage area, its streams and the reservoir. Colours as in `2_water.png`.
-  - 21 to 23 (foliage with one life zone lit, the rest at 16%) are fine as derived.
-- If a colour changes, say so: the slide keys in `controller/exhibit_content.py` must match.
-- **Delivery:** put the PNG on the stick and say which view number it is for. The Pi session copies it into the folder whose name starts with that number and takes that view out of `make_story_pictures.py` (otherwise the script's newer file would win).
-
-### Legends and text: NOT on the projection (decided by user, 2026-11-10)
-
-- Projected frames carry map colour only: no legend, title, source credit, numbers or time stamp. Since V2 this holds for every view including live temperature (stations are ringed dots; the readings are on the touchscreen).
-- Map keys are per slide: the `key` list of each slide in `controller/exhibit_content.py` (`K(color, en, es, style, angle)`; styles solid, line, dash, hatch, outline, outline_fill, dot). The full foliage key is the slide "All the colors". V1's `controller/legends.json` and its "Map key" page are gone.
-- Never write "what the colors mean" (the user dislikes the phrase).
-- **Rule for all visitor text (user, 2026-11-11), which applies to anything written here for the slides too:** plain short statements, about 35 words and one idea per slide, every fact from a source listed in `SOURCES.md`. No "it's not this, it's this" contrasts, and no headings or labels built like "where this comes from", "what this does", "what this means". Say the thing itself. The wording in `exhibit_content.py` (stored here as `pi/exhibit_content.py`) is the reference; older copies of the slide text are void.
-- Sources slide: one-line citations (what the information is, who published it), then "Official websites" with a name and a short address. No long links on screen; exact pages are in `SOURCES.md`. In `exhibit_content.py`, `"sources"` is `{"from": [...], "more": [...]}`.
+- Projected frames carry map colour only: no legend, title or source credit.
+- Legend information is shown on the Pi's touchscreen by the controller app, from `controller/legends.json` (keyed by mapper layer number; items have en, es, color, style = solid / hatch / outline / line, angle for hatches; notes in en and es).
+- The legend page heading is "Map key" / "Clave del mapa". The user dislikes the phrase "What the colors mean"; do not use it.
+- Entries exist for layers 1, 3, 4 and 6 to 10. Layer 2 (water) and layer 5 (live temperature) have none. The water frame from the earlier session has not been checked for a drawn-in legend.
+- Exception still in place: the live temperature picture draws station temperatures and a "count · time" stamp on the model.
 
 ### "You are here" marker (live on the Pi since 2026-11-11)
 
@@ -136,20 +100,21 @@ Each topic ends with a Sources slide that keeps the last picture. Bighorn sheep 
   - On the model: 448.4 mm from the west edge, 256.4 mm from the south edge (17.65 in, 10.10 in). That is about 1.25 km north and 0.17 km west of the town-center reference.
   - Working canvas (2680 x 2688, origin top-left): pixel (1977, 1558). Pi 1280 x 720 frame: pixel (944, 417).
 - Do not use 39.9598, -105.5094 (event-page metadata; that is downtown, the old site).
-- How it is drawn: by the projector program, NOT baked into any picture. `LayerSource::drawMarker(float labelAlpha)`: a red dot with black and white rings at pixel (944, 417) on every view; the black plate reading "You are here / Usted está aquí" shows only on the white home screen and fades out inside a topic (since 2026-11-11 23:32). The marker is drawn squeezed by 1.783 so it is round on the model. Move or hide it with `export NEDERLAND_YOU_ARE_HERE="x,y"` (or `="off"`) in `scripts/start_mapper.sh`.
+- How it is drawn: by the projector program on top of every view including the white idle screen, NOT baked into any picture. `LayerSource::drawMarker()`: red dot with black and white rings and a black plate reading "You are here / Usted está aquí", at pixel (944, 417). Move or hide it with `export NEDERLAND_YOU_ARE_HERE="x,y"` (or `="off"`) in `scripts/start_mapper.sh`.
 - Do not draw the marker into layer pictures; it would appear twice.
+- Not yet visible with the saved mapping: a stray surface covers it (see Calibration state).
 
-### Layer 2: Water & Glaciers (installed on the Pi 2026-11-11 17:23)
+### Layer 2: Water & Glaciers (delivered to the stick 2026-11-11 17:11; install per NOTES.md item 20)
 
-- Picture `2_water.png` (1280 x 720), regenerated 2026-11-11 17:25 in the cloud session from the CartTerra DEM, with no text (the 2026-11-09 draft had labels). Generator: `make_water_layer.py`, kept on the Pi and in the backup zip under `nederland-projection/cloud-session/` (reference only: it needs the DEM GeoTIFF, which is not on the Pi).
+- Picture `2_water.png` (1280 x 720), regenerated 2026-11-11 17:25 in the cloud session from the CartTerra DEM, with no text (the 2026-11-09 draft had labels). Generator: `make_water_layer.py`, kept in the backup zip under `cloud-session-scripts/`.
 - Numbers from this run: Barker drainage area 98.0 km2 (outflow cell DEM row 206, col 274); at the USGS gauge 95.0 km2 vs 93.8 published; Barker surface 0.57 km2. Mercator cell areas are scaled by cos2(39.99 deg) = 0.587 to ground area.
-- Colours: streams feeding Barker #00d7ff; Barker watershed fill #00263a with a pale outline; other streams #285faa; lakes #0096ff; glacier dots #ebfaff with a dotted meltwater path. The water slide keys in `exhibit_content.py` use these.
+- Colours: streams feeding Barker #00d7ff; Barker watershed fill #00263a with a pale outline; other streams #285faa; lakes #0096ff; glacier dots #ebfaff with a dotted meltwater path. Map key entry "2" in `legends.json` uses these.
 - Drainage network: D8 flow routing on the CartTerra DEM (priority-flood pit fill). Channels drawn above 0.6 km2 drainage inside the Barker watershed and above 2.5 km2 outside.
 - Check: computed drainage at USGS gage 06725500 (Middle Boulder Cr at Nederland, 39.9617, -105.5042) = 95.1 km2 (draft) / 95.0 km2 (2026-11-11) vs USGS published 36.2 mi2 (93.8 km2).
 - Barker watershed (2026-11-09 draft): everything draining to the reservoir outflow cell (DEM row 205, col 281) = 100.5 km2; the 2026-11-11 run picked the outflow cell at row 206, col 274 and got 98.0 km2.
 - Lakes: hydro-flattened (perfectly level) surfaces in the DEM. Barker shows as 0.63 km2 (published full-pool area 1.70 km2; the DEM captures the water level at survey time and the 94 m grid trims the shoreline).
 - Glaciers: USGS GNIS points (no outlines): Arapaho 40.02328, -105.64780; Isabelle 40.06328, -105.64498; Navajo 40.05583, -105.64639; Arikaree 40.05000, -105.64167; Fair 40.06008, -105.65716 (west of the Divide). Peck Glacier omitted (no verified coordinates yet).
-- The water slides follow this finding (the text says Barker fills with melted snow, without a contrast sentence). Finding: none of these glaciers drain to Barker. Arapaho and Arikaree feed North Boulder Creek (Boulder's Silver Lake / Green Lakes supply); Isabelle and Navajo feed South St. Vrain Creek; Fair drains west of the Divide. Barker is fed by snowmelt in the Middle Boulder Creek headwaters.
+- Finding: none of these glaciers drain to Barker. Arapaho and Arikaree feed North Boulder Creek (Boulder's Silver Lake / Green Lakes supply); Isabelle and Navajo feed South St. Vrain Creek; Fair drains west of the Divide. Barker is fed by snowmelt in the Middle Boulder Creek headwaters.
 - Possible upgrade: GLIMS glacier outlines and NHD flowlines, if downloaded.
 
 ### Layer 1: Foliage (on the Pi since 2026-11-11)
@@ -186,15 +151,15 @@ Each topic ends with a Sources slide that keeps the last picture. Bighorn sheep 
 - Frames and their mapper layer numbers on the Pi:
   - 3 (overview, 3_wildlife.png): one hatch direction and colour per species: elk winter range (amber, vertical), mule deer winter range (green, horizontal), moose concentration areas (magenta, diagonal), black bear summer concentration (red, opposite diagonal), bighorn range (solid light blue).
   - 6 elk, 7 moose, 8 mule deer, 9 black bear, 10 bighorn: one frame per species with every range type above. Shared colours: summer green, winter blue, winter concentration cyan, severe winter white hatch, calving magenta hatch, migration yellow, highway crossings red, bear conflict orange hatch, bear fall concentration amber, moose priority habitat teal.
-  - Ranges that cover 100% of the map are not filled.
-- Migration-pattern lines are drawn without arrowheads: the data does not state which way the animals travel along them. The touchscreen text does not mention arrows.
-- Touchscreen (V2): Animal Migration is a row of slides projecting 14, 15, 16 (elk, derived from picture 6), then 7, 8, 9. V1's animal buttons are gone; pictures 3, 6 and 10 are installed but no slide shows them.
+  - Ranges that cover 100% of the map are not filled; the legend notes say so in words.
+- Migration-pattern lines are drawn without arrowheads: the data does not state which way the animals travel along them. The touchscreen text was rewritten on 2026-11-11 and no longer mentions arrows.
+- Touchscreen: the first page of Animal Migration has buttons All / Elk / Moose / Mule deer / Black bear / Bighorn, which project layers 3, 6, 7, 8, 9, 10.
 
 ### Layer 4: Infrastructure (generated on the Pi, 2026-11-11, at the user's request)
 
 - Made by `scripts/make_infrastructure_map.py` on the Pi (PIL only, 3x supersampled, drawn on black at 1280 x 720 using the footprint above). Output: `~/Desktop/Nederland Layer Images/4 Nederland Infrastructure/4_infrastructure.png`.
-- Source: OpenStreetMap via the Overpass API, cached on the Pi in `map-data/osm_infrastructure.json` and `osm_buildings.json`. Run the script with `--fetch` to redraw from fresh data. Licence ODbL; the credit "OpenStreetMap contributors" is on the Infrastructure Sources slide.
-- What is drawn (the slide keys in `exhibit_content.py` use these colours; keep the two in sync):
+- Source: OpenStreetMap via the Overpass API, cached on the Pi in `map-data/osm_infrastructure.json` and `osm_buildings.json`. Run the script with `--fetch` to redraw from fresh data. Licence ODbL; the credit "OpenStreetMap contributors" is on the map key page.
+- What is drawn (colours as in `legends.json` entry "4"; keep the two in sync):
   - State highway (255,210,30); other roads white; dirt and 4WD roads (205,130,60); driveways grey (150,150,150)
   - Railroad (255,60,200), dashed inside the Moffat Tunnel
   - Power lines, substations, towers (120,255,80)
@@ -203,58 +168,45 @@ Each topic ends with a Sources slide that keeps the last picture. Bighorn sheep 
   - Buildings: one dot each (255,170,90), 4,654 of them
   - Fire stations: red dots (255,45,45); schools, library, town hall, post office: white squares
 - Check done here on the picture from the backup: Barker Reservoir and the town sit where the footprint predicts (about pixel 1030, 440 and 950, 450), and highways 119 and 72 meet at the town.
-- V2 slide views: `make_infrastructure_map.py --view roads|homes|water_power|rail` (or `--all`) writes 17 to 20, each with only that slide's features (`highway_dim` = highways in dim olive for orientation).
-- Not yet reported how it looks on the real model.
+- Not yet seen on the real model.
 
 ### Layer 5: Live temperature
 
-- `scripts/live_temperature.py` on the Pi, a port of the user's p5.js sketch (`Code.txt`). Synoptic Data `stations/latest`, air temperature, last 60 minutes; inverse-distance weighting (power 2); 1°F bands, blue 32°F to yellow 66°F to red 100°F; refreshed every 10 minutes. Since V2 the picture has no numbers and no time stamp: each station is a ringed dot, and the readings are on the touchscreen.
+- `scripts/live_temperature.py` on the Pi, a port of the user's p5.js sketch (`Code.txt`). Synoptic Data `stations/latest`, air temperature, last 60 minutes; inverse-distance weighting (power 2); 1°F bands, blue 32°F to yellow 66°F to red 100°F; refreshed every 10 minutes.
 - Area: since 2026-11-11 it covers the model's footprint (it was a 10-mile square around 39.982, -105.509, which misplaced stations on a model about 15 miles across). The API query is a circle of 11.1 miles around the footprint centre, clipped to the box.
 - Real fetch on the Pi, 2026-11-11 13:43: 19 stations, 46 to 71°F. One station read 71°F beside stations near 50°F; there is no outlier filter.
-- The Synoptic API key is in `~/.config/nederland/synoptic_key` on the Pi and is not in the backups. `Code.txt` on the stick and in this project (`pi/Code.txt`) has the key blanked.
+- The Synoptic API key is in `~/.config/nederland/synoptic_key` on the Pi and is not in the backups. It is still in plain text in `Code.txt` on the USB stick.
 
-## Pi software state (as of the 23:39 backup, 2026-11-11)
+## Pi software state (as of the 14:07 backup, 2026-11-11)
 
-`nederland-projection/VERSION` says V2. Detail is in `pi/NOTES-part1.md` and `pi/NOTES-part2.md` (one file on the Pi, stored here in two parts) ("VERSION 2" section and Running plan) and `pi/HOW_IT_WORKS.md`.
+The update package nederland_pi_update_2026-11-11.zip prepared here was installed, compiled and tested on the Pi the same day. Replaced files are kept on the Pi in `update-backups/2026-11-11_134325/`. The Pi session then added more. In place now:
 
-- **Releases:** `NederlandProjection_V1.zip` (frozen 22:00, SHA-256 8d7db728...3adfd) and `NederlandProjection_V2.zip` (frozen 22:20, SHA-256 14b496b9...0ba4); both checksums were verified against the uploaded zips in this session. The current state is V2 plus three later changes (marker words, Sources slide, wording pass), found only in the dated backup `NederlandProjection_2026-11-11_2339.zip`.
-- **Touchscreen (V2):** each topic is a story of slides, one idea and about 35 words each, 30 px text, a short colour key under the text, a Sources slide at the end; English and Spanish. Home top left, Español/English alone top right, Back / dots / Next along the bottom; Exit only with mouse and keyboard attached. A screen untouched for 3 minutes returns to the English menu (`IDLE_RESET_S = 180`).
-- **Files:** all visitor text, keys and sources in `controller/exhibit_content.py`; the app in `controller/nederland_control.py`; `scripts/make_story_pictures.py`, `make_infrastructure_map.py`, `live_temperature.py`. Gone: `controller/legends.json`, and the page text (`LAYERS` with `pages`) inside the controller.
-- **Mapper:** views 0 to 23; picture drawn through a mipmapped, anisotropic x4 texture (thin lines no longer break up); marker round on the model, words only on the home screen; idle 20 fps; `ofxOsc` no longer used. Projector stays at 1280 x 720 (forced CVT mode, kept on purpose).
-- **System:** tuning script run by the user 2026-11-11 21:00 (watchdog 15 s, Wi-Fi power save off, background timers off); upgraded and rebooted, kernel 6.18.60; the exhibit started by itself after the reboot.
-- **User's verdict on V2 (23:27):** likes it. Not yet reported: how it looks on the physical model, or with visitors.
+- Projector app (C++, openFrameworks): layers 0 to 10, two-digit folder numbers, the "You are here" marker. Binary rebuilt 14:04. The project copy and the built copy of the sources are identical.
+- Touchscreen controller: "Map key" page first on layers 1, 3 and 4; animal buttons on layer 3; English and Spanish throughout.
+- Real page text replaced all placeholder text (English and Spanish). Layers 1, 2, 4, 5 have 4 pages, layer 3 has 5, plus the key page. User's style rule for this text: plain short declarative sentences, no "what this means" framing, no "it's not this, it's this" contrasts.
+- Live temperature on the model footprint; infrastructure picture and its generator script.
 - User instruction to the Pi session: stop the projection (`scripts/stop_all.sh`) when a piece of work ends, because the full-screen menu blocks the desktop.
 
-What was tested on the Pi: a scripted tour of the real controller code, every slide in EN and ES (all story slides fit at 30 px; temperature slides at 26 to 29; Sources at 18 to 21), views sent in the order of the slide table, and screen captures of the projector output. What was NOT tested: the projector on the physical model and real finger taps.
+What was tested on the Pi: a scripted tour of the real controller code against the running mapper (each button sent the right layer and the HDMI output changed to that picture). What was NOT tested: the projector on the physical model (it was not connected) and real finger taps.
 
-### Calibration state
+### Calibration state (not finished)
 
-Redone by the user 2026-11-11 20:32. The saved mapping holds one "Nederland Layers" quad with corners (350, 0), (1013, 24), (1024, 715), (315, 719): about 690 x 720 px on the projector. The source-less hexagon surface is gone. Whether the corners match the model's base corners is for the user to confirm on the model.
+The saved mapping `ofxpimapper.xml` holds two surfaces:
+
+- The "Nederland Layers" quad with corners (16, -19), (1296, -19), (1296, 701), (443, 684). It runs off the top and right of the 1280 x 720 projector and its bottom-left corner is pulled far in, so it is not yet fitted to the model's four base corners.
+- A hexagon surface with no source, centred at (1168, 735), which shows as a checkerboard over the bottom-right of the picture and hides the "You are here" marker. Probably a calibration experiment. To remove it: mode 3, select it, Backspace or Delete, then `s`.
 
 ### Open items
 
-For the cloud session (from the Pi's hand-off, in order of value; none urgent):
-
-- Cleaner slide pictures for views 14, 15, 16 and 11, 12, 13 rendered from the source data (see "Slide pictures 11 to 23").
-- A fact check of the slides against `SOURCES.md`. Several sources are Wikipedia or a single news article (Moffat Tunnel length and date, the 2001 purchase of Barker by the City of Boulder, the 175 ft dam). Anything in the animal or foliage slides that the CPW or LANDFIRE data contradicts is worth flagging. The NPS brochure gives 9,000 and 11,400 ft for the life-zone limits; the NPS web page says 11,000 ft.
-- If the user wants bighorn sheep or the all-animals overview back: a two-sentence slide text with a source for each.
-
-On the Pi side:
-
-- The user has not yet said how V2 looks on the physical model, or tried it with visitors.
-- Spanish is the Pi session's translation and needs a native speaker.
-- Live temperature has no outlier filter (one station read 71°F beside stations near 50°F on 2026-11-11).
-- Post-reboot checks (bootloader version, boot time) are still to do; the Pi has no fan (66 to 70 °C under load).
-- Emailing the release zips is not possible from the Pi (no mail account); the user can attach them by hand.
-
-Closed since the 14:07 backup: water layer installed; calibration redone and hexagon removed; numbers and stamp removed from the temperature picture; model low point corrected to about 7,400 ft; V1 facts with no checked source dropped from the slides (list at the end of `SOURCES.md`); system tuning run and reboot tested.
+- Calibrate the quad to the model's base corners and delete the hexagon surface.
+- Water layer: picture and map key on the stick, not yet installed (NOTES.md item 20); page text to be revised to match the picture.
+- Facts in the touchscreen text were written by the Pi session from general knowledge and not checked against sources. To verify before the exhibit opens: Nederland's water source (Middle Boulder Creek above the reservoir); Barker Dam 1910, 175 ft; Cold Springs Fire July 2016, 528 acres, 8 homes, about 2,000 evacuated; town population about 1,500; Highway 119 is 17 miles to Boulder; Peak to Peak byway 1918; Moffat Tunnel 6.2 mi, 1928; moose released 1978-79 (about 24); elk nearly gone by 1910; treeline about 11,400 ft; model low point about 7,000 ft; North Arapaho Peak 13,502 ft. The model low point conflicts with this spec: the DEM minimum is 2,257 m, which is about 7,400 ft.
+- Spanish text and Spanish legend labels are draft translations and need a native-speaker review.
+- Live temperature: the stamp and station numbers are still drawn on the model; no outlier filter.
+- System tuning script (updates, watchdog, Wi-Fi power saving) written but not run; a real reboot test is still outstanding; the Pi has no fan (66 to 70 °C under load).
 
 ## History
 
 - v1 footprint (uploaded to CartTerra): 24 km UTM zone 13N square, W 438500, E 462500, S 4414800, N 4438800. CartTerra expanded it to the north-aligned box above.
 - v2 footprint (north-aligned Mercator square, -105.72 to -105.44, 39.882654 to 40.097178) was prepared but not used.
-- 2026-11-11 13:43: update package nederland_pi_update_2026-11-11.zip (built from the Pi's backup of 2026-11-02 17:02) installed on the Pi; marker, real page text and the infrastructure layer added on the Pi by 14:07.
-- 2026-11-11 17:23: water layer `2_water.png` installed on the Pi. 20:27: the stick was emptied of old zips at the user's request.
-- 2026-11-11 22:00: software V1 frozen. 22:20: software V2 (slides, a picture per slide, views 11 to 23, sources). 23:30 to 23:40: marker words only on the home screen, short Sources slide, wording pass.
-- 2026-11-11 23:42: this spec synced to the 23:39 backup; the Pi's NOTES.md, HOW_IT_WORKS.md, SOURCES.md, FOR_CLOUD_SESSION.md, Code.txt, release READMEs, `exhibit_content.py` and `make_story_pictures.py` stored in the project under `pi/`.
-
+- 2026-11-11: update package nederland_pi_update_2026-11-11.zip (built from the Pi's backup of 2026-11-02 17:02) installed on the Pi at 13:43; marker, real page text and the infrastructure layer added on the Pi by 14:07.
