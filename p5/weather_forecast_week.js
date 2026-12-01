@@ -293,9 +293,9 @@ function drawWind() {
       const a = k / STREAK_PIECES, b = (k + 1) / STREAK_PIECES;
       let q = ((base + len * (a + b) / 2 - flow * t) / wavelength) % 1;
       if (q < 0) q += 1;
-      const alpha = 255 * Math.pow(q, STREAK_SHARPNESS);
-      if (alpha < 3) continue;
-      stroke(rgb[0], rgb[1], rgb[2], alpha);
+      const opacity = 255 * Math.pow(q, STREAK_SHARPNESS);
+      if (opacity < 3) continue;
+      stroke(rgb[0], rgb[1], rgb[2], opacity);
       line(x0 + dx * len * a, y0 + dy * len * a, x0 + dx * len * b, y0 + dy * len * b);
     }
   }
@@ -319,14 +319,14 @@ function drawPrecip(dt) {
     P.age[i] += dt;
     const f = P.age[i] / P.life[i];
     if (f >= 1) { P.kind[i] = 0; continue; }
-    const alpha = 255 * Math.sin(Math.PI * f);        // soft start and end, no popping
+    const opacity = 255 * Math.sin(Math.PI * f);        // soft start and end, no popping
     if (P.kind[i] === 1) {
       P.y[i] += 520 * k * dt;
-      stroke(150, 200, 255, alpha); strokeWeight(1.5 * k + 0.5);
+      stroke(150, 200, 255, opacity); strokeWeight(1.5 * k + 0.5);
       line(P.x[i], P.y[i] - 14 * k, P.x[i], P.y[i]);
     } else {
       P.y[i] += 40 * k * dt;
-      noStroke(); fill(255, alpha);
+      noStroke(); fill(255, opacity);
       circle(P.x[i] + 5 * k * Math.sin(P.age[i] * 2 + i), P.y[i], 3.5 * k + 1);
     }
   }
