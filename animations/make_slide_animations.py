@@ -7,6 +7,10 @@ the still and a "base" picture (black, or a dimmed copy of a real picture), with
 start time per pixel. Motion only reveals parts in the order or direction the slide
 text gives (uphill, downhill, summer to winter, out of town).
 
+Version 2 adds, on the same lit pixels only: patchy "grow in" reveals (random order),
+a white flash at the tip of running lines, pulses that keep travelling along finished
+lines, and slow shimmers. Colours are back to the key's by the last frame.
+
     python3 animations/make_slide_animations.py               # all views
     python3 animations/make_slide_animations.py --only 15 16  # some views
     python3 animations/make_slide_animations.py --frames-only # skip ffmpeg
@@ -32,7 +36,7 @@ from make_story_pictures import FOLIAGE, GLACIERS, ZONES, to_px  # noqa: E402
 
 OUT = os.path.join(ROOT, "animations")
 W, H, FPS = 1280, 720, 30
-HOLD = 1.5               # seconds on the finished still at the end
+HOLD = 1.2               # seconds on the finished still at the end
 LIT = 8                  # a channel above this counts as light
 MARKER = (944, 417)      # "You are here", drawn live by the mapper
 TOWN = (950, 450)        # Nederland town centre in the picture (map spec)
@@ -97,7 +101,41 @@ def disc(center, r):
     return (xx - center[0]) ** 2 + ((yy - center[1]) * 1.78) ** 2 <= r * r   # round on the model
 
 
+_noise = {}
+
+
+def rank(a):
+    """0..1 by rank, so a reveal ordered by it moves at a steady rate."""
+    r = np.empty(a.size, np.float32)
+    r[np.argsort(a, axis=None)] = np.linspace(0, 1, a.size, dtype=np.float32)
+    return r.reshape(a.shape)
+
+
+def noise(seed, scale=48, blocks=0):
+    """Smooth random field 0..1 (same every run). blocks: mix in square cells of that size, so small
+    dots such as buildings each get one value."""
+    key = (seed, scale, blocks)
+    if key not in _noise:
+        rng = np.random.default_rng(seed)
+
+        def layer(s, how):
+            low = rng.random((H // s + 3, W // s + 3)).astype(np.float32)
+            return np.asarray(Image.fromarray(low, "F").resize((W, H), how))
+        a = layer(scale, Image.BICUBIC) + 0.35 * layer(max(scale // 4, 2), Image.BICUBIC)
+        if blocks:
+            a = 0.4 * a + layer(blocks, Image.NEAREST)
+        _noise[key] = rank(a)
+    return _noise[key]
+
+
+def tmap(order, t0, t1, fade):
+    return (t0 + order * max(t1 - t0 - fade, 0)).astype(np.float32)
+
+
 # ---- timing: every pixel gets a start time and a fade length -----------------
+
+FLASH_LEN = 0.28         # seconds to the peak of the white flash when a pixel arrives
+
 
 class Plan:
     def __init__(self, img, base=None):
@@ -105,51 +143,114 @@ class Plan:
         self.t0 = np.zeros((H, W), np.float32)
         self.dur = np.full((H, W), 0.6, np.float32)
         self.todo = lit(img) | lit(self.base)   # pixels nobody has timed yet
-        self.pre = []                            # (mask, colour, t0, t1) laid on the base first
+        self.pre = []                            # (mask, colour, start, dur) laid on the base first
+        self.flash = np.zeros((H, W), np.float32)
+        self.waves = []                          # travelling light on finished parts
+        x, y = MARKER
+        self.safe = np.ones((H, W), bool)        # effects never brighten the "You are here" spot
+        self.safe[y - 14:y + 15, x - 14:x + 15] = False
 
     def under(self, top, grounds, check=True):
         """A part drawn on top of an area (hatch, stripes) shows that area until its own turn, so it
         does not open dark holes. Only where the still shows mostly that area around the part.
-        grounds: (mask, colour, t0, t1) of the areas it can lie on. check=False: the data says the
-        part lies inside the area everywhere (elk gathering areas are part of the summer range)."""
-        for mask, color, t0, t1 in grounds:
+        grounds: (mask, colour, start, dur) of the areas it can lie on; start may be a per-pixel map.
+        check=False: the data says the part lies inside the area everywhere."""
+        for mask, color, start, dur in grounds:
             m = top & (mostly(mask) if check else True)
-            self.pre.append((m, np.array(color, np.float32), t0, t1))
+            self.pre.append((m, np.array(color, np.float32), start, dur))
             top = top & ~m
 
-    def fade(self, mask, t0, t1):
-        m = mask & self.todo
-        self.t0[m], self.dur[m] = t0, t1 - t0
+    def _set(self, m, t0, dur, flash):
+        self.t0[m] = t0[m] if isinstance(t0, np.ndarray) else t0
+        self.dur[m] = dur
+        if flash:
+            self.flash[m & self.safe] = flash
         self.todo &= ~m
 
-    def sweep(self, mask, seeds, t0, t1, bridge=2, reverse=False, tail=0.45):
-        """Light runs along mask away from the seeds (towards them if reverse)."""
+    def fade(self, mask, t0, t1, flash=0.0):
+        self._set(mask & self.todo, t0, t1 - t0, flash)
+
+    def grow(self, mask, t0, t1, order, fade=0.5, flash=0.0):
+        """Organic reveal: pixels arrive in the order of a noise field instead of all together."""
+        self._set(mask & self.todo, tmap(order, t0, t1, fade), fade, flash)
+
+    def sweep(self, mask, seeds, t0, t1, bridge=2, reverse=False, tail=0.45, head=0.0):
+        """Light runs along mask away from the seeds (towards them if reverse). head: strength of the
+        white flash at the running tip. Returns (position 0..1 along the direction of travel, reached)."""
         m = mask & self.todo
         path = dilate(m, bridge)                 # bridges dashes and anti-aliased gaps
         dist = geodesic(path, dilate(seeds, 1) & path)
         reached = m & np.isfinite(dist)
-        frac = np.zeros_like(dist)
+        frac = np.zeros((H, W), np.float32)
         if reached.any():
             frac[reached] = dist[reached] / max(dist[reached].max(), 1)
         if reverse:
             frac = 1 - frac
-        self.t0[reached] = t0 + frac[reached] * (t1 - t0 - tail)
-        self.dur[reached] = tail
-        self.todo &= ~reached
+        self._set(reached, t0 + frac * (t1 - t0 - tail), tail, head)
         self.fade(m & ~reached, t1 - 0.8, t1)    # pieces the light cannot reach
+        return frac, reached
 
     def rest(self, t0, t1):
-        self.fade(self.todo, t0, t1)
+        self.fade(self.todo.copy(), t0, t1)
+
+    def flow(self, mask, pos, travel, period, on, off, depth=0.5):
+        """Between on and off, the part dims a little and bright crests travel towards higher pos
+        (0..1, `travel` seconds end to end). Never brighter than the still."""
+        idx = np.nonzero(mask)
+        self.waves.append(("flow", idx, pos[idx] * travel, period, on, off, depth))
+
+    def comet(self, mask, pos, on, off, width=0.05, strength=0.9):
+        """One white crest runs from pos 0 to pos 1 between on and off."""
+        idx = np.nonzero(mask & self.safe)
+        self.waves.append(("comet", idx, pos[idx], width, on, off, strength))
+
+    def run(self, mask, arrive, period, off, strength=0.85):
+        """Bright crests run along an already lit line: each pixel lights when t reaches its
+        `arrive` time (seconds), then again every `period`, until off."""
+        idx = np.nonzero(mask & self.safe)
+        self.waves.append(("run", idx, arrive[idx], period, float(arrive[idx].min()), off, strength))
 
     def length(self):
-        return float((self.t0 + self.dur).max()) + HOLD
+        end = float((self.t0 + self.dur).max())
+        if self.flash.any():
+            end = max(end, float(self.t0[self.flash > 0].max()) + 4 * FLASH_LEN)
+        for w in self.waves:
+            end = max(end, w[5])
+        return end + HOLD
 
     def base_at(self, t):
         b = self.base.copy()
-        for mask, color, t0, t1 in self.pre:
-            a = float(ease((t - t0) / (t1 - t0)))
+        for mask, color, start, dur in self.pre:
+            ts = start[mask] if isinstance(start, np.ndarray) else start
+            a = np.atleast_1d(ease((t - ts) / dur))[:, None]
             b[mask] = b[mask] * (1 - a) + color * a
         return b
+
+    def frame(self, t):
+        a = ease((t - self.t0) / self.dur)[:, :, None]
+        f = self.base_at(t) * (1 - a) + self.img * a
+        if not hasattr(self, "_fi"):
+            self._fi = np.nonzero(self.flash)
+        fi = self._fi
+        if len(fi[0]):
+            x = np.maximum((t - self.t0[fi]) / FLASH_LEN, 0)
+            k = self.flash[fi] * x * np.exp(1 - x) * (1 - ease((x - 2) / 2))     # up fast, gone by x = 4
+            f[fi] += (255 - f[fi]) * k[:, None]
+        for kind, idx, pos, par, on, off, amt in self.waves:
+            env = float(ease((t - on) / 0.4) * (1 - ease((t - (off - 0.5)) / 0.5)))
+            if env <= 0:
+                continue
+            if kind == "flow":
+                crest = (0.5 + 0.5 * np.cos(2 * np.pi * (t - on - pos) / par)) ** 2
+                f[idx] *= (1 - amt * env * (1 - crest))[:, None]
+            elif kind == "run":
+                dt = t - pos
+                k = amt * env * np.clip(dt / 0.1, 0, 1) * (0.5 + 0.5 * np.cos(2 * np.pi * dt / par)) ** 3
+                f[idx] += (255 - f[idx]) * k[:, None]
+            else:
+                s = (t - on) / (off - on) * 1.2 - 0.1
+                f[idx] += (255 - f[idx]) * (amt * env * np.exp(-((pos - s) / par) ** 2))[:, None]
+        return f
 
 
 # ---- one plan per view -------------------------------------------------------
@@ -159,23 +260,25 @@ def foliage_classes():
     return names, nearest(still(1), [FOLIAGE[n] for n in names])
 
 
-def climb(p, names, idx, groups, t, step=0.9, fade=1.2):
+def climb(p, names, idx, groups, t, order, step=0.9, span=1.7):
     for g in groups:
-        p.fade(np.isin(idx, [names.index(n) for n in g]), t, t + fade)
+        p.grow(np.isin(idx, [names.index(n) for n in g]), t, t + span, order)
         t += step
-    return t
+    return t + span - step
 
 
 def v1():
     img = still(1)
     names, idx = foliage_classes()
     p = Plan(img)
+    order = noise(1)
     t = climb(p, names, idx, [("ponderosa", "mixed_conifer"), ("lodgepole", "aspen"), ("spruce_fir",),
-                              ("limber",), ("tundra",), ("rock", "snow")], 0.3)
-    p.rest(t, t + 1.2)
-    return p, ("Plant cover lights up band by band in the order the slides climb: canyon and town "
-               "trees, lodgepole and aspen, spruce-fir, limber pine, tundra, then rock and snow. "
-               "Shrub, meadow, willow and water have no single place in that order, so they come in last.")
+                              ("limber",), ("tundra",), ("rock", "snow")], 0.3, order)
+    p.grow(p.todo.copy(), t - 0.6, t + 1.0, order)
+    return p, ("Plant cover grows in patch by patch, band by band, in the order the slides climb: canyon "
+               "and town trees, lodgepole and aspen, spruce-fir, limber pine, tundra, then rock and snow. "
+               "Shrub, meadow, willow and water come in last. The patchy order inside a band is random, "
+               "not data.")
 
 
 def zone(view, groups, why):
@@ -185,9 +288,10 @@ def zone(view, groups, why):
     base = img.copy()
     base[lit_zone] *= 0.16                     # the same dimming the still uses for the other zones
     p = Plan(img, base)
-    climb(p, names, idx, groups, 0.5, step=1.0, fade=1.4)
+    t = climb(p, names, idx, groups, 0.5, noise(view), step=1.0, span=1.9)
     p.rest(0, 0.01)                            # everything else is already at its final level
-    return p, why
+    p.flow(lit_zone, noise(view + 50, 30), 1.6, 1.6, t, t + 3.0, depth=0.22)
+    return p, why + " The zone grows in patch by patch (random order), then shimmers gently."
 
 
 def water_classes(img):
@@ -195,59 +299,94 @@ def water_classes(img):
     return nearest(img, [(0, 0, 0), (0, 38, 58), (0, 215, 255), (0, 150, 255), (40, 95, 170), (170, 245, 250)])
 
 
-def barker_seeds(idx):
-    return (idx == 3) & disc(BARKER, 70)
-
-
-def v2():
-    img = still(2)
+def barker(view, why):
+    img = still(view)
     idx = water_classes(img)
     p = Plan(img)
-    p.fade((idx == 1) | (idx == 5), 0.2, 1.4)
-    p.sweep(idx == 2, barker_seeds(idx), 1.2, 4.4, reverse=True)
-    p.fade(idx == 4, 2.6, 4.2)
-    p.rest(4.0, 5.0)
-    return p, ("The Barker drainage, the outline and the ice come up first. Light then runs down every "
-               "stream that feeds Barker, from its far ends to the reservoir. The other creeks fade in "
-               "without a direction (the picture does not say which way they flow), then the lakes.")
+    pale = idx == 5
+    p.sweep(pale, pale & disc(BARKER, 110), 0.2, 2.4, bridge=3, tail=0.4)   # outline, both ways from the outlet
+    p.grow(idx == 1, 0.6, 2.6, noise(view), fade=0.6)
+    lakes = (idx == 3) & disc(BARKER, 70)
+    pos, reached = p.sweep(idx == 2, lakes, 2.2, 5.0, reverse=True, head=0.8)
+    if view == 2:
+        p.grow(idx == 4, 3.0, 5.0, noise(view + 7))
+    p.fade(p.todo.copy(), 4.6, 5.6, flash=0.5)                              # lakes and the reservoir
+    p.flow(reached, pos, 4.0, 1.3, 5.4, 8.4, depth=0.5)
+    return p, why
+
+
+def glacier_points():
+    pts = [to_px(lat, lon) for lat, lon in GLACIERS.values()]
+    yy, xx = np.mgrid[0:H, 0:W]
+    r = np.array([np.hypot(xx - x, (yy - y) * 1.78) for x, y in pts], np.float32)
+    return pts, r.argmin(axis=0), r.min(axis=0)
 
 
 def v11():
     img = still(11)
-    p = Plan(img)
-    pts = [to_px(lat, lon) for lat, lon in GLACIERS.values()]
-    yy, xx = np.mgrid[0:H, 0:W]
-    owner = np.argmin([(xx - x) ** 2 + ((yy - y) * 1.78) ** 2 for x, y in pts], axis=0)
+    p = Plan(img, still(2) * 0.3)              # opens on all the water, dim, for context
+    pts, owner, r = glacier_points()
+    ice = lit(img)
     for i in range(len(pts)):
-        p.fade(owner == i, 0.4 + 0.6 * i, 1.6 + 0.6 * i)
-    return p, ("The five glaciers appear one at a time, so the count on the slide is easy to follow. "
-               "The order (as listed in make_story_pictures.py) carries no meaning.")
+        p.fade(ice & (owner == i), 1.0 + 0.6 * i, 1.5 + 0.6 * i, flash=0.9)
+    p.grow(p.todo.copy(), 1.4, 4.2, noise(11), fade=0.8)
+    p.flow(ice, r / 20, 1.0, 1.2, 4.4, 7.2, depth=0.5)
+    return p, ("Opens on the whole water picture, dim. The five glaciers flash on one at a time while "
+               "everything else fades away, then each one ripples from its centre outward. The order "
+               "(as listed in make_story_pictures.py) carries no meaning.")
+
+
+def downstream(net, starts, start_time, speed):
+    """Follow the drawn creeks from the start pixels to where they leave the picture, by the shortest
+    way along the lines. Returns (mask, arrival time per pixel). This is read off the picture, not
+    flow data: a glacier sits at the head of its creek, so the way out of the frame is downstream."""
+    edge = np.zeros((H, W), bool)
+    edge[:3] = edge[-3:] = True
+    edge[:, :3] = edge[:, -3:] = True
+    d = geodesic(net, net & edge)
+    arrive = np.full((H, W), np.inf, np.float32)
+    ys, xs = np.nonzero(starts & np.isfinite(d))
+    for i in np.argsort(start_time[ys, xs]):
+        y, x = int(ys[i]), int(xs[i])
+        t = float(start_time[y, x])
+        while d[y, x] > 0 and not np.isfinite(arrive[y, x]):
+            arrive[y, x] = t
+            win = d[max(y - 1, 0):y + 2, max(x - 1, 0):x + 2]
+            dy, dx = np.unravel_index(win.argmin(), win.shape)
+            ny, nx = max(y - 1, 0) + int(dy), max(x - 1, 0) + int(dx)
+            if d[ny, nx] >= d[y, x]:
+                break
+            y, x, t = ny, nx, t + 1 / speed
+    for _ in range(3):                                   # widen from the centre line to the drawn line
+        for sy, sx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            arrive = np.minimum(arrive, np.roll(arrive, (sy, sx), (0, 1)))
+    mask = net & np.isfinite(arrive)
+    return mask, np.where(mask, arrive, 0).astype(np.float32)
 
 
 def v12():
     img = still(12)
-    pts = [to_px(lat, lon) for lat, lon in GLACIERS.values()]
-    ice = np.zeros((H, W), bool)
-    for c in pts:
-        ice |= disc(c, 20)
+    pts, owner, r = glacier_points()
+    ice = r <= 20
     pale = img.min(axis=2) > 110
     p = Plan(img)
-    p.fade(ice, 0.2, 1.2)
-    p.sweep(pale, ice, 1.2, 4.4, bridge=6)
-    p.rest(3.8, 5.2)
-    return p, ("The glaciers come up, then light runs along the dotted meltwater paths away from the "
-               "ice, which is downhill. The creeks fill in last.")
-
-
-def v13():
-    img = still(13)
-    idx = water_classes(img)
-    p = Plan(img)
-    p.fade((idx == 1) | (idx == 5), 0.2, 1.4)
-    p.sweep(idx == 2, barker_seeds(idx), 1.2, 4.4, reverse=True)
-    p.rest(3.9, 5.0)
-    return p, ("The land that drains to Barker and its outline appear, then light runs down the streams "
-               "from their far ends to the reservoir, and the reservoir lights last.")
+    for i in range(len(pts)):
+        p.fade(ice & (owner == i), 1.2 + 0.3 * i, 1.8 + 0.3 * i, flash=0.9)
+    pos, reached = p.sweep(pale, ice, 2.4, 4.6, bridge=6, tail=0.3)
+    creeks = p.todo.copy()
+    p.grow(creeks, 0.2, 1.8, noise(12), fade=0.6)
+    p.flow(reached, pos, 2.2, 1.1, 4.6, 8.7, depth=0.75)
+    # The water carries on down the creek each path joins.
+    joined = np.where(reached, p.t0 + 0.3, 0).astype(np.float32)
+    for _ in range(6):
+        for sy, sx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            joined = np.maximum(joined, np.roll(joined, (sy, sx), (0, 1)))
+    stem, arrive = downstream(creeks, creeks & (joined > 0), joined, speed=330)
+    p.run(stem, arrive, 1.1, 8.7)
+    return p, ("The creeks grow in first, dim. The glaciers flash on one by one. Meltwater runs dot by "
+               "dot along the dotted paths away from the ice, then bright pulses carry on down the creek "
+               "each path joins, to the edge of the model. Which way is downstream is read off the "
+               "picture (the shortest way along the creek out of the frame), not taken from flow data.")
 
 
 def elk_parts(img):
@@ -262,26 +401,31 @@ def v14():
     img = still(14)
     e = elk_parts(img)
     p = Plan(img)
-    p.under(e["conc"], [(e["summer"], (30, 105, 45), 0.2, 1.4)], check=False)
-    p.under(e["calving"], [(e["summer"] | e["conc"], (30, 105, 45), 0.2, 1.4)])   # stripes over the range
-    p.under(e["calving"], [(e["conc"], (60, 190, 80), 1.4, 2.6)])                  # then over gathering areas
-    p.fade(e["summer"], 0.2, 1.4)
-    p.fade(e["conc"], 1.4, 2.6)
-    p.fade(e["calving"], 2.8, 4.0)
-    p.rest(2.8, 4.0)
-    return p, ("Summer range first, then the places herds gather, then the calving stripes, the order "
-               "the slide reads in.")
+    order, fade = noise(14), 0.5
+    summer_t = tmap(order, 0.2, 2.4, fade)
+    p.under(e["conc"], [(e["summer"], (30, 105, 45), summer_t, fade)], check=False)
+    p.under(e["calving"], [(e["summer"] | e["conc"], (30, 105, 45), summer_t, fade)])   # stripes over the range
+    p.under(e["calving"], [(e["conc"], (60, 190, 80), 2.4, 1.0)])                       # then over gathering areas
+    p.grow(e["summer"], 0.2, 2.4, order, fade)
+    p.fade(e["conc"], 2.4, 3.4, flash=0.4)
+    p.grow(e["calving"], 3.6, 5.0, noise(15), fade, flash=0.4)
+    p.rest(3.6, 5.0)
+    p.flow(e["conc"], noise(114, 60), 1.8, 1.8, 5.2, 7.8, depth=0.22)
+    return p, ("The summer range grows in patch by patch (random order). The places herds gather flash "
+               "on, the calving stripes follow, and the gathering places keep a slow shimmer.")
 
 
 def v15():
     img, summer = still(15), still(14)
     e = elk_parts(img)
     p = Plan(img, summer)                      # starts on the summer picture of slide 3.1
-    p.fade(e["winter"], 1.0, 3.0)
-    p.fade(e["wconc"], 2.4, 3.8)
-    p.rest(1.6, 3.6)                           # summer-only ground fades to black
-    return p, ("Starts on the summer picture (view 14). The summer ranges fade out while the winter "
-               "ranges fill in, so the move down to the blue areas is visible.")
+    p.grow(e["winter"], 1.0, 4.0, noise(15), fade=0.6)
+    p.fade(e["wconc"], 3.8, 4.8, flash=0.45)
+    p.grow(p.todo.copy(), 1.4, 4.0, noise(16), fade=0.6)      # summer-only ground dissolves to black
+    p.flow(e["wconc"], noise(115, 60), 1.8, 1.8, 5.0, 7.6, depth=0.22)
+    return p, ("Starts on the summer picture (view 14). The summer ranges dissolve away in patches "
+               "while the winter ranges grow in, so the move down to the blue areas is visible. The "
+               "winter gathering places flash on last and shimmer.")
 
 
 def v16():
@@ -294,24 +438,29 @@ def v16():
     p = Plan(img, base)                        # starts with both ranges dim, no routes
     far_from_winter = ~dilate(e["dwinter"], 60)
     seeds = dilate(routes, 2) & e["dsummer"] & far_from_winter
-    p.sweep(routes, seeds, 0.6, 5.0, bridge=3)
+    pos, reached = p.sweep(routes, seeds, 0.6, 4.6, bridge=3, head=0.9)
     p.rest(0, 0.01)
-    return p, ("Opens on both ranges, dim. Light then runs along each yellow route from its summer end "
-               "towards the winter range; the red crossings light as the light reaches them.")
+    p.flow(reached & ~e["cross"], pos, 4.0, 1.3, 4.8, 8.0, depth=0.55)
+    return p, ("Opens on both ranges, dim. A bright tip runs along each yellow route from its summer end "
+               "towards the winter range, and the red crossings flash as it reaches them. Pulses then "
+               "keep travelling the routes the same way while the crossings stay lit.")
 
 
 def keyed(view, palette, steps, why, on_top=()):
-    """Fade the key's colours in, in key order. on_top: key numbers drawn over the earlier areas
+    """Grow the key's colours in, in key order. on_top: key numbers drawn over the earlier areas
     (hatches); until they come in they show the area under them instead of black."""
     img = still(view)
     idx = nearest(img, [(0, 0, 0)] + palette)
     p = Plan(img)
+    order, fade = noise(view), 0.5
     for k in on_top:
-        p.under(idx == k, [(idx == g, palette[g - 1], *steps[g - 1]) for g in range(1, k)])
+        p.under(idx == k, [(idx == g, palette[g - 1], tmap(order, *steps[g - 1], fade), fade) for g in range(1, k)])
     for k, (t0, t1) in enumerate(steps, start=1):
-        p.fade(idx == k, t0, t1)
-    p.rest(steps[-1][0], steps[-1][1])
-    return p, why
+        p.grow(idx == k, t0, t1, order, fade, flash=0.45 if k in on_top else 0)
+    end = steps[-1][1]
+    p.rest(end - 1.0, end)
+    p.flow(idx == len(palette), noise(view + 100, 60), 1.8, 1.8, end + 0.2, end + 3.0, depth=0.22)
+    return p, why + " Each area grows in patch by patch (random order); the last one flashes on and shimmers."
 
 
 def context(img):
@@ -324,8 +473,10 @@ def v17():
     img = still(17)
     p = Plan(img)
     roads = lit(img)
-    p.sweep(roads, roads & disc(TOWN, 40), 0.3, 5.0, bridge=2, tail=0.5)
-    return p, ("Roads draw outward from town along their own lines, in and out of Nederland.")
+    pos, reached = p.sweep(roads, roads & disc(TOWN, 40), 0.3, 5.0, bridge=2, tail=0.5, head=0.7)
+    p.flow(reached, pos, 5.0, 1.4, 5.2, 8.0, depth=0.35)
+    return p, ("Roads draw outward from town along their own lines with a bright tip, then soft pulses "
+               "keep heading out of Nederland along them.")
 
 
 def v18():
@@ -333,10 +484,12 @@ def v18():
     idx = nearest(img, [(0, 0, 0), (255, 170, 90), (255, 45, 45)])
     p = Plan(img)
     p.fade(context(img), 0.2, 1.0)
-    p.fade(idx == 1, 1.0, 3.0)
-    p.rest(3.0, 4.2)
-    return p, ("The roads come up dim, then every building fades in at once (no order: the picture "
-               "has no build dates), then the fire stations.")
+    p.grow(idx == 1, 1.0, 4.8, noise(18, 60, blocks=6), fade=0.25, flash=0.8)
+    stations = p.todo.copy()
+    p.fade(stations, 5.0, 5.6, flash=1.0)
+    p.flow(stations, np.zeros((H, W), np.float32), 1.0, 1.0, 5.8, 8.0, depth=0.6)
+    return p, ("The roads come up dim. Buildings twinkle on in clusters, in random order (the picture "
+               "has no build dates). The fire stations flash on last and beat slowly.")
 
 
 def v19():
@@ -344,11 +497,16 @@ def v19():
     idx = nearest(img, [(0, 0, 0), (45, 110, 255), (60, 205, 255), (120, 255, 80)])
     p = Plan(img)
     p.fade(context(img), 0.2, 1.0)
-    p.fade(idx == 1, 1.0, 2.2)
-    p.fade(idx == 2, 2.2, 3.4)
-    p.rest(3.4, 4.6)
-    return p, ("Roads dim, then the reservoir, then the dam and water pipes, then the power lines: "
-               "the slide's order (a dam built to make electricity).")
+    p.grow(idx == 1, 1.0, 2.4, noise(19), fade=0.5)
+    wpos, wreached = p.sweep(idx == 2, dilate(idx == 1, 5), 2.2, 4.0, bridge=3, head=0.8)
+    ppos, preached = p.sweep(idx == 3, dilate((idx == 2) | (idx == 1), 14), 3.8, 6.2, bridge=4, head=0.9)
+    p.rest(5.4, 6.2)
+    p.flow(wreached, wpos, 2.0, 1.2, 6.2, 8.6, depth=0.45)
+    p.flow(preached, ppos, 3.0, 0.9, 6.2, 8.6, depth=0.55)
+    return p, ("Roads dim, then the reservoir fills, then light runs out along the dam and water pipes, "
+               "then along the power lines from the dam end: the slide's order (a dam built to make "
+               "electricity). Pulses keep running along pipes and power lines. Lines that do not touch "
+               "the dam or pipes just fade in.")
 
 
 def v20():
@@ -358,9 +516,10 @@ def v20():
     rail = lit(img) & ~context(img)
     xs = np.where(rail.any(axis=0))[0]
     east_end = rail & (np.arange(W)[None, :] >= xs.max() - 6)
-    p.sweep(rail, east_end, 1.0, 5.6, bridge=6, tail=0.5)
-    return p, ("Roads dim, then light runs along the railroad from the east edge into the Moffat "
-               "Tunnel dashes in the west. The direction is a choice; trains run both ways.")
+    pos, reached = p.sweep(rail, east_end, 1.0, 4.4, bridge=6, tail=0.5, head=1.0)
+    p.comet(reached, 1 - pos, 4.6, 7.2)
+    return p, ("Roads dim, then a bright tip runs along the railroad from the east edge into the Moffat "
+               "Tunnel dashes in the west, and a second light runs back east: trains run both ways.")
 
 
 ANIMS = {
@@ -371,20 +530,27 @@ ANIMS = {
          "High forest brightens: spruce and fir, then limber pine on the ridges.")),
     23: ("foliage_above", lambda: zone(23, [("tundra",), ("rock",), ("snow",)],
          "Above the trees: tundra, then bare rock, then snow and ice.")),
-    2: ("creeks_all", v2),
+    2: ("creeks_all", lambda: barker(2,
+        "The Barker outline draws itself from the outlet while the drainage fills in. A bright tip runs "
+        "down every stream that feeds Barker, from its far ends to the reservoir. The other creeks grow in "
+        "without a direction (the picture does not say which way they flow), the lakes flash on, and "
+        "pulses keep flowing down the Barker streams.")),
     11: ("glaciers", v11),
     12: ("meltwater", v12),
-    13: ("barker", v13),
+    13: ("barker", lambda: barker(13,
+        "The outline of the land that drains to Barker draws itself from the outlet while the area fills "
+        "in. A bright tip runs down the streams from their far ends to the reservoir, the reservoir "
+        "flashes on, and pulses keep flowing downstream.")),
     14: ("elk_summer", v14),
     15: ("elk_winter", v15),
     16: ("elk_routes", v16),
     7: ("moose", lambda: keyed(7, [(31, 72, 193), (0, 174, 148), (70, 215, 90)],
-        [(0.2, 1.6), (1.6, 2.8), (2.8, 4.0)],
+        [(0.2, 2.0), (1.8, 3.4), (3.4, 4.8)],
         "Winter range, then best habitat, then where moose gather (the key's order).", on_top=(3,))),
-    8: ("mule_deer", lambda: keyed(8, [(31, 72, 193), (70, 215, 255)], [(0.3, 1.8), (1.8, 3.2)],
+    8: ("mule_deer", lambda: keyed(8, [(31, 72, 193), (70, 215, 255)], [(0.3, 2.4), (2.4, 4.0)],
         "Winter range, then where the herds gather.", on_top=(2,))),
     9: ("black_bear", lambda: keyed(9, [(49, 150, 63), (255, 195, 40), (255, 123, 0)],
-        [(0.2, 1.4), (1.4, 2.6), (2.8, 4.0)],
+        [(0.2, 2.0), (1.8, 3.4), (3.4, 4.8)],
         "Summer feeding, then fall feeding, then the conflict stripes, following the seasons.", on_top=(3,))),
     17: ("roads", v17),
     18: ("homes", v18),
@@ -410,8 +576,7 @@ def render(view, frames_only):
         os.remove(f)
     n = math.ceil(p.length() * FPS)
     for i in range(n):
-        a = ease((i / FPS - p.t0) / p.dur)[:, :, None]
-        frame = p.base_at(i / FPS) * (1 - a) + p.img * a
+        frame = np.clip(p.frame(i / FPS), 0, 255)
         Image.fromarray(np.rint(frame).astype(np.uint8)).save(os.path.join(fdir, f"{i:04d}.png"), compress_level=1)
     if not frames_only:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(fdir, "%04d.png"),
@@ -465,7 +630,7 @@ PAGE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nederland Mapper: slide animations for review</title>
+<title>Nederland Mapper: slide animations v2</title>
 <style>
   /* Dark page: the videos are projector light on black, so they are judged against black. */
   :root {{ color-scheme: dark; --bg: #0d0f10; --fg: #ecefee; --muted: #b4bcbb; --rule: #2a2f31; }}
@@ -491,7 +656,7 @@ PAGE = """<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1>Slide animations</h1>
+  <h1>Slide animations, version 2</h1>
   <p>Each animation builds up the slide's projected picture and ends on it, then holds. Left: the animation as it
   would play on the model (it loops here). Right: the current still. The "You are here" marker is not in either;
   the projector draws it.</p>
