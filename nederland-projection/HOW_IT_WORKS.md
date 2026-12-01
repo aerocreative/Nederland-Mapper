@@ -82,6 +82,20 @@ picture, run the script again** or the slides will show the old one. You can als
 - **Animals.** The Animal Migration topic is now a row of slides (elk in summer, elk in winter, crossing the road, moose,
   mule deer, black bears); V1's animal buttons are gone. The all-animals picture (3) and bighorn (10) are not shown.
 
+## Slide sounds (V4)
+
+When a visitor taps Next onto a slide, its sound plays with its animation: birds, a creek, wind, an elk
+bugle or a quiet town. Each one fades in, lasts about 10 seconds and fades out. Leaving the slide fades
+it out within a second. The live temperature slides are silent.
+
+- The sounds are `~/nederland-projection/audio/<view>_<name>.ogg`. The updater copies them from `audio/`
+  in the repo. A view with no file is silent. To change one, rebuild it with `audio/make_slide_sounds.py`
+  (sources and licences in `audio/CREDITS.md`).
+- The "Sound on" / "Sound off" button sits next to the language button on every slide. It goes back to
+  on when the exhibit resets itself.
+- Sound goes to the Pi's default audio output. Choose HDMI (the projector) or the headphone jack with
+  the speaker icon on the taskbar, and set the volume there.
+
 ## Live temperature (button 5)
 
 - `scripts/live_temperature.py` asks Open-Meteo (NOAA GFS and HRRR weather models; no API key) for the temperature at 64 points over the

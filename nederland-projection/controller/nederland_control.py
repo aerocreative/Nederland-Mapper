@@ -88,6 +88,7 @@ UI = {
         "sources": "Sources",
         "sources_more": "Official websites",
         "switch_lang": "Español",          # the button shows the OTHER language
+        "sound_on": "Sound on", "sound_off": "Sound off",   # shows the current state
         "tiles": "▦  Tiles", "circles": "●  Circles", "bars": "▥  Bars",
         "live_now": "Latest readings ({time}): {lo}°F to {hi}°F.",
         "live_stale": "No new readings since {time}. The map shows the last ones received.",
@@ -106,6 +107,7 @@ UI = {
         "sources": "Fuentes",
         "sources_more": "Sitios oficiales",
         "switch_lang": "English",
+        "sound_on": "Sonido sí", "sound_off": "Sonido no",
         "tiles": "▦  Mosaico", "circles": "●  Círculos", "bars": "▥  Barras",
         "live_now": "Últimas lecturas ({time}): de {lo}°F a {hi}°F.",
         "live_stale": "Sin lecturas nuevas desde {time}. El mapa muestra las últimas recibidas.",
@@ -191,6 +193,15 @@ class MapperLink:
             return True
         except OSError as e:
             print(f"[controller] could not send /layer {layer_id}: {e}", file=sys.stderr)
+            return False
+
+    def set_muted(self, muted: bool) -> bool:
+        """Silence (or bring back) the slide sounds."""
+        try:
+            self.sock.sendto(osc_message("/mute", 1 if muted else 0), self.addr)
+            return True
+        except OSError as e:
+            print(f"[controller] could not send /mute: {e}", file=sys.stderr)
             return False
 
     def mapper_listening(self) -> bool:
@@ -469,6 +480,7 @@ class ControllerApp:
         # Updated by _poll_input_devices(); start locked down.
         self.has_mouse = False
         self.admin = False
+        self.muted = False       # slide sounds; back on when the exhibit resets itself
         self._exit_buttons = []
 
         root.title("Nederland Projection Control")
@@ -616,6 +628,29 @@ class ControllerApp:
                       highlightthickness=2, highlightbackground=MUTED, highlightcolor=MUTED)
         return btn
 
+    def _sound_button(self, parent, pady):
+        """Sound on / Sound off toggle for the slide sounds (shows the current state)."""
+        btn = self._nav_button(parent, "", None)
+        btn.configure(font=self.fonts["nav"], pady=pady, padx=self.pad + 6,
+                      highlightthickness=2, highlightbackground=MUTED, highlightcolor=MUTED)
+
+        def show():
+            btn.configure(text=self.ui("sound_off" if self.muted else "sound_on"),
+                          fg=MUTED if self.muted else TEXT)
+
+        def toggle():
+            self._set_muted(not self.muted)
+            show()
+
+        btn.command = toggle
+        show()
+        return btn
+
+    def _set_muted(self, muted):
+        self.muted = muted
+        print(f"[controller] sound {'off' if muted else 'on'}", flush=True)
+        self.link.set_muted(muted)
+
     def _toggle_lang(self):
         self._set_lang(LANGS[(LANGS.index(self.lang) + 1) % len(LANGS)])
 
@@ -655,10 +690,12 @@ class ControllerApp:
             self.show_home(send=True)
             self._last_touch = now
         elif (IDLE_RESET_S and self.loading is None and now - self._last_touch > IDLE_RESET_S
-                and (self.detail is not None or self.lang != DEFAULT_LANG)):
+                and (self.detail is not None or self.lang != DEFAULT_LANG or self.muted)):
             print(f"[controller] untouched for {IDLE_RESET_S}s: back to the home screen", flush=True)
             self.show_home(send=True)
             self._set_lang(DEFAULT_LANG)
+            if self.muted:
+                self._set_muted(False)
             self._last_touch = now
         self.root.after(5000, self._idle_check)
 
@@ -990,6 +1027,7 @@ class ControllerApp:
             print("[controller] mapper is back", flush=True)
             self._end_reconnecting()
             self.link.set_layer(self.current_layer)
+            self.link.set_muted(self.muted)
         elif not listening and self.link_ok:
             self.link_ok = False
             print("[controller] mapper stopped listening; waiting for it", flush=True)
@@ -1155,8 +1193,11 @@ class ControllerApp:
         home.pack(side="left")
         lang_btn = self._lang_button(top, pady=self.tap_pady)
         lang_btn.pack(side="right")
+        sound_btn = self._sound_button(top, pady=self.tap_pady)
+        sound_btn.pack(side="right", padx=(0, self.pad // 2))
         title_text = tr(layer, "title", lang)
-        room = self.width - 5 * self.pad - home.winfo_reqwidth() - lang_btn.winfo_reqwidth()
+        room = (self.width - 6 * self.pad - home.winfo_reqwidth() - lang_btn.winfo_reqwidth()
+                - max(self.fonts["nav"].measure(self.ui(k)) for k in ("sound_on", "sound_off")) - 2 * (self.pad + 6))
         for px in range(-self.fonts["nav"].cget("size"), 12, -1):
             if self._font(px, True).measure(title_text) <= room:
                 break
