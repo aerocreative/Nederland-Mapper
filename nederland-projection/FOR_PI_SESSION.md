@@ -1,3 +1,39 @@
+# For the Pi session: FIRST, reconnect the clone to GitHub (2026-11-30, 19:20)
+
+**Do this before anything else in this file, and before any other git work.** Until it is done, the Pi installs
+nothing from GitHub.
+
+**What happened:** on 2026-11-30, after 14:58, the history of `main` on GitHub was rewritten (every commit has a new id;
+`CLAUDE.md` is now `NOTES.md` in every commit; `v2-final` and `v3` were rewritten the same way). The clone in `~/nederland-mapper`
+still has the old history, so `git pull` fails ("refusing to merge unrelated histories" or "divergent branches") and the updater
+logs `update: main cannot fast-forward; needs a person`. The last commit of the old history is `8cd2d0c`; its files are the same
+as the new `4fb90a2` apart from the rename.
+
+**Steps** (tell the user what you find at step 2 before step 4):
+
+1. `cd ~/nederland-mapper && git fetch origin`
+2. Check that nothing would be lost:
+   - `git status --porcelain` prints nothing, and
+   - `git rev-parse --short main` prints `8cd2d0c` (or another commit that is already on GitHub under its old id), and
+   - `git log --oneline --all --not origin/main | head` shows only old-history commits the user already pushed.
+   If anything else shows up (local edits, commits made on the Pi that never reached GitHub), **stop and ask the user**.
+   Save such work first: `git branch pi-unpushed-<date>` and `git stash` for uncommitted edits.
+3. Keep a copy of the old history: `git branch old-history-20261130 main`
+4. Move to the new history: `git switch main && git reset --hard origin/main`
+   (only after step 2 came out clean; this is the step that makes the Pi's `main` match GitHub again).
+5. Install: `~/nederland-projection/scripts/update_from_github.sh`, then check `grep -a update: ~/nederland-projection/logs/events.log | tail`.
+   - It builds the mapper (slide animations, NOTES.md item 35; several minutes). The build log is `/tmp/nederland_build.log`.
+   - **Expected on the first run:** `copying failed ... will try again`. The updater that runs is still the old installed copy,
+     and it tries to copy `CLAUDE.md`, which no longer exists. It has already installed the new scripts by then, so
+     **run it a second time**; that run should end with `installed 8711954` (or newer).
+6. `~/.config/nederland/deployed_commit` should now hold a new-history id. Leave the clone clean and on `main`.
+7. **Ask the user about `~/CLAUDE.md`.** The updater now installs the notes as `~/NOTES.md`; `~/CLAUDE.md` stays as the old copy
+   and will go stale. Claude Code only loads `CLAUDE.md` by itself. One option: replace `~/CLAUDE.md` with the single line
+   `@NOTES.md`, so it loads the current notes. Do not decide this alone.
+8. Then carry on with the next section (slide animations).
+
+Never push the old history back to GitHub, and never force push.
+
 # For the Pi session: slide animations play once on Next (cloud session, 2026-11-30 evening)
 
 Running plan item 35 has what changed. The updater installs it and builds the mapper (`LayerSource`, `ofApp`, `main.cpp`).
