@@ -92,6 +92,7 @@ int main(int argc, char * argv[]) {
 	opts.heartbeatFile = envOr("NEDERLAND_HEARTBEAT", "");
 	opts.imagesDir = envOr("NEDERLAND_IMAGES_DIR", envOr("HOME", "") + "/Desktop/Nederland Layer Images");
 	opts.animationsDir = envOr("NEDERLAND_ANIMATIONS_DIR", envOr("HOME", "") + "/nederland-projection/animations");
+	opts.audioDir = envOr("NEDERLAND_AUDIO_DIR", envOr("HOME", "") + "/nederland-projection/audio");
 	{
 		const int fps = std::atoi(envOr("NEDERLAND_IDLE_FPS", "0").c_str());
 		if (fps >= 5 && fps <= 60) opts.idleFps = fps;

@@ -22,6 +22,7 @@ void ofApp::setup() {
 	// ofxPiMapper's source list and is restored from the saved mapping.
 	layerSource.configure(opts.imagesDir, ofToDataPath("layers", true));
 	layerSource.setAnimationsDir(opts.animationsDir);
+	layerSource.setAudioDir(opts.audioDir);
 	piMapper.registerFboSource(layerSource);
 	piMapper.setup();
 
@@ -121,6 +122,9 @@ void ofApp::handleOsc() {
 			// Optional: /fade <seconds> to change the cross-fade length.
 			const double f = (m.argType == 'f') ? m.floatValue : (double)m.intValue;
 			if (std::isfinite(f)) layerSource.fadeSeconds = ofClamp((float)f, 0.0f, 10.0f);
+		} else if (m.address == "/mute" && (m.argType == 'i' || m.argType == 'f')) {
+			// /mute 1: silence the slide sounds, /mute 0: sound on (the touchscreen's button).
+			layerSource.setMuted(m.argType == 'i' ? m.intValue != 0 : m.floatValue != 0.0);
 		} else if (m.address == "/reload") {
 			// Optional: read all images again.
 			layerSource.reloadImages();

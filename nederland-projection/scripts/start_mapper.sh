@@ -11,6 +11,8 @@
 #   NEDERLAND_IMAGES_DIR  image folder (default ~/Desktop/Nederland Layer Images).
 #   NEDERLAND_ANIMATIONS_DIR  slide animations, <view>_<name>/loop.mp4
 #                      (default ~/nederland-projection/animations, installed by the updater).
+#   NEDERLAND_AUDIO_DIR  slide sounds, <view>_<name>.ogg
+#                      (default ~/nederland-projection/audio, installed by the updater).
 . "$(dirname "$0")/common.sh"
 
 PROJECTOR_OUTPUT="${PROJECTOR_OUTPUT:-HDMI-1}"

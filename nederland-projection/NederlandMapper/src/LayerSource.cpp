@@ -106,6 +106,7 @@ void LayerSource::setup() {
 
 void LayerSource::shutdown() {
 	stopAnimation();
+	for (Sound & snd : sounds) snd.player.unload();
 	loader.stop();
 }
 
@@ -172,7 +173,8 @@ void LayerSource::markDirty() {
 }
 
 bool LayerSource::needsAnotherFrame() const {
-	return redrawFrames > 0 || animView >= 0 || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current));
+	const bool soundFading = sounds[0].level != sounds[0].goal || sounds[1].level != sounds[1].goal;
+	return redrawFrames > 0 || animView >= 0 || soundFading || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current));
 }
 
 bool LayerSource::isBusy() const {
@@ -183,6 +185,7 @@ void LayerSource::service() {
 	// One image per frame keeps the texture uploads from ever causing a hitch.
 	ImageLoader::Result r;
 	if (loader.tryReceive(r)) applyResult(r);
+	updateSounds();
 
 	if (animView >= 0) {
 		anim.update();
@@ -214,6 +217,23 @@ void LayerSource::playLayer(int index) {
 	if (index < 0 || index >= (int)layers.size()) return;
 	stopAnimation();
 	setLayer(index);   // the cross-fade from the previous picture runs over the first frames
+	fadeOutSound();    // also when the same view is played again
+	const std::string clip = findSound(index);
+	if (!clip.empty()) {
+		soundNow ^= 1;
+		Sound & snd = sounds[soundNow];
+		snd.player.unload();
+		if (snd.player.load(clip)) {
+			snd.player.setLoop(false);
+			snd.player.setVolume(0.0f);
+			snd.player.play();
+			snd.level = 0.0f;
+			snd.goal = 1.0f;
+			ofLogNotice("LayerSource") << "layer " << index << ": sound " << clip;
+		} else {
+			ofLogWarning("LayerSource") << "layer " << index << ": could not open " << clip << " - no sound";
+		}
+	}
 	const std::string path = findAnimation(index);
 	if (path.empty()) return;
 	anim.setPixelFormat(OF_PIXELS_RGB);
@@ -229,6 +249,56 @@ void LayerSource::playLayer(int index) {
 	animDeadline = ofGetElapsedTimef() + ((d > 0.0f && d < 60.0f) ? d : 12.0f) + 2.0f;
 	ofLogNotice("LayerSource") << "layer " << index << ": playing " << path;
 	markDirty();
+}
+
+// <audioDir>/<index>_<name>.ogg or .wav, or "" if there is none.
+std::string LayerSource::findSound(int index) const {
+	if (audioDir.empty() || index <= 0) return "";
+	ofDirectory dir(audioDir);
+	if (!dir.exists()) return "";
+	dir.allowExt("ogg");
+	dir.allowExt("wav");
+	dir.listDir();
+	const std::string prefix = ofToString(index) + "_";
+	for (std::size_t i = 0; i < dir.size(); ++i) {
+		if (dir.getName(i).compare(0, prefix.size(), prefix) == 0) return dir.getPath(i);
+	}
+	return "";
+}
+
+void LayerSource::fadeOutSound() {
+	sounds[soundNow].goal = 0.0f;
+}
+
+void LayerSource::setMuted(bool m) {
+	muted = m;
+	ofLogNotice("LayerSource") << (m ? "sound muted" : "sound on");
+	for (Sound & snd : sounds) {
+		if (snd.player.isLoaded()) snd.player.setVolume(muted ? 0.0f : snd.level);
+	}
+}
+
+// Steps the fades by real time (the frame rate drops when the picture is still).
+void LayerSource::updateSounds() {
+	const float now = ofGetElapsedTimef();
+	const float step = std::min(0.25f, now - lastSoundUpdate) / std::max(0.05f, soundFadeSeconds);
+	lastSoundUpdate = now;
+	for (Sound & snd : sounds) {
+		if (!snd.player.isLoaded()) { snd.level = snd.goal = 0.0f; continue; }
+		if (!snd.player.isPlaying()) {        // the clip ended by itself (its own tail fades out)
+			snd.player.unload();
+			snd.level = snd.goal = 0.0f;
+			continue;
+		}
+		if (snd.level < snd.goal) snd.level = std::min(snd.goal, snd.level + step);
+		else if (snd.level > snd.goal) snd.level = std::max(snd.goal, snd.level - step);
+		snd.player.setVolume(muted ? 0.0f : snd.level);
+		if (snd.level <= 0.0f && snd.goal <= 0.0f) {
+			snd.player.stop();
+			snd.player.unload();
+		}
+	}
+	ofSoundUpdate();
 }
 
 void LayerSource::stopAnimation() {
@@ -270,6 +340,7 @@ void LayerSource::applyResult(ImageLoader::Result & r) {
 void LayerSource::setLayer(int index) {
 	if (index < 0 || index >= (int)layers.size() || index == target) return;
 	stopAnimation();   // its view is no longer the one coming in
+	fadeOutSound();
 	// If a fade is in progress, start the new fade from whatever is mostly visible.
 	current = (mix >= 0.5f) ? target : current;
 	target = index;

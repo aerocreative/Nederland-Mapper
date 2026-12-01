@@ -89,6 +89,8 @@ put "$SRC/NOTES.md" home "$HOME/NOTES.md" || ok=0
 [ -d "$CLONE/button-pictures" ] && { put "$CLONE/button-pictures/" button-pictures "$BTN_DIR/" || ok=0; }
 # Slide animations (only the videos; frames and the generator stay in the clone). The mapper reads them from here.
 [ -d "$CLONE/animations" ] && { put "$CLONE/animations/" animations "$PROJECT_DIR/animations/" --include='*/' --include='loop.mp4' --exclude='*' || ok=0; }
+# Slide sounds (V4): only the .ogg files; the generator and credits stay in the clone.
+[ -d "$CLONE/audio" ] && { put "$CLONE/audio/" audio "$PROJECT_DIR/audio/" --include='*.ogg' --exclude='*' || ok=0; }
 if [ -n "$old" ] && git cat-file -e "$old" 2>/dev/null; then
   while IFS= read -r -d '' f; do
     case "$f" in
@@ -96,6 +98,7 @@ if [ -n "$old" ] && git cat-file -e "$old" 2>/dev/null; then
       nederland-projection/*) t="$PROJECT_DIR/${f#nederland-projection/}" ;;
       layer-images/*) t="$IMAGES_DIR/${f#layer-images/}" ;;
       button-pictures/*) t="$BTN_DIR/${f#button-pictures/}" ;;
+      audio/*.ogg) t="$PROJECT_DIR/$f" ;;
       *) continue ;;
     esac
     [ -f "$t" ] && mkdir -p "$BAK/removed/$(dirname "$f")" && mv "$t" "$BAK/removed/$f"
