@@ -2,6 +2,9 @@
 
 Projection-mapped topographic model of the Nederland, Colorado area, built for Wild Bear Nature Center. A Raspberry Pi 4 drives a 7" touchscreen and a projector. Visitors tap a topic on the touchscreen, and the projector lights up the matching map layer on the 3D-printed terrain: foliage by elevation, water and glaciers, animal migration, Nederland infrastructure and live temperature.
 
+> **Pi: `main` was rewritten on 2026-11-30 and the Pi's clone cannot pull until it is reconnected.** Follow
+> "FIRST, reconnect the clone to GitHub" at the top of [`nederland-projection/FOR_PI_SESSION.md`](nederland-projection/FOR_PI_SESSION.md).
+
 This repo holds the whole project, and the Pi installs `main` from it. **Cloud session: read `nederland-projection/FOR_CLOUD_SESSION.md`, "Start here", first.** Always start from a fresh `main`.
 
 ## What's here

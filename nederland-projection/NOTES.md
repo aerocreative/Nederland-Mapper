@@ -3,6 +3,10 @@
 Context handoff for the Pi session. Summarizes the goal, how the system is designed,
 the hardware/OS setup already done on the Pi, and where work currently stands.
 
+> **2026-11-30 19:20: `main` on GitHub was rewritten and the Pi's clone cannot pull. Before any other work, do the section
+> "FIRST, reconnect the clone to GitHub" at the top of `FOR_PI_SESSION.md`.** If you are reading an older copy of this file,
+> get the current one with `git -C ~/nederland-mapper fetch origin && git -C ~/nederland-mapper show origin/main:nederland-projection/FOR_PI_SESSION.md`.
+
 ## Instructions: keep a running plan
 
 Every session that reads this file must keep the **Running plan** section
