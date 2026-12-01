@@ -7,6 +7,8 @@ What is new in V4 (compared with V3)
     fades out after about 10 seconds, or within 1 second when the visitor leaves the slide.
     Nothing plays between slides. The sounds are in audio/ (one .ogg per view, credits in
     audio/CREDITS.md) and the updater copies them to ~/nederland-projection/audio.
+    Birds are Colorado species from xeno-canto; nine slides carry CC BY-NC-SA 4.0 because
+    of them (fine for the exhibit, not for commercial use; see audio/CREDITS.md).
   * Touchscreen: a "Sound on" / "Sound off" button next to the language button on every
     slide. It turns back on when the exhibit resets itself after nobody touches it.
   * The mapper source changed (LayerSource, ofApp, main), so the Pi rebuilds the mapper when it

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Builds the slide sounds in this folder from downloaded Pixabay clips.
+"""Builds the slide sounds in this folder from downloaded field recordings.
 
-    python3 -I make_slide_sounds.py <folder with the downloaded .mp3 files>
+    python3 -I make_slide_sounds.py <folder with the downloaded clips>
 
-Each sound is cut from a real field recording, levelled to the same loudness,
-given a 1 s fade in and out, cut to about its animation's length and saved as
-<view>_<name>.ogg. The mapper plays it when a visitor moves to that slide.
-Sources and licences: CREDITS.md. Needs ffmpeg and ffprobe.
+Each slide is a short mix: a bed (forest, wind, water, town) with an animal or
+bird call laid over it where one exists. Every mix is levelled to the same
+loudness, given a 1 s fade in and out, cut to about its animation's length and
+saved as <view>_<name>.ogg. Sources and licences: CREDITS.md. Needs ffmpeg.
 """
 import json
 import os
@@ -17,47 +17,66 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ANIM = os.path.join(HERE, "..", "animations")
 TARGET_LUFS = -24.0   # every slide equally loud
 FADE = 1.0
-MAX_BYTES = 30_000_000
-
-# Pixabay clip -> file name it downloads as (all Pixabay Content License, no credit required).
-CLIPS = {
-    "meadow":  "freesound_community-meadow-field-summer-insects-birds-notl-190716-57929.mp3",
-    "river":   "freesound_community-mountain-river-ambience-summer-73946.mp3",
-    "stream":  "freesound_community-water-flowing-in-small-rocky-stream-2-27916.mp3",
-    "forest":  "freesound_community-forest-ambience-26617.mp3",
-    "pines":   "freesound_community-wind_pine-23144.mp3",
-    "banff":   "freesound_community-mountain-forest-winter-amb-trees-creak-light-wind-banff-190107-49062.mp3",
-    "alpine":  "freesound_community-wind-during-snow-storm-2-17562.mp3",
-    "bugle":   "indigobunting-elk-bugle-172146.mp3",
-    "highway": "edr-distant-highway-traffic-at-night-8854.mp3",
-    "town":    "freesound_community-small-town-ambience-50130.mp3",
-    "street":  "freesound_community-traffic-small-town-24061.mp3",
-}
-
-# view_name: (bed clip, start second in it, elk bugle laid over it?)
-SLIDES = {
-    "1_forest_climb":   ("meadow", 10, False),
-    "2_creeks_all":     ("river", 1, False),
-    "7_moose":          ("forest", 0, False),
-    "8_mule_deer":      ("forest", 8.5, False),
-    "9_black_bear":     ("forest", 16, False),
-    "11_glaciers":      ("alpine", 5, False),
-    "12_meltwater":     ("stream", 2, False),
-    "13_barker":        ("river", 12, False),
-    "14_elk_summer":    ("forest", 0, True),
-    "15_elk_winter":    ("banff", 20, False),   # no bugling in winter: snowy forest and wind
-    "16_elk_routes":    ("pines", 5, True),
-    "17_roads":         ("highway", 10, False),
-    "18_homes":         ("town", 20, False),
-    "19_water_power":   ("town", 90, False),
-    "20_railroad":      ("street", 20, False),
-    "21_foliage_town":  ("meadow", 50, False),
-    "22_foliage_high":  ("pines", 30, False),
-    "23_foliage_above": ("alpine", 30, False),
-    "24_glacier_timeline": ("alpine", 55, False),
-    "27_glacier_today": ("alpine", 75, False),
-}
+MAX_BYTES = 40_000_000
 NO_ANIMATION_SECONDS = 10.0   # slides 24 and 27 have no baked animation
+
+# Short name -> file name as saved from the source (see CREDITS.md for each one).
+CLIPS = {
+    "co_forest":   "fs653278_co_forest.mp3",
+    "chickadee":   "xc368496_chickadee.mp3",
+    "jay":         "xc172421_stellers_jay.mp3",
+    "thrush":      "xc368639_hermit_thrush.mp3",
+    "pipit":       "xc188038_pipit.mp3",
+    "meadow_wind": "fs751981_meadow_wind.mp3",
+    "breeze":      "fs567550_breeze.mp3",
+    "melt":        "fs841894_winter_melts.mp3",
+    "trickle":     "fs60144_loch_trickle.mp3",
+    "pika":        "xc981665_pika.wav",
+    "dipper":      "xc460527_dipper.mp3",
+    "lake":        "fs568819_lake_lap.mp3",
+    "redwing":     "xc368450_redwing.mp3",
+    "brook":       "fs60145_ypsilon_brook.mp3",
+    "wetland":     "fs519566_yell_lake3.mp3",
+    "aspen":       "fs381717_aspen_cc0.mp3",
+    "snort":       "fs816601_deer_snort.mp3",
+    "leaves":      "fs470102_aspen_leaves.mp3",
+    "bear":        "fs763026_black_bear.mp3",
+    "rm_wind":     "fs288899_rm_wind_birds.mp3",
+    "hummingbird": "xc564240_hummingbird.mp3",
+    "banff":       "px49062_banff_winter.mp3",
+    "raven":       "fs519591_raven.mp3",
+    "lake_elk":    "fs519559_yell_lake_elk.mp3",
+    "highway":     "px8854_highway.mp3",
+    "magpie":      "xc206007_magpie.mp3",
+    "chimes":      "fs58385_chimes.mp3",
+    "spillway":    "fs446256_spillway.mp3",
+    "freight":     "fs714978_freight.mp3",
+}
+
+# view_name: layers, first one is the bed. Each layer: (clip, start second in it,
+# level in dB against the bed, seconds into the slide it starts, seconds it lasts or None).
+SLIDES = {
+    "1_forest_climb":      [("co_forest", 20, 0, 0, None), ("chickadee", 0, 0, 0.5, None)],
+    "21_foliage_town":     [("jay", 10, 0, 0, None)],
+    "22_foliage_high":     [("thrush", 0, 0, 0, None)],
+    "23_foliage_above":    [("meadow_wind", 10, 0, 0, None), ("pipit", 15, -2, 0.5, None)],
+    "11_glaciers":         [("breeze", 5, 0, 0, None)],
+    "24_glacier_timeline": [("melt", 1, 0, 0, None)],
+    "27_glacier_today":    [("trickle", 10, -4, 0, None), ("pika", 0, -6, 0.8, None)],
+    "12_meltwater":        [("dipper", 0, 0, 0, None)],
+    "13_barker":           [("lake", 10, 0, 0, None), ("redwing", 3, -4, 1.0, None)],
+    "2_creeks_all":        [("brook", 5, 0, 0, None)],
+    "7_moose":             [("wetland", 20, 0, 0, None)],
+    "8_mule_deer":         [("aspen", 30, 0, 0, None), ("snort", 28.4, 20, 2.5, 3.0), ("snort", 43.2, 20, 6.0, 2.5)],
+    "9_black_bear":        [("leaves", 20, 0, 0, None), ("bear", 1.5, -2, 3.0, None)],
+    "14_elk_summer":       [("rm_wind", 10, 0, 0, None), ("hummingbird", 2, -8, 1.0, None)],
+    "15_elk_winter":       [("banff", 20, 0, 0, None), ("raven", 3, -6, 2.0, None)],
+    "16_elk_routes":       [("lake_elk", 66, 0, 0, None)],   # a bull elk bugles from about 7 s
+    "17_roads":            [("highway", 10, 0, 0, None)],
+    "18_homes":            [("magpie", 8, 0, 0, None), ("chimes", 0, -16, 0, None)],
+    "19_water_power":      [("spillway", 5, 0, 0, None)],
+    "20_railroad":         [("freight", 0, 0, 0, None)],   # horn, then the train comes closer
+}
 
 
 def run(cmd):
@@ -65,17 +84,19 @@ def run(cmd):
 
 
 def check_clip(path):
-    """Untrusted download: must be a plain MP3 with one audio stream and nothing else."""
+    """Untrusted download: must be a plain MP3 or WAV with one audio stream and nothing else."""
     if os.path.getsize(path) > MAX_BYTES:
         sys.exit(f"{path}: too large")
     with open(path, "rb") as f:
-        head = f.read(3)
-    if head != b"ID3" and not (head[0] == 0xFF and head[1] & 0xE0 == 0xE0):
-        sys.exit(f"{path}: not an MP3 (header {head!r})")
+        head = f.read(4)
+    is_mp3 = head[:3] == b"ID3" or (head[0] == 0xFF and head[1] & 0xE0 == 0xE0)
+    if not (is_mp3 or head == b"RIFF"):
+        sys.exit(f"{path}: not MP3 or WAV (header {head!r})")
     info = json.loads(run(["ffprobe", "-v", "error", "-print_format", "json",
                            "-show_streams", "-show_format", path]).stdout)
     streams = info.get("streams", [])
-    if info["format"]["format_name"] != "mp3" or len(streams) != 1 or streams[0]["codec_type"] != "audio":
+    if info["format"]["format_name"] not in ("mp3", "wav") or len(streams) != 1 \
+            or streams[0]["codec_type"] != "audio":
         sys.exit(f"{path}: unexpected contents {[s.get('codec_type') for s in streams]}")
 
 
@@ -87,24 +108,38 @@ def anim_seconds(name):
                       "-of", "csv=p=0", mp4]).stdout) + FADE   # fade out as the picture settles
 
 
-def build(src, name, bed, start, bugle, out):
+def build(src, name, layers, out):
     dur = anim_seconds(name)
-    inputs = ["-ss", str(start), "-t", str(dur), "-i", os.path.join(src, CLIPS[bed])]
-    graph = "[0:a]aformat=sample_rates=44100:channel_layouts=stereo"
-    if bugle:
-        inputs += ["-i", os.path.join(src, CLIPS["bugle"])]
-        graph += ",volume=-10dB[bed];[1:a]aformat=sample_rates=44100:channel_layouts=stereo,adelay=1000:all=1[call];" \
-                 "[bed][call]amix=inputs=2:duration=first:normalize=0"
-    measure = run(["ffmpeg", "-nostdin", "-hide_banner"] + inputs +
-                  ["-filter_complex", graph + ",ebur128", "-f", "null", "-"]).stderr
-    lufs = float(measure.rsplit("I:", 1)[1].split("LUFS")[0])
-    gain = TARGET_LUFS - lufs
-    graph += (f",volume={gain:.2f}dB,alimiter=limit=0.7,"
-              f"afade=t=in:d={FADE},afade=t=out:st={dur - FADE:.2f}:d={FADE}")
-    run(["ffmpeg", "-nostdin", "-hide_banner", "-y"] + inputs +
-        ["-filter_complex", graph, "-t", f"{dur:.2f}", "-map_metadata", "-1",
-         "-c:a", "libvorbis", "-q:a", "4", out])
+    inputs, parts = [], []
+    for i, (clip, start, db, delay, length) in enumerate(layers):
+        take = length or dur
+        inputs += ["-ss", str(start), "-t", f"{take:.2f}", "-i", os.path.join(src, CLIPS[clip])]
+        f = f"[{i}:a]aformat=sample_rates=44100:channel_layouts=stereo,volume={db}dB"
+        if length:   # a short call cut out of a longer recording: soften its edges
+            f += f",afade=t=in:d=0.3,afade=t=out:st={length - 0.4:.2f}:d=0.4"
+        if delay:
+            f += f",adelay={int(delay * 1000)}:all=1"
+        parts.append(f + f"[l{i}]")
+    graph = ";".join(parts) + ";" + "".join(f"[l{i}]" for i in range(len(layers)))
+    graph += f"amix=inputs={len(layers)}:duration=first:normalize=0" if len(layers) > 1 else "anull"
+    gain = TARGET_LUFS - lufs(inputs, graph)
+    for _ in range(3):   # the limiter and fades move the level a little: measure the result and correct
+        final = (graph + f",volume={gain:.2f}dB,alimiter=limit=0.6:attack=1:release=60:level=disabled,"
+                 f"afade=t=in:d={FADE},afade=t=out:st={dur - FADE:.2f}:d={FADE}")
+        run(["ffmpeg", "-nostdin", "-hide_banner", "-y"] + inputs +
+            ["-filter_complex", final, "-t", f"{dur:.2f}", "-map_metadata", "-1",
+             "-c:a", "libvorbis", "-q:a", "6", out])
+        off = TARGET_LUFS - lufs(["-i", out], "[0:a]anull")
+        if abs(off) < 0.5:
+            break
+        gain += off
     return dur, gain
+
+
+def lufs(inputs, graph):
+    err = run(["ffmpeg", "-nostdin", "-hide_banner"] + inputs +
+              ["-filter_complex", graph + ",ebur128", "-f", "null", "-"]).stderr
+    return float(err.rsplit("I:", 1)[1].split("LUFS")[0])
 
 
 def main():
@@ -113,9 +148,9 @@ def main():
     src = sys.argv[1]
     for f in set(CLIPS.values()):
         check_clip(os.path.join(src, f))
-    for name, (bed, start, bugle) in SLIDES.items():
-        dur, gain = build(src, name, bed, start, bugle, os.path.join(HERE, name + ".ogg"))
-        print(f"{name}.ogg  {dur:4.1f}s  {bed}{' + bugle' if bugle else ''}  gain {gain:+.1f} dB")
+    for name, layers in SLIDES.items():
+        dur, gain = build(src, name, layers, os.path.join(HERE, name + ".ogg"))
+        print(f"{name}.ogg  {dur:4.1f}s  {' + '.join(l[0] for l in layers)}  gain {gain:+.1f} dB")
 
 
 if __name__ == "__main__":
