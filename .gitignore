@@ -22,3 +22,5 @@ Thumbs.db
 # Made on the Pi
 nederland-projection/logs/
 nederland-projection/update-backups/
+animations/*/frames/
+animations/__pycache__/

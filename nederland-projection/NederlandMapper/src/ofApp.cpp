@@ -21,6 +21,7 @@ void ofApp::setup() {
 	// Register the layer source BEFORE piMapper.setup() so it appears in
 	// ofxPiMapper's source list and is restored from the saved mapping.
 	layerSource.configure(opts.imagesDir, ofToDataPath("layers", true));
+	layerSource.setAnimationsDir(opts.animationsDir);
 	piMapper.registerFboSource(layerSource);
 	piMapper.setup();
 
@@ -73,6 +74,21 @@ bool parseWholeNumber(const std::string & s, long long & out) {
 	return true;
 }
 
+// The layer number of a /layer or /play message (int, float or string argument).
+bool readLayerArg(const OscInbox::Message & m, long long & layer) {
+	if (m.argType == 'i') {
+		layer = m.intValue;
+		return true;
+	}
+	if (m.argType == 'f') {
+		if (!std::isfinite(m.floatValue) || std::fabs(m.floatValue) >= 1e6) return false;
+		layer = std::llround(m.floatValue);
+		return true;
+	}
+	if (m.argType == 's') return parseWholeNumber(m.stringValue, layer);
+	return false;
+}
+
 } // namespace
 
 void ofApp::handleOsc() {
@@ -89,25 +105,17 @@ void ofApp::handleOsc() {
 	int budget = 256;   // never spend a whole frame on a flood of messages
 	OscInbox::Message m;
 	while (budget-- > 0 && osc.tryPop(m)) {
-		if (m.address == "/layer" && m.argType != 0) {
-			bool ok = false;
+		if ((m.address == "/layer" || m.address == "/play") && m.argType != 0) {
+			// /layer <n>: show view n. /play <n>: show it and play its animation once
+			// (the controller sends it when a visitor taps Next, followed by /layer n).
 			long long layer = -1;
-			if (m.argType == 'i') {
-				layer = m.intValue;
-				ok = true;
-			} else if (m.argType == 'f') {
-				if (std::isfinite(m.floatValue) && std::fabs(m.floatValue) < 1e6) {
-					layer = std::llround(m.floatValue);
-					ok = true;
-				}
-			} else if (m.argType == 's') {
-				ok = parseWholeNumber(m.stringValue, layer);
-			}
+			const bool ok = readLayerArg(m, layer);
 			if (ok && layer >= 0 && layer < layerSource.getNumLayers()) {
-				layerSource.setLayer((int)layer);   // no-op if it is already the current layer
+				if (m.address == "/play") layerSource.playLayer((int)layer);
+				else layerSource.setLayer((int)layer);   // no-op if it is already the current layer
 				lastActivity = ofGetElapsedTimef();
 			} else {
-				ofLogWarning("NederlandMapper") << "ignored /layer with a value outside 0-" << (layerSource.getNumLayers() - 1);
+				ofLogWarning("NederlandMapper") << "ignored " << m.address << " with a value outside 0-" << (layerSource.getNumLayers() - 1);
 			}
 		} else if (m.address == "/fade" && (m.argType == 'f' || m.argType == 'i')) {
 			// Optional: /fade <seconds> to change the cross-fade length.

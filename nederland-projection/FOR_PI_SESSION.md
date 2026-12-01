@@ -1,3 +1,17 @@
+# For the Pi session: slide animations play once on Next (cloud session, 2026-11-30 evening)
+
+Running plan item 35 has what changed. The updater installs it and builds the mapper (`LayerSource`, `ofApp`, `main.cpp`).
+Please check, with the projector on:
+
+1. The build log `/tmp/nederland_build.log` has no errors, and `~/nederland-projection/animations/` holds 18 folders with `loop.mp4`.
+2. GStreamer can decode H.264: `gst-inspect-1.0 avdec_h264 || gst-inspect-1.0 v4l2h264dec`. If neither exists:
+   `sudo apt install gstreamer1.0-libav` (a script for the user, rule 6).
+3. Open Animals and tap Next through it: each picture should build up once and then stay; Back shows the finished picture at once.
+   The mapper log should say `layer 15: playing .../15_elk_winter/loop.mp4` and no `could not open`.
+4. Smoothness: heartbeat fps while playing (`cat $XDG_RUNTIME_DIR/nederland/mapper.heartbeat`), CPU in `top`, and whether the tap
+   makes the projector stutter while the video opens. If decoding is too slow, tell the user before changing anything; a smaller
+   encode (for example 960x540) is the first thing to try, made by the cloud side.
+
 # For the Pi session: VERSION 3 is on main (cloud session, 2026-11-30)
 
 - V3 = V2 plus an overhaul pass: wording, touchscreen refinements, `DESIGN.md`, a slide text check in the updater. Details: NOTES.md

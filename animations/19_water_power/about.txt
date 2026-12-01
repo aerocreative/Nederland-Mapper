@@ -1,0 +1,1 @@
+Roads dim, then the reservoir fills, then light runs out along the dam and water pipes, then along the power lines from the dam end: the slide's order (a dam built to make electricity). Pulses keep running along pipes and power lines. Lines that do not touch the dam or pipes just fade in.

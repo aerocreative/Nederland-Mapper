@@ -9,6 +9,8 @@
 #   NEDERLAND_OSC_HOST address OSC listens on (default 127.0.0.1 = this Pi only;
 #                      0.0.0.0 accepts commands from the network).
 #   NEDERLAND_IMAGES_DIR  image folder (default ~/Desktop/Nederland Layer Images).
+#   NEDERLAND_ANIMATIONS_DIR  slide animations, <view>_<name>/loop.mp4
+#                      (default ~/nederland-projection/animations, installed by the updater).
 . "$(dirname "$0")/common.sh"
 
 PROJECTOR_OUTPUT="${PROJECTOR_OUTPUT:-HDMI-1}"
@@ -16,6 +18,7 @@ PROJECTOR_MONITOR="${PROJECTOR_MONITOR:-1}"
 export DISPLAY="${DISPLAY:-:0}"
 export NEDERLAND_HEARTBEAT="$HEARTBEAT_FILE"
 export NEDERLAND_IMAGES_DIR="$IMAGES_DIR"
+export NEDERLAND_ANIMATIONS_DIR="${NEDERLAND_ANIMATIONS_DIR:-$PROJECT_DIR/animations}"
 
 cd "$OF_APP_DIR/bin" || { echo "NederlandMapper not built at $OF_APP_DIR"; exit 1; }
 
