@@ -39,6 +39,12 @@ public:
 	void service();
 
 	void setLayer(int index);
+
+	// Show `index` and play its animation once (if it has one), then hold the
+	// picture. The last frame of every animation equals the picture, so the hand-over
+	// is invisible. Any other setLayer/playLayer stops it.
+	void playLayer(int index);
+	void setAnimationsDir(const std::string & dir) { animDir = dir; }
 	int getLayer() const { return target; }
 	int getNumLayers() const { return (int)layers.size(); }
 
@@ -61,6 +67,8 @@ private:
 		bool hasImage = false;
 	};
 
+	std::string findAnimation(int index) const;
+	void stopAnimation();
 	void drawLayer(int index, float alpha);
 	void drawPlaceholder(const Layer & layer, int index);
 	void drawMarker(float labelAlpha);
@@ -70,6 +78,13 @@ private:
 	void markDirty();
 	bool isAnimated(int index) const { return index != 0 && !layers[index].hasImage; }
 	bool needsAnotherFrame() const;
+
+	// Slide animation (one at a time). animView = the view it belongs to, -1 = none.
+	ofVideoPlayer anim;
+	std::string animDir;
+	int animView = -1;
+	bool animHasFrame = false;   // false until the first decoded frame: draw nothing (frames start dark)
+	float animDeadline = 0.0f;   // stop by then even if the player never reports the end
 
 	std::vector<Layer> layers;
 	ImageLoader loader;

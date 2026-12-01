@@ -656,7 +656,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-11-30 (14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-11-30 (19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -886,6 +886,17 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    Tested on a virtual 800x480 X screen with the real controller code: every slide EN + ES by pressing Next, guide, three layouts, reconnect
    screen; story slides 20 to 30 px, Sources 15 to 21 px, no "does not fit". **Not checked: the Pi, the projector, real fingers.**
 
+35. [~] **Slide animations play once on Next (2026-11-30, cloud session, user: "only play when you go to the next page, so the
+   viewer is not bombarded").** `animations/make_slide_animations.py` (repo root) makes `animations/<view>_<name>/loop.mp4` for views
+   1, 2, 7-9, 11-23; each ends exactly on the view's picture. The updater copies only the mp4s to `~/nederland-projection/animations/`.
+   Controller: `_project(view, play=True)` when a visitor taps Next or opens a topic; it sends `/play <view>` then `/layer <view>`
+   (an older mapper ignores /play and still switches). Back, a language switch and the re-send after a mapper restart send
+   `/layer` only, so the finished picture shows. Mapper: `LayerSource::playLayer` loads the mp4 with ofVideoPlayer (GStreamer),
+   plays it once while the usual cross-fade runs, draws nothing until the first frame (the animations start dark), then hands over to
+   the still; any other view change stops it; a 2 s safety deadline after its length. Env `NEDERLAND_ANIMATIONS_DIR`. Compile-checked in
+   the cloud against oF 0.12.1 + ofxPiMapper 88fa982 headers (no errors); controller tested on a virtual screen (Animals: Next sent
+   /play 14, 15, 16, 7; Back sent /layer 16 only; language switch sent nothing). **Not checked: building and playing on the Pi**
+   (GStreamer H.264 decoding, frame rate, the moment of loading). See FOR_PI_SESSION.md.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

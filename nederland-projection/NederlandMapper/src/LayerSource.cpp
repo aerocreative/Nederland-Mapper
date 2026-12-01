@@ -105,6 +105,7 @@ void LayerSource::setup() {
 }
 
 void LayerSource::shutdown() {
+	stopAnimation();
 	loader.stop();
 }
 
@@ -171,7 +172,7 @@ void LayerSource::markDirty() {
 }
 
 bool LayerSource::needsAnotherFrame() const {
-	return redrawFrames > 0 || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current));
+	return redrawFrames > 0 || animView >= 0 || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current));
 }
 
 bool LayerSource::isBusy() const {
@@ -182,6 +183,60 @@ void LayerSource::service() {
 	// One image per frame keeps the texture uploads from ever causing a hitch.
 	ImageLoader::Result r;
 	if (loader.tryReceive(r)) applyResult(r);
+
+	if (animView >= 0) {
+		anim.update();
+		if (anim.isFrameNew()) animHasFrame = true;
+		if (anim.getIsMovieDone() || ofGetElapsedTimef() > animDeadline) {
+			stopAnimation();   // the still is the animation's last frame
+			markDirty();
+		}
+	}
+}
+
+// <animDir>/<index>_<name>/loop.mp4, or "" if there is none.
+std::string LayerSource::findAnimation(int index) const {
+	if (animDir.empty() || index <= 0) return "";
+	ofDirectory dir(animDir);
+	if (!dir.exists()) return "";
+	dir.listDir();
+	const std::string prefix = ofToString(index) + "_";
+	for (std::size_t i = 0; i < dir.size(); ++i) {
+		const std::string name = dir.getName(i);
+		if (!dir.getFile(i).isDirectory() || name.compare(0, prefix.size(), prefix) != 0) continue;
+		const std::string path = ofFilePath::join(dir.getPath(i), "loop.mp4");
+		if (ofFile::doesFileExist(path, false)) return path;
+	}
+	return "";
+}
+
+void LayerSource::playLayer(int index) {
+	if (index < 0 || index >= (int)layers.size()) return;
+	stopAnimation();
+	setLayer(index);   // the cross-fade from the previous picture runs over the first frames
+	const std::string path = findAnimation(index);
+	if (path.empty()) return;
+	anim.setPixelFormat(OF_PIXELS_RGB);
+	if (!anim.load(path)) {
+		ofLogWarning("LayerSource") << "layer " << index << ": could not open " << path << " - showing the picture";
+		return;
+	}
+	anim.setLoopState(OF_LOOP_NONE);
+	anim.play();
+	animView = index;
+	animHasFrame = false;
+	const float d = anim.getDuration();
+	animDeadline = ofGetElapsedTimef() + ((d > 0.0f && d < 60.0f) ? d : 12.0f) + 2.0f;
+	ofLogNotice("LayerSource") << "layer " << index << ": playing " << path;
+	markDirty();
+}
+
+void LayerSource::stopAnimation() {
+	if (animView < 0) return;
+	anim.stop();
+	anim.close();
+	animView = -1;
+	animHasFrame = false;
 }
 
 void LayerSource::applyResult(ImageLoader::Result & r) {
@@ -214,6 +269,7 @@ void LayerSource::applyResult(ImageLoader::Result & r) {
 
 void LayerSource::setLayer(int index) {
 	if (index < 0 || index >= (int)layers.size() || index == target) return;
+	stopAnimation();   // its view is no longer the one coming in
 	// If a fade is in progress, start the new fade from whatever is mostly visible.
 	current = (mix >= 0.5f) ? target : current;
 	target = index;
@@ -281,6 +337,13 @@ void LayerSource::draw() {
 void LayerSource::drawLayer(int index, float alpha) {
 	const Layer & L = layers[index];
 	const int a = (int)(ofClamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
+	if (index == animView) {
+		if (animHasFrame) {
+			ofSetColor(255, 255, 255, a);
+			anim.draw(0, 0, width, height);
+		}
+		return;
+	}
 	if (L.hasImage && L.tex.isAllocated()) {
 		// Stretch to the full source: the image's four corners land on the
 		// corners of the mapped surface, whatever the image's aspect ratio.

@@ -19,6 +19,10 @@ struct AppOptions {
 	// Folder with one numbered sub-folder per view (see ImageLoader.h).
 	std::string imagesDir;
 
+	// Slide animations: <dir>/<view>_<name>/loop.mp4 (made by animations/make_slide_animations.py,
+	// installed by scripts/update_from_github.sh). Env NEDERLAND_ANIMATIONS_DIR.
+	std::string animationsDir;
+
 	// If set, this file is rewritten every couple of seconds while the render
 	// loop is alive. The supervisor script restarts the program if it stops.
 	std::string heartbeatFile;

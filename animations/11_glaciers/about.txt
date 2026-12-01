@@ -1,0 +1,1 @@
+Opens on the whole water picture, dim. The five glaciers flash on one at a time while everything else fades away, then each one ripples from its centre outward. The order (as listed in make_story_pictures.py) carries no meaning.

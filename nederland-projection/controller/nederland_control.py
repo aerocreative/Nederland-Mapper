@@ -8,6 +8,9 @@ model by sending a tiny OSC message over UDP:
 
     /layer <int>     0 = idle; any other number = the picture ("view") of the
                      slide on screen (see exhibit_content.py)
+    /play <int>      sent just before /layer when a visitor taps Next (or opens a
+                     topic): the view's animation plays once, then its picture stays.
+                     Back, a language switch or a mapper restart send /layer only.
 
 V2: each topic is a short story of slides with large text. Every slide
 projects its own picture and shows only the colours that matter on it; a
@@ -177,8 +180,13 @@ class MapperLink:
         self.addr = (host, port)
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-    def set_layer(self, layer_id: int) -> bool:
+    def set_layer(self, layer_id: int, play: bool = False) -> bool:
+        """Show a view. play=True: also play its animation once (if it has one), then
+        hold the picture. /play goes first and /layer after it, so a mapper that does
+        not know /play still switches the picture."""
         try:
+            if play:
+                self.sock.sendto(osc_message("/play", layer_id), self.addr)
             self.sock.sendto(osc_message("/layer", layer_id), self.addr)
             return True
         except OSError as e:
@@ -1119,11 +1127,12 @@ class ControllerApp:
 
     # ---- a topic: slides ------------------------------------------------------------
 
-    def _project(self, view):
-        """Project `view` unless it is already up (re-sent if the projector restarts)."""
+    def _project(self, view, play=False):
+        """Project `view` unless it is already up (re-sent if the projector restarts).
+        play=True: its animation plays once (only when a visitor moves forward)."""
         if view != self.current_layer:
             self.current_layer = view
-            self.link.set_layer(view)
+            self.link.set_layer(view, play=play)
 
     def _build_detail(self, layer, start_page=0, timeline_resume=None):
         """The slides of one topic. Layout, top to bottom: Home (left) / topic
@@ -1208,6 +1217,7 @@ class ControllerApp:
         panel.bind("<Configure>", fit)
 
         def show_page(i):
+            forward = i >= frame.page            # Next, or opening the topic; Back shows the finished picture
             frame.page = i
             if frame.timeline is not None:
                 frame.timeline.destroy()                 # stops its timer too
@@ -1238,7 +1248,7 @@ class ControllerApp:
                                "button": BG, "font": self.family})
                     frame.timeline.pack_propagate(False)
                 else:
-                    self._project(slide["view"])
+                    self._project(slide["view"], play=forward)
                 head = slide["head"].get(lang) or slide["head"]["en"]
                 body = slide.get("text")
                 if body is not None:
