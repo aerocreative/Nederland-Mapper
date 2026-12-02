@@ -36,7 +36,9 @@ from make_story_pictures import FOLIAGE, GLACIERS, ZONES, to_px  # noqa: E402
 
 OUT = os.path.join(ROOT, "animations")
 W, H, FPS = 1280, 720, 30
-HOLD = 1.2               # seconds on the finished still at the end
+HOLD = 1.2               # seconds on the finished still at the end (story time)
+SPEED = 2.0              # playback runs this many times faster than the story times below (user, 2026-12-02:
+                         # "make the animations go faster"); frames stay at FPS, so the Pi decodes no more per second
 LIT = 8                  # a channel above this counts as light
 MARKER = (944, 417)      # "You are here", drawn live by the mapper
 TOWN = (950, 450)        # Nederland town centre in the picture (map spec)
@@ -574,9 +576,9 @@ def render(view, frames_only):
     os.makedirs(fdir, exist_ok=True)
     for f in glob.glob(os.path.join(fdir, "*.png")):
         os.remove(f)
-    n = math.ceil(p.length() * FPS)
+    n = math.ceil(p.length() / SPEED * FPS)
     for i in range(n):
-        frame = np.clip(p.frame(i / FPS), 0, 255)
+        frame = np.clip(p.frame(i * SPEED / FPS), 0, 255)
         Image.fromarray(np.rint(frame).astype(np.uint8)).save(os.path.join(fdir, f"{i:04d}.png"), compress_level=1)
     if not frames_only:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(fdir, "%04d.png"),
@@ -617,7 +619,7 @@ def check(view, d, p, frames_only):
                                         "csv=p=0", mp4], capture_output=True, text=True, check=True).stdout)
         except (subprocess.CalledProcessError, ValueError):
             dur = 0.0
-        lines.append(("loop.mp4 4 to 10 s", 4 <= dur <= 10, f"{dur:.2f} s"))
+        lines.append(("loop.mp4 2 to 10 s", 2 <= dur <= 10, f"{dur:.2f} s"))
     ok = True
     for what, good, note in lines:
         print(f"{'PASS' if good else 'FAIL'}  view {view:2d}  {what}  {note}".rstrip())

@@ -200,6 +200,22 @@ void LayerSource::service() {
 			redrawFrames = std::max(redrawFrames, 1);
 			setDisableDraw(false);
 		}
+		if (animYuv && !animHasFrame && ofGetElapsedTimef() - animStarted > 2.0f) {
+			ofLogWarning("LayerSource") << "animations: no NV12 frame after 2 s - converting to RGB on the CPU";
+			animYuv = false;
+		}
+		if (!animYuv && anim.getPixelFormat() == OF_PIXELS_NV12) {   // NV12 failed: same clip again as RGB
+			anim.close();
+			animHasFrame = false;
+			if (openAnimation(animPath)) {
+				const float d = anim.getDuration();
+				animDeadline = ofGetElapsedTimef() + ((d > 0.0f && d < 60.0f) ? d : 12.0f) + 2.0f;
+			} else {
+				stopAnimation();
+				markDirty();
+				return;
+			}
+		}
 		if (anim.getIsMovieDone() || ofGetElapsedTimef() > animDeadline) {
 			stopAnimation();   // the still is the animation's last frame
 			markDirty();
@@ -240,19 +256,88 @@ void LayerSource::playLayer(int index) {
 	}
 	const std::string path = findAnimation(index);
 	if (path.empty()) return;
-	anim.setPixelFormat(OF_PIXELS_RGB);
-	if (!anim.load(path)) {
+	if (!openAnimation(path)) {
 		ofLogWarning("LayerSource") << "layer " << index << ": could not open " << path << " - showing the picture";
 		return;
 	}
-	anim.setLoopState(OF_LOOP_NONE);
-	anim.play();
 	animView = index;
 	animHasFrame = false;
 	const float d = anim.getDuration();
 	animDeadline = ofGetElapsedTimef() + ((d > 0.0f && d < 60.0f) ? d : 12.0f) + 2.0f;
 	ofLogNotice("LayerSource") << "layer " << index << ": playing " << path;
 	markDirty();
+}
+
+// Opens and starts the clip, as NV12 if that still works, else as RGB.
+bool LayerSource::openAnimation(const std::string & path) {
+	if (animYuv) {
+		anim.setPixelFormat(OF_PIXELS_NV12);
+		if (anim.load(path) && anim.getPixelFormat() == OF_PIXELS_NV12) {
+			anim.setLoopState(OF_LOOP_NONE);
+			anim.play();
+			animPath = path;
+			animStarted = ofGetElapsedTimef();
+			return true;
+		}
+		anim.close();
+		animYuv = false;
+		ofLogWarning("LayerSource") << "animations: NV12 not available - converting to RGB on the CPU";
+	}
+	anim.setPixelFormat(OF_PIXELS_RGB);
+	if (!anim.load(path)) return false;
+	anim.setLoopState(OF_LOOP_NONE);
+	anim.play();
+	animPath = path;
+	animStarted = ofGetElapsedTimef();
+	return true;
+}
+
+// Draws the current NV12 frame through the shader. False if it cannot (then
+// the caller falls back to RGB).
+bool LayerSource::drawAnimYuv(float alpha) {
+	auto & planes = anim.getTexturePlanes();
+	if (planes.size() < 2 || !planes[0].isAllocated() || !planes[1].isAllocated()) return false;
+	const int target = planes[0].getTextureData().textureTarget;
+	if (yuvShaderTarget != target) {
+		const bool rect = (target != GL_TEXTURE_2D);
+		const std::string vert = R"(#version 120
+void main() {
+	gl_TexCoord[0] = gl_MultiTexCoord0;
+	gl_FrontColor = gl_Color;
+	gl_Position = ftransform();
+})";
+		// BT.601, limited range: what ffmpeg's libx264 uses for these RGB-made clips.
+		std::string frag = std::string("#version 120\n") +
+			(rect ? "#extension GL_ARB_texture_rectangle : enable\n"
+			        "uniform sampler2DRect Ytex;\nuniform sampler2DRect UVtex;\n"
+			        "#define SAMPLE(t, c) texture2DRect(t, c)\n#define UVSCALE 0.5\n"
+			      : "uniform sampler2D Ytex;\nuniform sampler2D UVtex;\n"
+			        "#define SAMPLE(t, c) texture2D(t, c)\n#define UVSCALE 1.0\n") + R"(
+void main() {
+	vec2 tc = gl_TexCoord[0].xy;
+	float y = 1.164 * (SAMPLE(Ytex, tc).r - 0.0625);
+	vec4 c = SAMPLE(UVtex, tc * UVSCALE);
+	float u = c.r - 0.5;
+	float v = c.a - 0.5;
+	vec3 rgb = vec3(y + 1.596 * v, y - 0.391 * u - 0.813 * v, y + 2.018 * u);
+	gl_FragColor = vec4(clamp(rgb, 0.0, 1.0), 1.0) * gl_Color;
+})";
+		yuvShader.unload();
+		if (!yuvShader.setupShaderFromSource(GL_VERTEX_SHADER, vert) ||
+			!yuvShader.setupShaderFromSource(GL_FRAGMENT_SHADER, frag) || !yuvShader.linkProgram()) {
+			ofLogWarning("LayerSource") << "animations: YUV shader failed - converting to RGB on the CPU";
+			return false;
+		}
+		yuvShaderTarget = target;
+		ofLogNotice("LayerSource") << "animations: NV12 frames, colour converted on the GPU (" << (rect ? "rect" : "2D") << " textures)";
+	}
+	ofSetColor(255, 255, 255, (int)(ofClamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f));
+	yuvShader.begin();
+	yuvShader.setUniformTexture("Ytex", planes[0], 0);
+	yuvShader.setUniformTexture("UVtex", planes[1], 1);
+	planes[0].draw(0, 0, width, height);
+	yuvShader.end();
+	return true;
 }
 
 // <audioDir>/<index>_<name>.ogg or .wav, or "" if there is none.
@@ -449,8 +534,11 @@ void LayerSource::drawLayer(int index, float alpha) {
 	const int a = (int)(ofClamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
 	if (index == animView) {
 		if (animHasFrame) {
-			ofSetColor(255, 255, 255, a);
-			anim.draw(0, 0, width, height);
+			if (animYuv && !drawAnimYuv(alpha)) animYuv = false;   // RGB from the next clip on
+			if (!animYuv && anim.getPixelFormat() != OF_PIXELS_NV12) {
+				ofSetColor(255, 255, 255, a);
+				anim.draw(0, 0, width, height);
+			}
 		}
 		return;
 	}
