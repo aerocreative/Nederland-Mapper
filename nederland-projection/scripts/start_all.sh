@@ -24,6 +24,20 @@ for _ in $(seq 1 60); do
   sleep 0.5
 done
 
+# Slide sounds play through the projector's speaker (HDMI0), not the headphone jack.
+# Waits up to 10 s for PipeWire to list the HDMI output after login.
+for _ in $(seq 1 20); do
+  hdmi_sink="$(wpctl status 2>/dev/null | sed -n '/Sinks:/,/Sources:/p' | grep -m1 'HDMI' | grep -o '[0-9]\+\.' | head -1 | tr -d .)"
+  [ -n "$hdmi_sink" ] && break
+  sleep 0.5
+done
+if [ -n "$hdmi_sink" ] && wpctl set-default "$hdmi_sink" 2>/dev/null; then
+  wpctl set-mute "$hdmi_sink" 0 2>/dev/null
+  log_event "start_all: sound goes to the projector (HDMI)"
+else
+  log_event "start_all: no HDMI sound output found - sound stays on the default output"
+fi
+
 # The mapper first; the menu shows a loading screen until the mapper answers.
 setsid -f "$DIR/supervise.sh" mapper "$MAPPER_LOG" \
   --heartbeat "$HEARTBEAT_FILE" --hang-after 45 --restart-on-clean-exit \

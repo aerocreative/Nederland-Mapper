@@ -93,8 +93,8 @@ it out within a second. The live temperature slides are silent.
   (sources and licences in `audio/CREDITS.md`).
 - The "Sound on" / "Sound off" button sits next to the language button on every slide. It goes back to
   on when the exhibit resets itself.
-- Sound goes to the Pi's default audio output. Choose HDMI (the projector) or the headphone jack with
-  the speaker icon on the taskbar, and set the volume there.
+- Sound plays from the projector's speaker (HDMI). `start_all.sh` picks that output every time the exhibit
+  starts. Set the volume with the speaker icon on the taskbar.
 
 ## Live temperature (button 5)
 
