@@ -660,7 +660,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-11-30 (19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-12-02 (Pi session: item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -901,6 +901,14 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    the cloud against oF 0.12.1 + ofxPiMapper 88fa982 headers (no errors); controller tested on a virtual screen (Animals: Next sent
    /play 14, 15, 16, 7; Back sent /layer 16 only; language switch sent nothing). **Not checked: building and playing on the Pi**
    (GStreamer H.264 decoding, frame rate, the moment of loading). See FOR_PI_SESSION.md.
+36. [x] **Slide sounds play from the projector's speaker (2026-12-02, Pi session, user: "make it so sound plays out of the speakers on
+   the projector").** The PipeWire default output was the headphone jack (`Built-in Audio Stereo`); the projector is the
+   `alsa_output.platform-fef00700.hdmi.hdmi-stereo` sink (vc4-hdmi-0, HDMI0), which sat at 40 % volume. Set it as default and to 100 %
+   with `wpctl` (WirePlumber keeps the choice in `~/.local/state/wireplumber/default-nodes`). `start_all.sh` now also picks the HDMI
+   sink and unmutes it at every start (waits up to 10 s for PipeWire); events.log says `start_all: sound goes to the projector (HDMI)`.
+   It does not touch the volume, so the taskbar speaker icon still sets it. **Lesson:** the mapper's sound (ofSoundPlayer, OpenAL) goes
+   to whatever the PipeWire default sink is; `pactl` is not installed, so use `wpctl status` / `wpctl set-default <id>`.
+   Played a test clip with `pw-play`; **whether it is loud enough in the room is for the user to judge.**
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

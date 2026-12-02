@@ -62,6 +62,11 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
    on the timeline, and automatic updates after a reboot.
    On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
 
+### 2026-12-02 (Pi session): sound to the projector
+
+- The slide sounds went to the headphone jack. The Pi now sends them to the projector (HDMI0). `scripts/start_all.sh` sets the
+  HDMI output as the default at every start, using `wpctl`. NOTES.md item 36 has the details. Nothing to build.
+
 ### Older entries
 
 Below this point is the history. Where it says to take files from the USB stick or a zip, use the repo instead; the stick is only a backup.
