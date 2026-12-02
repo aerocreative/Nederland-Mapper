@@ -65,6 +65,7 @@ not all read in full, so a local expert should still read the slides once before
 | Statement | Source |
 |---|---|
 | Peaks, ski runs, lifts, the Continental Divide and the home-screen landmarks on the model | OpenStreetMap contributors (ODbL), Overpass download of 2026-12-02 (data as of 21:27 UTC), `map-data/osm_ski_landmarks.json`. The Divide is OSM's `natural=divide` line plus the Grand County line, which follows the Divide here (Wikipedia, North Arapaho Peak: "Continental Divide between Boulder and Grand counties") |
+| Home screen contour lines, every 1,000 ft (not a slide statement) | Approximate: a smooth surface through the 109 OSM spot heights (peaks, passes, towns, lakes), not surveyed contours. Valleys between known points are only roughly right. `contours()` in `make_ski_landmarks.py`; the CartTerra DEM would give exact lines |
 | The tallest peaks stand along the western edge; 31 named peaks of 12,000 ft and higher; the three highest are North Arapaho, Apache and Navajo | OSM `ele` values in the file above |
 | Bare rock, alpine tundra, snow and ice on the peaks slide | LANDFIRE Existing Vegetation Type (same data as the foliage topic), taken from picture 1 by colour |
 | North Arapaho Peak is the highest, about 13,500 ft | https://en.wikipedia.org/wiki/North_Arapaho_Peak (13,508 ft, NGS/NAVD 88); https://en.wikipedia.org/wiki/Indian_Peaks_Wilderness (13,502 ft). OSM gives 4,100 m (13,451 ft); the slide says "about 13,500" |

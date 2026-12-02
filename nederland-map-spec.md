@@ -99,7 +99,8 @@ Reference: Nederland town center (39.9614, -105.5108) is fx = 0.744, fy = 0.369,
 | 29 | `29 Mountains - Eldora/29_mountains_eldora.png` | cloud session (OSM) | Mountains, Eldora ski area |
 | 30 | `30 Mountains - Divide/30_mountains_divide.png` | cloud session (OSM) | Mountains, the Continental Divide |
 
-Since 2026-12-02 view 0 has a picture: `0 Home Screen/0_home.png` (white, Eldora's runs, the Divide dashed, 11 named
+Since 2026-12-02 view 0 has a picture: `0 Home Screen/0_home.png` (white, approximate 1,000 ft contours drawn from OSM
+spot heights with their labels, Eldora's runs, the Divide dashed, 11 named
 landmarks; the only projected picture with words, by the user's decision of 2026-12-02). Views 13 and 24-27 also carry
 OSM features (runs on 13, North and South Arapaho Peak on 24-27), drawn by `make_story_pictures.py` and
 `make_glacier_timeline.py` through `make_ski_landmarks.py`.

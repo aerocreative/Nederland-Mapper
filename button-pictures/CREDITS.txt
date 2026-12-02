@@ -10,4 +10,7 @@ one in with the same leading number (the newest file for each number is used).
                          https://commons.wikimedia.org/wiki/File:Rocky_Mountain_elk.jpg
 4 Nederland Infrastructure  "Nederland CO downtown 1", CC BY 2.0 (Flickr user; see the file page)
                          https://commons.wikimedia.org/wiki/File:Nederland_CO_downtown_1.jpg
-(Pictures were scaled to 1400 px wide.)
+6 Mountains and Skiing  Eldora's ski runs below the Continental Divide, Canon EOS R6, 12 Mar 2025.
+                         Photo metadata: Artist and Copyright "LD Productions". Supplied by the exhibit's owner
+                         2026-12-02; confirm the right to use it before the exhibit opens.
+(Pictures 1-4 were scaled to 1400 px wide.)

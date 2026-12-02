@@ -55,9 +55,12 @@ NORDIC_DARK = (200, 200, 200)
 DIVIDE = (255, 205, 60)
 WEST, EAST = (18, 42, 95), (80, 52, 18)        # land draining to the Pacific / to the Gulf of Mexico
 INK = (25, 25, 25)                             # home screen symbols and names
+CONTOUR_INK = (120, 95, 65)                    # contour labels
 PEAK = (235, 245, 255)
 ROCK, TUNDRA, SNOW = (150, 100, 55), (75, 52, 30), (245, 248, 255)   # view 28, from LANDFIRE classes
 HIGH_FT = 12000                                # view 28 shows peaks this high and up
+CONTOUR_FT = 1000                              # home screen contour interval (user, 2026-12-02)
+CONTOUR = (155, 135, 110)                      # light brown, under everything else
 
 # Home screen: (OSM name, OSM key the element must have, label, symbol, label side).
 LANDMARKS = [
@@ -154,6 +157,49 @@ def peaks(min_ft=0):
     return sorted(out, reverse=True)
 
 
+def spot_heights():
+    """(x, y, metres) for every peak, pass, settlement and lake with an elevation in
+    the OSM data. Values outside the model's range are mistakes in OSM (a few lakes in
+    the wrong unit) and are skipped."""
+    out = []
+    for el in load():
+        t = el.get("tags", {})
+        if "ele" not in t or not (t.get("natural") in ("peak", "saddle", "water") or "place" in t
+                                  or t.get("mountain_pass") == "yes"):
+            continue
+        try:
+            m = float(t["ele"])
+        except ValueError:
+            continue
+        p = centre(el)
+        if p and 2200 <= m <= 4200:
+            out.append((p[0], p[1], m))
+    return out
+
+
+def contours(step_ft=CONTOUR_FT, n=360):
+    """Approximate contour lines, [(feet, [points...]), ...] in supersampled pixels.
+    shortcut: a smooth surface through the OSM spot heights, not a survey; the valleys
+    between known points are only roughly right. Upgrade: contour the CartTerra DEM.
+    Needs numpy, scipy and scikit-image (cloud session; not installed on the Pi)."""
+    import numpy as np
+    from scipy.interpolate import RBFInterpolator
+    from skimage.measure import find_contours
+    pts = np.array(spot_heights())
+    W, H = OUT_W * SS, OUT_H * SS
+    k = STRETCH                       # work in model-true proportions: x shrunk to match y
+    f = RBFInterpolator(np.c_[pts[:, 0] / k, pts[:, 1]], pts[:, 2], kernel="thin_plate_spline", smoothing=20.0)
+    gy, gx = np.mgrid[0:H:complex(0, n), 0:W:complex(0, n)]
+    z = f(np.c_[gx.ravel() / k, gy.ravel()]).reshape(n, n)
+    z = np.clip(z, pts[:, 2].min(), pts[:, 2].max())          # no invented highs or lows
+    out = []
+    for ft in range(step_ft * (int(z.min() / 0.3048) // step_ft + 1), int(z.max() / 0.3048) + 1, step_ft):
+        for c in find_contours(z, ft * 0.3048):
+            if len(c) > 8:
+                out.append((ft, [(cx * W / (n - 1), cy * H / (n - 1)) for cy, cx in c]))
+    return out
+
+
 # ---- drawing -----------------------------------------------------------------
 
 def big(img):
@@ -181,18 +227,19 @@ def symbol(d, p, kind, color, halo, size=7.0):
         d.ellipse((x - rx * 0.6, y - r * 0.6, x + rx * 0.6, y + r * 0.6), fill=color, outline=halo, width=SS)
 
 
-def label(b, p, text, side, gap_px):
+def label(b, p, text, side, gap_px, color=INK, size=13):
     """Dark name with a white halo beside a symbol, squeezed across by STRETCH."""
-    font = ImageFont.truetype(FONT, 13 * SS)
+    font = ImageFont.truetype(FONT, size * SS)
     l, t, r, bt = font.getbbox(text, stroke_width=2 * SS)
     tile = Image.new("RGBA", (r - l, bt - t), (0, 0, 0, 0))
-    ImageDraw.Draw(tile).text((-l, -t), text, font=font, fill=INK + (255,),
+    ImageDraw.Draw(tile).text((-l, -t), text, font=font, fill=color + (255,),
                               stroke_width=2 * SS, stroke_fill=(255, 255, 255, 255))
     tile = tile.resize((max(1, round(tile.width / STRETCH)), tile.height), Image.LANCZOS)
     x, y = p
     gx, gy = gap_px * SS / STRETCH, gap_px * SS
     pos = {"e": (x + gx, y - tile.height / 2), "w": (x - gx - tile.width, y - tile.height / 2),
-           "n": (x - tile.width / 2, y - gy - tile.height), "s": (x - tile.width / 2, y + gy)}[side]
+           "n": (x - tile.width / 2, y - gy - tile.height), "s": (x - tile.width / 2, y + gy),
+           "c": (x - tile.width / 2, y - tile.height / 2)}[side]
     b.alpha_composite(tile, (round(pos[0]), round(pos[1])))
 
 
@@ -219,9 +266,19 @@ def draw_peaks(img, names=ARAPAHO_PEAKS, size=6.0):
 
 
 def view_home():
-    img = draw_runs(Image.new("RGB", (OUT_W, OUT_H), (255, 255, 255)), on_dark=False, width=1.4)
-    b = big(img).convert("RGBA")
+    b = big(Image.new("RGB", (OUT_W, OUT_H), (255, 255, 255)))
     d = ImageDraw.Draw(b)
+    lines = contours()
+    for _ft, pts in lines:
+        line(d, pts, CONTOUR, 0.9)
+    b = draw_runs(small(b), on_dark=False, width=1.4)
+    b = big(b).convert("RGBA")
+    d = ImageDraw.Draw(b)
+    done = set()
+    for ft, pts in sorted(lines, key=lambda l: -len(l[1])):   # one label per level, on its longest line
+        if ft not in done:
+            done.add(ft)
+            label(b, pts[len(pts) // 2], f"{ft:,} ft", "c", 0, color=CONTOUR_INK, size=11)
     for pts in lifts():
         line(d, pts, (120, 120, 120), 0.8)
     dashed(d, divide(), (95, 95, 95), 1.2, 7, 4)

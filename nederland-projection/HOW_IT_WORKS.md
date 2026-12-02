@@ -66,7 +66,8 @@ picture, run the script again** or the slides will show the old one. You can als
   picture in the same folder: the **newest** picture in a folder is used.
 - Open **`STATUS.txt`** in that folder to see which picture each view is using and whether anything is wrong
   (damaged file, unsupported type, still copying…). A bad new file never replaces a good picture.
-- `0 Home Screen` (since 2026-12-02): white, with Eldora's ski runs, the Continental Divide and named landmarks, made by
+- `0 Home Screen` (since 2026-12-02): white, with contour lines every 1,000 ft (labelled), Eldora's ski runs, the
+  Continental Divide and named landmarks, made by
   `scripts/make_ski_landmarks.py`. These names are the only words in a picture, allowed on the home screen only.
   Delete the folder's picture to get plain white back.
 - `28`, `29`, `30 Mountains - ...`: the Mountains topic (peaks, Eldora ski area, Continental Divide), also from `make_ski_landmarks.py`.

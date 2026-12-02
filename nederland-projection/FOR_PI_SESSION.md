@@ -7,8 +7,10 @@ Installed by the updater; it rebuilds the mapper (views 28-30 added, `layers.res
   they should read normally on the model. Tell the user if any name is unreadable or sits under the plate.
 - **Menu:** Tiles, Circles and the layout switcher are gone; the picture bars are the only menu.
   `~/.config/nederland/ui_layout` is no longer read and can be deleted.
-- New topic 6 Mountains and Skiing (views 28 peaks, 29 Eldora, 30 Continental Divide). Its bar has no photo yet (drawn ridgelines);
-  the user may add `button-pictures/6 Mountains.jpg`.
+- New topic 6 Mountains and Skiing (views 28 peaks, 29 Eldora, 30 Continental Divide), with its bar photo
+  `button-pictures/6 Mountains and Skiing.jpg`.
+- The home screen also has approximate contour lines every 1,000 ft. Re-running `make_ski_landmarks.py` needs numpy,
+  scipy and scikit-image, which the Pi may not have; the picture in the repo is the one to use.
 - View 13 (land that fills Barker) now shows Eldora's ski runs in white; its animation was rebuilt. Views 24-27 show
   North and South Arapaho Peak as two small triangles.
 - If you run `make_story_pictures.py water` or `make_glacier_timeline.py` on the Pi, they now import
