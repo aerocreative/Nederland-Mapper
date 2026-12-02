@@ -31,6 +31,8 @@ not all read in full, so a local expert should still read the slides once before
 | In 2026 (record low snow, record heat) Arapaho thinned nearly 10 ft (3 m), about double its rate of the five years before | Associated Press, 27 Oct 2026, quoting Dan McGrath, Colorado State University: https://www.ctvnews.ca/climate-and-environment/article/colorados-glaciers-thinned-dramatically-due-to-record-low-snow-and-heat-in-2026/ (same story: https://www.hotsr.com/news/2026/nov/01/colorados-glaciers-thinned-dramatically-due-to/) |
 | On the model, the timeline disc has the measured area at the model's scale, centred on the GNIS point; it is a circle, not the glacier's outline | `scripts/make_glacier_timeline.py` (cloud session) |
 
+| Eldora's ski runs on the Barker slide sit on land that drains to Barker (added 2026-12-02) | Runs: OpenStreetMap contributors (`map-data/osm_ski_landmarks.json`, downloaded 2026-12-02). The land: the model's own elevation data, as above. About 86 % of the run lines fall inside it; the picture shows only those parts |
+
 ## Animal Migration
 | Statement | Source |
 |---|---|
@@ -58,6 +60,19 @@ not all read in full, so a local expert should still read the slides once before
 | The temperatures (NOAA GFS + HRRR models, 64 points, every 15 min) | Open-Meteo GFS API: https://open-meteo.com/en/docs/gfs-api (data CC BY 4.0, credit Open-Meteo: https://open-meteo.com/en/license). Synoptic Data was the source until 2026-11-30 |
 | Air cools about 3.5°F per 1,000 feet | National Weather Service glossary: https://www.weather.gov/cae/weatherterms.html |
 | Cold air sinks and pools in valleys on calm, clear nights | NWS Morristown: https://www.weather.gov/mrx/haltemp |
+
+## Mountains (added 2026-12-02)
+| Statement | Source |
+|---|---|
+| Peaks, ski runs, lifts, the Continental Divide and the home-screen landmarks on the model | OpenStreetMap contributors (ODbL), Overpass download of 2026-12-02 (data as of 21:27 UTC), `map-data/osm_ski_landmarks.json`. The Divide is OSM's `natural=divide` line plus the Grand County line, which follows the Divide here (Wikipedia, North Arapaho Peak: "Continental Divide between Boulder and Grand counties") |
+| Home screen contour lines, every 500 ft (not a slide statement) | Approximate: a smooth surface through the 109 OSM spot heights (peaks, passes, towns, lakes), not surveyed contours. Valleys between known points are only roughly right. `contours()` in `make_ski_landmarks.py`; the CartTerra DEM would give exact lines |
+| The tallest peaks stand along the western edge; 31 named peaks of 12,000 ft and higher; the three highest are North Arapaho, Apache and Navajo | OSM `ele` values in the file above |
+| Bare rock, alpine tundra, snow and ice on the peaks slide | LANDFIRE Existing Vegetation Type (same data as the foliage topic), taken from picture 1 by colour |
+| North Arapaho Peak is the highest, about 13,500 ft | https://en.wikipedia.org/wiki/North_Arapaho_Peak (13,508 ft, NGS/NAVD 88); https://en.wikipedia.org/wiki/Indian_Peaks_Wilderness (13,502 ft). OSM gives 4,100 m (13,451 ft); the slide says "about 13,500" |
+| Many peaks are named after Native American tribes (Apache, Navajo, Arikaree) | https://en.wikipedia.org/wiki/Indian_Peaks_Wilderness (names proposed by Ellsworth Bethel; Apache, Arikaree, Kiowa, Navajo, Ogalalla and Pawnee Peak kept by the Board on Geographic Names) |
+| Eldora opened in 1962, about 3 miles west of Nederland; 680 acres; slopes face mostly north and east; Little Hawk (1967) is the oldest operating chairlift in Colorado | https://en.wikipedia.org/wiki/Eldora_Mountain_Resort |
+| West of the Divide water flows toward the Pacific; east of it toward the Atlantic and the Gulf of Mexico | Continental Divide Trail Coalition: https://cdtcoalition.org/what-is-the-continental-divide/ ; USDA Forest Service CDT brochure: https://npshistory.com/publications/usfs/cdt/ |
+| Rocky Mountain National Park is not on the model (not a slide statement; why there is no park slide) | Its south boundary runs just north of Ogalalla Peak (NPS: https://nps.gov/parkhistory/online_books/romo/toll/part2b.htm), north of the model's top edge (40.0987 N); no `national_park` boundary in the OSM download |
 
 ## Not verified, so not on the slides any more
 Facts that were in the V1 text and were dropped because no source was checked: Nederland's population, the

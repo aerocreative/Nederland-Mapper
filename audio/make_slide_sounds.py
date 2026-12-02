@@ -2,6 +2,7 @@
 """Builds the slide sounds in this folder from downloaded field recordings.
 
     python3 -I make_slide_sounds.py <folder with the downloaded clips>
+    python3 -I make_slide_sounds.py --remix    # Mountains and Skiing (28-30), from the .ogg files here
 
 Each slide is a short mix: a bed (forest, wind, water, town) with an animal or
 bird call laid over it where one exists. Every mix is levelled to the same
@@ -79,6 +80,17 @@ SLIDES = {
 }
 
 
+# Mountains and Skiing (2026-12-02): no new recordings; the user asked for the sounds already
+# in the exhibit. Each is a new mix of two existing slide sounds, so no slide repeats another.
+REMIX_CLIPS = {"glaciers": "11_glaciers.ogg", "above": "23_foliage_above.ogg",
+               "winter": "15_elk_winter.ogg", "rm_summer": "14_elk_summer.ogg", "creeks": "2_creeks_all.ogg"}
+REMIXES = {
+    "28_mountains_peaks":  [("glaciers", 0, 0, 0, None), ("above", 0, -6, 0, None)],   # summit breeze, pipit
+    "29_mountains_eldora": [("winter", 0, 0, 0, None), ("glaciers", 0, -8, 0, None)],  # winter forest, cold wind
+    "30_mountains_divide": [("rm_summer", 0, 0, 0, None), ("creeks", 0, -10, 0, None)],  # mountain breeze, water
+}
+
+
 def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True, check=True)
 
@@ -145,6 +157,12 @@ def lufs(inputs, graph):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    if sys.argv[1] == "--remix":
+        CLIPS.update(REMIX_CLIPS)
+        for name, layers in REMIXES.items():
+            dur, gain = build(HERE, name, layers, os.path.join(HERE, name + ".ogg"))
+            print(f"{name}.ogg  {dur:4.1f}s  {' + '.join(l[0] for l in layers)}  gain {gain:+.1f} dB")
+        return
     src = sys.argv[1]
     for f in set(CLIPS.values()):
         check_clip(os.path.join(src, f))

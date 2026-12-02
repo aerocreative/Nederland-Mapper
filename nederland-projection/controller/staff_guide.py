@@ -45,8 +45,8 @@ GUIDE = [
              "topic works without internet."),
             ("Staff mode",
              "Plug in a USB mouse and a USB keyboard to unlock staff mode. A mouse pointer appears, "
-             "and a strip along the bottom of the menu shows ✕ Exit, ? Staff guide, and Tiles / "
-             "Circles / Bars (three menu styles; the choice is remembered). Unplug them and the "
+             "and a strip along the bottom of the menu shows ✕ Exit and ? Staff guide. Unplug them "
+             "and the "
              "touchscreen is visitor-proof again. To reopen this guide without a keyboard, hold a "
              "finger on the title \"Nederland, Colorado\" for 3 seconds."),
             ("Pictures and words",

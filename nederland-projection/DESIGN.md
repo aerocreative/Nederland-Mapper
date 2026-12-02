@@ -11,9 +11,9 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1.
 | Decision | Reason |
 |---|---|
 | Dark background (`BG #0f1513`, panels `#1a2320`) | The room is dimmed for the projector. A bright touchscreen would wash out the model next to it. |
-| One color per topic (5), nothing else colored | The color on a home tile is the same color as the topic's rule, title and Next button, so a visitor always knows which topic they are in. |
-| Colored edge on each home tile | It is the topic color above; it is the only place the five colors meet, which makes the home screen the legend for the rest. |
-| Five tiles of equal size | Five topics of equal weight. No topic is the featured one. |
+| One color per topic (6), nothing else colored | The color on a home tile is the same color as the topic's rule, title and Next button, so a visitor always knows which topic they are in. |
+| Colored edge on each home bar | It is the topic color above; it is the only place the six colors meet, which makes the home screen the legend for the rest. |
+| Six picture bars of equal size, the only menu style | Six topics of equal weight; a photo says what a topic is before the name is read. Owner's choice 2026-12-02 (Tiles and Circles removed). |
 | Staff guide in one pale gray-green (`GUIDE_ACCENT`) | Staff pages must not look like a sixth visitor topic. One accent, used for Start and Next. |
 | Text 30 px, shrinking no lower than 20 px | Read standing, at arm's length, by all ages. Sources may go smaller because few people read them. |
 | Font: first of Inter, Noto Sans, DejaVu Sans installed | Needs Spanish accents and the symbols on the buttons, and wide, open letter shapes at 30 px. |

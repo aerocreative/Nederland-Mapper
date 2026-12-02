@@ -1,13 +1,21 @@
-Photos for the "Bars" menu layout, downloaded 2026-10-31 from Wikimedia Commons (commons.wikimedia.org).
+Photos for the menu bars on the touchscreen. Pictures 2-4 were downloaded 2026-10-31 from Wikimedia Commons (commons.wikimedia.org).
 Reuse requires the credit below; keep this file with the pictures. Replace any picture by dropping a new
 one in with the same leading number (the newest file for each number is used).
 
-1 Foliage by Elevation   "Continental Divide at Indian Peaks Wilderness" by relaxednow, CC BY 2.0
-                         https://commons.wikimedia.org/wiki/File:Continental_Divide_at_Indian_Peaks_Wilderness.jpg
+1 Foliage by Elevation   Golden aspens on forested slopes ("Aspens-2.png"), supplied by the exhibit's owner 2026-12-02.
+                         The file carries a Canva export tag; confirm where the photo came from and that it may be
+                         used in the exhibit. (Replaced "Continental Divide at Indian Peaks Wilderness" by relaxednow.)
 2 Water and Glaciers     "Arapaho Glacier Hike - panoramio (6)", CC BY-SA 3.0 (Panoramio user; see the file page)
                          https://commons.wikimedia.org/wiki/File:Arapaho_Glacier_Hike_-_panoramio_(6).jpg
 3 Animal Migration       "Rocky Mountain elk" by Serebit, CC BY-SA 4.0
                          https://commons.wikimedia.org/wiki/File:Rocky_Mountain_elk.jpg
 4 Nederland Infrastructure  "Nederland CO downtown 1", CC BY 2.0 (Flickr user; see the file page)
                          https://commons.wikimedia.org/wiki/File:Nederland_CO_downtown_1.jpg
-(Pictures were scaled to 1400 px wide.)
+6 Mountains and Skiing  Eldora's ski runs below the Continental Divide, Canon EOS R6, 12 Mar 2025.
+                         Photo metadata: Artist and Copyright "LD Productions". Supplied by the exhibit's owner
+                         2026-12-02; confirm the right to use it before the exhibit opens.
+5 Live Temperature      Not a photo: the live temperature map as drawn by scripts/live_temperature.py for
+                         8 Jul 2026, 4 PM MDT (46 to 79 F across the model, the widest spread of June to August
+                         2026), turned so west and the peaks are at the top. Data: Open-Meteo historical forecast
+                         API, GFS, the same 64 points as the live map (CC BY 4.0, credit Open-Meteo).
+(Pictures 1-4 were scaled to 1400 px wide.)

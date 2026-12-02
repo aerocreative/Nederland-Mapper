@@ -35,6 +35,7 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "controller"))
 from glacier_record import ARAPAHO_LAT, ARAPAHO_LON, ARAPAHO_RECORD  # noqa: E402
+from make_ski_landmarks import draw_peaks  # noqa: E402
 
 IMAGES_DIR = os.environ.get("NEDERLAND_IMAGES_DIR") or os.path.expanduser(
     "~/Desktop/Nederland Layer Images")
@@ -82,7 +83,8 @@ def frame(entry, first):
         ellipse(d, cx, cy, rx, ry, fill=(0, 0, 0))
     rx, ry = (v * SS for v in radii_px(entry["km2"], ARAPAHO_LAT))
     ellipse(d, cx, cy, rx, ry, fill=ICE)
-    return big.resize((W, H), Image.LANCZOS)
+    # North and South Arapaho Peak, the peaks the ice sits below (make_ski_landmarks.py).
+    return draw_peaks(big.resize((W, H), Image.LANCZOS))
 
 
 def folder(entry):
