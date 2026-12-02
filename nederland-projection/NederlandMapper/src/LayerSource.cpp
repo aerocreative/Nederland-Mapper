@@ -174,11 +174,13 @@ void LayerSource::markDirty() {
 
 bool LayerSource::needsAnotherFrame() const {
 	const bool soundFading = sounds[0].level != sounds[0].goal || sounds[1].level != sounds[1].goal;
-	return redrawFrames > 0 || animView >= 0 || soundFading || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current));
+	// A playing animation is not listed: it asks for a redraw only when a new
+	// video frame arrives (see service()), 30 times a second, not every frame.
+	return redrawFrames > 0 || soundFading || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current));
 }
 
 bool LayerSource::isBusy() const {
-	return needsAnotherFrame();
+	return needsAnotherFrame() || animView >= 0;   // keep the app loop fast to poll the video
 }
 
 void LayerSource::service() {
@@ -189,7 +191,11 @@ void LayerSource::service() {
 
 	if (animView >= 0) {
 		anim.update();
-		if (anim.isFrameNew()) animHasFrame = true;
+		if (anim.isFrameNew()) {
+			animHasFrame = true;
+			redrawFrames = std::max(redrawFrames, 1);
+			setDisableDraw(false);
+		}
 		if (anim.getIsMovieDone() || ofGetElapsedTimef() > animDeadline) {
 			stopAnimation();   // the still is the animation's last frame
 			markDirty();
@@ -220,16 +226,10 @@ void LayerSource::playLayer(int index) {
 	fadeOutSound();    // also when the same view is played again
 	const std::string clip = findSound(index);
 	if (!clip.empty()) {
-		soundNow ^= 1;
-		Sound & snd = sounds[soundNow];
-		snd.player.unload();
-		if (snd.player.load(clip)) {
-			snd.player.setLoop(false);
-			snd.player.setVolume(0.0f);
-			snd.player.play();
-			snd.level = 0.0f;
-			snd.goal = 1.0f;
-			ofLogNotice("LayerSource") << "layer " << index << ": sound " << clip;
+		if (startSound(clip)) {
+			sounds[soundNow].level = 0.0f;    // fade in from silence
+			loopClip = clip;
+			ofLogNotice("LayerSource") << "layer " << index << ": sound " << clip << " (loops)";
 		} else {
 			ofLogWarning("LayerSource") << "layer " << index << ": could not open " << clip << " - no sound";
 		}
@@ -266,8 +266,42 @@ std::string LayerSource::findSound(int index) const {
 	return "";
 }
 
+// Starts `clip` in the other player and makes it the current one (full goal).
+bool LayerSource::startSound(const std::string & clip) {
+	soundNow ^= 1;
+	Sound & snd = sounds[soundNow];
+	snd.player.unload();
+	snd.handedOn = false;
+	if (!snd.player.load(clip)) return false;
+	snd.player.setLoop(false);
+	snd.level = 1.0f;
+	snd.goal = 1.0f;
+	snd.player.setVolume(muted ? 0.0f : snd.level);
+	snd.player.play();
+	return true;
+}
+
+// Each clip has a 1 s fade in and out built in. One second before the current
+// clip ends, the same clip starts again in the other player, so the fade-out and
+// the next fade-in overlap and the loop has no gap.
+void LayerSource::loopSound() {
+	if (loopClip.empty()) return;
+	Sound & snd = sounds[soundNow];
+	if (!snd.player.isLoaded() || !snd.player.isPlaying() || snd.goal <= 0.0f || snd.handedOn) return;
+	const float pos = snd.player.getPosition();
+	if (pos < 0.05f) return;
+	const float lengthMs = snd.player.getPositionMS() / pos;
+	if (lengthMs - snd.player.getPositionMS() > 1000.0f) return;
+	snd.handedOn = true;
+	if (!startSound(loopClip)) {
+		ofLogWarning("LayerSource") << "could not loop " << loopClip;
+		loopClip.clear();
+	}
+}
+
 void LayerSource::fadeOutSound() {
-	sounds[soundNow].goal = 0.0f;
+	loopClip.clear();   // no more repeats
+	for (Sound & snd : sounds) snd.goal = 0.0f;   // both: a loop hand-over may be under way
 }
 
 void LayerSource::setMuted(bool m) {
@@ -283,6 +317,7 @@ void LayerSource::updateSounds() {
 	const float now = ofGetElapsedTimef();
 	const float step = std::min(0.25f, now - lastSoundUpdate) / std::max(0.05f, soundFadeSeconds);
 	lastSoundUpdate = now;
+	loopSound();
 	for (Sound & snd : sounds) {
 		if (!snd.player.isLoaded()) { snd.level = snd.goal = 0.0f; continue; }
 		if (!snd.player.isPlaying()) {        // the clip ended by itself (its own tail fades out)
@@ -496,6 +531,23 @@ void LayerSource::drawMarker(float labelAlpha) {
 
 	ofFill();
 	ofSetCircleResolution(64);
+
+	// Small compass behind the rings: four points, north longer and red.
+	// Picture up is north (MAP_SPEC); the mapping's rotation turns it with
+	// the map, so the red point shows real north on the model.
+	for (int i = 0; i < 4; i++) {
+		const bool north = (i == 0);
+		const float len = (north ? 27.0f : 20.0f) * k, half = 4.5f * k;
+		ofPushMatrix();
+		ofRotateDeg(90.0f * i);   // 0 = up (north), then east, south, west
+		ofSetColor(0, 0, 0, 255);
+		ofDrawTriangle(-half - 1.5f * k, -10 * k, half + 1.5f * k, -10 * k, 0, -len - 2.5f * k);
+		if (north) ofSetColor(255, 40, 40, 255);
+		else ofSetColor(255, 255, 255, 255);
+		ofDrawTriangle(-half, -10 * k, half, -10 * k, 0, -len);
+		ofPopMatrix();
+	}
+
 	ofSetColor(255, 255, 255, 255);
 	ofDrawCircle(0, 0, 13 * k);
 	ofSetColor(0, 0, 0, 255);
@@ -523,6 +575,14 @@ void LayerSource::drawMarker(float labelAlpha) {
 	float bx = 16 * k, by = -14 * k - boxH;
 	if (markerX + bx + boxW > width - 4) bx = -16 * k - boxW;
 	if (markerY + by / k < 4) by = 16 * k;
+	// "N" above the north point, only with the words (home screen).
+	if (ttf) {
+		const float nw = markerFont.stringWidth("N");
+		ofSetColor(0, 0, 0, a);
+		ofDrawCircle(0, -38 * k, 9 * k);
+		ofSetColor(255, 255, 255, a);
+		markerFont.drawString("N", -nw / 2, -38 * k + markerFont.getLineHeight() * 0.33f);
+	}
 	ofSetColor(0, 0, 0, a);
 	ofDrawRectRounded(bx - 1.5f * k, by - 1.5f * k, boxW + 3 * k, boxH + 3 * k, 6 * k);
 	ofSetColor(255, 255, 255, a);

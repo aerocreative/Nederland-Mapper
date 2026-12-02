@@ -25,12 +25,23 @@ for _ in $(seq 1 60); do
 done
 
 # Slide sounds play through the projector's speaker (HDMI0), not the headphone jack.
-# Waits up to 10 s for PipeWire to list the HDMI output after login.
-for _ in $(seq 1 20); do
-  hdmi_sink="$(wpctl status 2>/dev/null | sed -n '/Sinks:/,/Sources:/p' | grep -m1 'HDMI' | grep -o '[0-9]\+\.' | head -1 | tr -d .)"
-  [ -n "$hdmi_sink" ] && break
-  sleep 0.5
-done
+# Waits up to 10 s for PipeWire to list the HDMI output after login. If the
+# projector was not ready when WirePlumber started, the HDMI output never appears
+# (only "off" and "pro-audio" profiles); restarting WirePlumber once makes it
+# look again (seen after the 2026-12-02 power cycle).
+find_hdmi_sink() {
+  for _ in $(seq 1 20); do
+    hdmi_sink="$(wpctl status 2>/dev/null | sed -n '/Sinks:/,/Sources:/p' | grep -m1 'HDMI' | grep -o '[0-9]\+\.' | head -1 | tr -d .)"
+    [ -n "$hdmi_sink" ] && return 0
+    sleep 0.5
+  done
+  return 1
+}
+if ! find_hdmi_sink; then
+  log_event "start_all: no HDMI sound output yet - restarting WirePlumber to look again"
+  systemctl --user restart wireplumber 2>/dev/null
+  find_hdmi_sink
+fi
 if [ -n "$hdmi_sink" ] && wpctl set-default "$hdmi_sink" 2>/dev/null; then
   wpctl set-mute "$hdmi_sink" 0 2>/dev/null
   log_event "start_all: sound goes to the projector (HDMI)"

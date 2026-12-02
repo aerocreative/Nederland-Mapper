@@ -660,7 +660,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-12-02 (Pi session: item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-12-02 (Pi session: item 37 done (compass, faster animations, looping sounds, steady slide text, HDMI sound after a reboot), item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -909,6 +909,29 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    It does not touch the volume, so the taskbar speaker icon still sets it. **Lesson:** the mapper's sound (ofSoundPlayer, OpenAL) goes
    to whatever the PipeWire default sink is; `pactl` is not installed, so use `wpctl status` / `wpctl set-default <id>`.
    Played a test clip with `pw-play`; **whether it is loud enough in the room is for the user to judge.**
+37. [x] **Compass, faster animations, looping sounds, steady slide text (2026-12-02, Pi session; merged from `pi/compass-and-anim-speed`).**
+   - (a) "add a small compass on the you are here dot": `LayerSource::drawMarker` draws four points behind the rings (north longer,
+     red; picture-up = north, the mapping's 90° turn carries it), plus an "N" in a black disc only with the home-screen words
+     (no text inside topics, MAP_SPEC rule).
+   - (b) "the animations were quite laggy": during an animation the FBO is redrawn only when `anim.isFrameNew()` (30/s), not at
+     60 fps; `isBusy()` still keeps the app loop at 60 to poll the video. Measured with elk winter (view 15): CPU about 130% -> 115%,
+     the dip while the video opens 16.6 -> 20 fps (heartbeat). Decoding is already in hardware (`libgstvideo4linux2` loaded,
+     `libgstlibav` not). **User: "the videos are quite a bit faster".** If more is ever needed: a 960x540 encode
+     (`animations/make_slide_animations.py`, `W, H`); skipping `refreshMipmaps()` gains little (it runs on the GPU).
+   - (c) "make it so the sound loops": `loopSound()` starts the same clip again in the other player 1 s before the current one
+     ends (each clip has a 1 s fade built in); `fadeOutSound()` clears `loopClip` and fades both players. HOW_IT_WORKS updated.
+   - (d) "make it so text doesn't have to adjust live": `_slide_text_px()` measures on a hidden label and caches per
+     (text, w, h, sizes); the visible text is set once at its final size; `_panel_wh` remembers the box size. No "does not fit" logged.
+   - **HDMI sound after the 12-02 power cycle (lesson):** the projector's audio link did not come up. Signs: `wpctl status` lists
+     only "Built-in Audio Stereo" (the headphone jack, `bcm2835 Headphones`), the HDMI devices offer only "off"/"pro-audio", and
+     dmesg repeats `hdmi-audio-codec ... Unknown ELD version 0`. Restarting WirePlumber brought the HDMI sink back and the Pi then
+     sent audio (`/proc/asound/card1/pcm0p/sub0/status` RUNNING), but the projector stayed silent. **What fixed it:** unplug and
+     re-plug the HDMI cable at the projector, `xrandr --output HDMI-1 --off` then `--mode ... --pos 800x0`, then
+     `systemctl --user restart pipewire pipewire-pulse wireplumber`, then start_all. `start_all.sh` now restarts WirePlumber once
+     if no HDMI sink appears. The cmdline `video=HDMI-A-1:1280x720@60D` forces "connected", so an empty
+     `/proc/asound/card1/eld#0` (monitor_name blank) is how to tell the projector is not answering. The standard CEA 720p mode
+     (74.25 MHz) instead of the CVT one made no difference. The slide clips are quiet (mean -30 dB) but fine at projector max volume.
+     The user does not want test beeps played.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be
