@@ -9,6 +9,8 @@ Installed by the updater; it rebuilds the mapper (views 28-30 added, `layers.res
   `~/.config/nederland/ui_layout` is no longer read and can be deleted.
 - New topic 6 Mountains and Skiing (views 28 peaks, 29 Eldora, 30 Continental Divide), with its bar photo
   `button-pictures/6 Mountains and Skiing.jpg`.
+- The Live Temperature bar now has its own picture (`button-pictures/5 Live Temperature.png`, a real hot afternoon,
+  8 Jul 2026 4 PM, 46 to 79 F) instead of the current live map, which on a calm day is one colour.
 - The home screen also has approximate contour lines every 1,000 ft. Re-running `make_ski_landmarks.py` needs numpy,
   scipy and scikit-image, which the Pi may not have; the picture in the repo is the one to use.
 - View 13 (land that fills Barker) now shows Eldora's ski runs in white; its animation was rebuilt. Views 24-27 show
