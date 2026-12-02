@@ -89,7 +89,6 @@ UI = {
         "sources_more": "Official websites",
         "switch_lang": "Español",          # the button shows the OTHER language
         "sound_on": "Sound on", "sound_off": "Sound off",   # shows the current state
-        "tiles": "▦  Tiles", "circles": "●  Circles", "bars": "▥  Bars",
         "live_now": "Latest readings ({time}): {lo}°F to {hi}°F.",
         "live_stale": "No new readings since {time}. The map shows the last ones received.",
         "live_none": "Live readings are not available yet.",
@@ -108,7 +107,6 @@ UI = {
         "sources_more": "Sitios oficiales",
         "switch_lang": "English",
         "sound_on": "Sonido sí", "sound_off": "Sonido no",
-        "tiles": "▦  Mosaico", "circles": "●  Círculos", "bars": "▥  Barras",
         "live_now": "Últimas lecturas ({time}): de {lo}°F a {hi}°F.",
         "live_stale": "Sin lecturas nuevas desde {time}. El mapa muestra las últimas recibidas.",
         "live_none": "Las lecturas en vivo aún no están disponibles.",
@@ -260,15 +258,7 @@ SOURCES_PX = (21, 13)   # the Sources slide: preferred and smallest text size (p
 # 0 = never.
 IDLE_RESET_S = 180
 
-# Menu layouts, switched with the buttons at the top of the home screen.
-LAYOUTS = [("tiles", "▦  Tiles"), ("circles", "●  Circles"), ("bars", "▥  Bars")]   # labels: see UI
-# The Tiles / Circles / Bars switcher is a setup choice: show it only in admin
-# mode (mouse + keyboard plugged in), like the Exit button. False = always.
-LAYOUT_SWITCHER_ADMIN_ONLY = True
-DEFAULT_LAYOUT = "tiles"
-LAYOUT_FILE = os.path.expanduser("~/.config/nederland/ui_layout")   # remembers the choice
-
-# Pictures for the "Bars" layout: drop one per layer into the Desktop folder
+# Home menu (picture bars only since 2026-12-02; Tiles and Circles were removed): drop one per layer into the Desktop folder
 # "Nederland Button Pictures" (not the projected layer images); a file's name must start with its layer number
 # (1.jpg, "2 water.png" ...). Without one the bar shows a drawn placeholder.
 BUTTON_PICS_DIR = os.environ.get("NEDERLAND_BUTTON_PICS") or os.path.expanduser("~/Desktop/Nederland Button Pictures")
@@ -528,7 +518,6 @@ class ControllerApp:
         self._home_lang = None        # home screen controls, placed by _place_home_controls()
         self._dots = 0
 
-        self.layout = self._load_layout()
         self.home = self._build_home()
         self.detail = None
         self.guide = None             # the staff guide frame while it is open
@@ -581,20 +570,16 @@ class ControllerApp:
 
     def _place_home_controls(self):
         """Home screen: Español/English alone in the top right corner. Exit and
-        the layout switcher are in a strip along the BOTTOM that exists only in
+        the staff guide are in a strip along the BOTTOM that exists only in
         admin mode, far from anything a visitor taps."""
         if self._home_lang is None or not self._home_lang.winfo_exists():
             return
         self._home_lang.lift()
         self._home_sub.configure(
             wraplength=self.width - 3 * self.pad - self._home_lang.winfo_reqwidth())
-        if self.admin or not LAYOUT_SWITCHER_ADMIN_ONLY:
-            if self.admin:
-                self._home_exit.pack(side="left", before=self._home_guide_btn)
-                self._home_guide_btn.pack(side="left", padx=(self.pad // 2, 0))
-            else:
-                self._home_exit.pack_forget()
-                self._home_guide_btn.pack_forget()
+        if self.admin:
+            self._home_exit.pack(side="left", before=self._home_guide_btn)
+            self._home_guide_btn.pack(side="left", padx=(self.pad // 2, 0))
             self._admin_bar.pack(side="bottom", fill="x", padx=self.pad,
                                  pady=(0, self.pad), before=self.menu_body)
         else:
@@ -763,25 +748,6 @@ class ControllerApp:
         self._text_px[key] = px
         return px
 
-    def _tile_fit(self, w, h):
-        """Fonts for a w x h tile: the same for every tile, as big as fits."""
-        key = (w, h, self.lang)
-        if key not in self._fit_cache:
-            inner_w, inner_h = w - 40, h - 26          # stripe + padding
-            pairs = [(tr(L, "title", self.lang), tr(L, "short", self.lang).replace("\n", " "))
-                     for L in LAYERS]
-            small_px = -self.fonts["small"].cget("size")
-            for px in range(-self.fonts["tile"].cget("size"), 13, -1):
-                tf = self._font(px, True)
-                sf = self._font(max(13, min(small_px, int(px * 0.7))))
-                if all(self._fits(t, tf, inner_w, inner_h) and
-                       self._wrapped_lines(t, tf, inner_w) * tf.metrics("linespace") + 4 +
-                       self._wrapped_lines(s, sf, inner_w) * sf.metrics("linespace") <= inner_h
-                       for t, s in pairs):
-                    break
-            self._fit_cache[key] = (tf, sf, max(1, inner_w))
-        return self._fit_cache[key]
-
     def _header(self, parent, title, subtitle, accent=None, exit_button=False):
         hdr = tk.Frame(parent, bg=BG)
         hdr.pack(fill="x", padx=self.pad, pady=(self.pad, self.pad // 2))
@@ -823,17 +789,6 @@ class ControllerApp:
 
     # ---- menu layouts --------------------------------------------------------
 
-    @staticmethod
-    def _load_layout():
-        try:
-            with open(LAYOUT_FILE) as f:
-                name = f.read().strip()
-            if name in dict(LAYOUTS):
-                return name
-        except OSError:
-            pass
-        return DEFAULT_LAYOUT
-
     def _build_home(self):
         frame = tk.Frame(self.container, bg=BG)
         hdr = self._header(frame, APP_TITLE, self.ui("subtitle"))
@@ -845,8 +800,8 @@ class ControllerApp:
         self._home_lang = self._lang_button(hdr, pady=self.tap_pady)
         self._home_lang.place(relx=1.0, y=0, anchor="ne")
 
-        # Admin strip along the bottom (mouse + keyboard plugged in): Exit on the
-        # left, the layout switcher on the right. Packed by _place_home_controls().
+        # Admin strip along the bottom (mouse + keyboard plugged in): Exit and
+        # the staff guide. Packed by _place_home_controls().
         self._admin_bar = tk.Frame(frame, bg=BG)
         self._home_exit = self._exit_button(self._admin_bar)
         guide_btn = tk.Label(self._admin_bar, text="?  Staff guide", font=self.fonts["num"], fg=TEXT,
@@ -855,43 +810,16 @@ class ControllerApp:
         guide_btn.bind("<ButtonRelease-1>", lambda e: self.show_guide()
                        if 0 <= e.x <= e.widget.winfo_width() and 0 <= e.y <= e.widget.winfo_height() else None)
         self._home_guide_btn = guide_btn
-        bar = self._layout_bar = tk.Frame(self._admin_bar, bg=BG)
-        bar.pack(side="right")
-        self._layout_buttons = {}
-        for name, _label in LAYOUTS:
-            b = tk.Label(bar, text=self.ui(name), font=self.fonts["small"], bg=PANEL, fg=MUTED,
-                         padx=self.pad, pady=self.pad // 2)
-            b.pack(side="left", padx=(self.pad // 3, 0))
-            b.bind("<ButtonRelease-1>", lambda e, n=name: self._set_layout(n)
-                   if 0 <= e.x <= e.widget.winfo_width() and 0 <= e.y <= e.widget.winfo_height() else None)
-            self._layout_buttons[name] = b
-
         self.menu_body = tk.Frame(frame, bg=BG)
         self.menu_body.pack(fill="both", expand=True, padx=self.pad, pady=(0, self.pad))
         self._populate_menu()
         self._place_home_controls()
         return frame
 
-    def _set_layout(self, name):
-        if name == self.layout:
-            return
-        self.layout = name
-        try:
-            os.makedirs(os.path.dirname(LAYOUT_FILE), exist_ok=True)
-            with open(LAYOUT_FILE, "w") as f:
-                f.write(name)
-        except OSError:
-            pass
-        self._populate_menu()
-
     def _populate_menu(self):
         for child in self.menu_body.winfo_children():
             child.destroy()
-        for name, b in self._layout_buttons.items():
-            on = name == self.layout
-            b.configure(bg=TEXT if on else PANEL, fg=BG if on else MUTED)
-        {"tiles": self._menu_tiles, "circles": self._menu_circles,
-         "bars": self._menu_bars}[self.layout]()
+        self._menu_bars()
         if not self.has_mouse:
             self._apply_input_mode()
 
@@ -914,52 +842,6 @@ class ControllerApp:
             in_row = min(cols, n - r * cols)
             widget.grid(row=r, column=2 * c + (cols - in_row), columnspan=2, sticky="nsew", **opts)
         return place
-
-    def _menu_cols(self, landscape_cols):
-        n = len(LAYERS)
-        if self.portrait:
-            return 1 if landscape_cols == "tiles" else 2
-        if n <= 4:
-            return 2 if landscape_cols == "tiles" else n
-        return (n + 1) // 2          # e.g. 5 -> rows of 3 and 2
-
-    def _menu_tiles(self):
-        # 2x2 (4 layers) or 3+2 (5 layers) in landscape; 1 column in portrait.
-        place = self._menu_grid(self._menu_cols("tiles"))
-        for i, layer in enumerate(LAYERS):
-            tile = TouchTile(
-                self.menu_body,
-                title=tr(layer, "title", self.lang),
-                subtitle=tr(layer, "short", self.lang).replace("\n", " "),
-                accent=layer["color"],
-                command=lambda L=layer: self.show_detail(L),
-                fonts=self.fonts,
-                fit=self._tile_fit,
-            )
-            place(tile, i, padx=self.pad // 2, pady=self.pad // 2)
-
-    def _menu_circles(self):
-        # One row (up to 4 layers) or rows of 3 and 2 (5 layers); 2 columns in portrait.
-        place = self._menu_grid(self._menu_cols("circles"))
-        titles = [tr(L, "title", self.lang) for L in LAYERS]
-        for i, layer in enumerate(LAYERS):
-            def draw(cv, w, h, pressed, layer=layer):
-                d = min(w, h) - 6
-                cx, cy = w / 2, h / 2
-                title = tr(layer, "title", self.lang)
-                font = self._uniform_font(titles, d * 0.78, d * 0.6, -self.fonts["circle"].cget("size"))
-                cv.create_oval(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2,
-                               fill="#26332e" if pressed else PANEL,
-                               outline=layer["color"], width=max(4, int(d * 0.035)))
-                cv.create_text(cx, cy, text=title, font=font, fill=TEXT,
-                               width=d * 0.80, justify="center")
-
-            def hit(x, y, w, h):
-                r = (min(w, h) - 6) / 2
-                return (x - w / 2) ** 2 + (y - h / 2) ** 2 <= r * r
-
-            btn = CanvasButton(self.menu_body, draw, lambda L=layer: self.show_detail(L), hit)
-            place(btn, i)
 
     def _menu_bars(self):
         # Tall bars side by side, each with its picture and the name on top of it.

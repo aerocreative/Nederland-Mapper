@@ -95,6 +95,14 @@ Reference: Nederland town center (39.9614, -105.5108) is fx = 0.744, fy = 0.369,
 | 25 | `25 Glacier - 1960/25_glacier_1960.png` | cloud session | Water, glacier timeline (1960) |
 | 26 | `26 Glacier - 1973/26_glacier_1973.png` | cloud session | Water, glacier timeline (1973) |
 | 27 | `27 Glacier - 1999/27_glacier_1999.png` | cloud session | Water, glacier timeline (1999) and the three slides after it |
+| 28 | `28 Mountains - Peaks/28_mountains_peaks.png` | cloud session, `make_ski_landmarks.py` (OSM) | Mountains, the Indian Peaks |
+| 29 | `29 Mountains - Eldora/29_mountains_eldora.png` | cloud session (OSM) | Mountains, Eldora ski area |
+| 30 | `30 Mountains - Divide/30_mountains_divide.png` | cloud session (OSM) | Mountains, the Continental Divide |
+
+Since 2026-12-02 view 0 has a picture: `0 Home Screen/0_home.png` (white, Eldora's runs, the Divide dashed, 11 named
+landmarks; the only projected picture with words, by the user's decision of 2026-12-02). Views 13 and 24-27 also carry
+OSM features (runs on 13, North and South Arapaho Peak on 24-27), drawn by `make_story_pictures.py` and
+`make_glacier_timeline.py` through `make_ski_landmarks.py`.
 
 ### Slides and the view each one projects (V2)
 
@@ -105,6 +113,7 @@ Reference: Nederland town center (39.9614, -105.5108) is fx = 0.744, fy = 0.369,
 | Animals | 14 elk summer → 15 elk winter → 16 elk routes and crossings → 7 moose → 8 mule deer → 9 black bear |
 | Infrastructure | 17 roads → 18 homes and fire stations → 19 water and power → 20 railroad |
 | Temperature | 5 → 5 |
+| Mountains (2026-12-02) | 28 peaks → 29 Eldora → 30 Continental Divide |
 
 Each topic ends with a Sources slide that keeps the last picture. Bighorn sheep (10) and the all-animals overview (3) have no slide; the user can ask for them back.
 

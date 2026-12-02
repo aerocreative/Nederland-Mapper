@@ -25,6 +25,8 @@ import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from make_ski_landmarks import draw_runs
+
 IMAGES_DIR = os.environ.get("NEDERLAND_IMAGES_DIR") or os.path.expanduser(
     "~/Desktop/Nederland Layer Images")
 PIC_EXTS = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".gif", ".webp")
@@ -156,8 +158,10 @@ def make_water(out_dir):
     lake = ImageChops.multiply(lake, grow(area, 41))
     region = grow(ImageChops.lighter(area, grow(lake, 5)), 13)   # + the pale outline
 
-    # 13: only the land that drains to Barker, its streams and the reservoir.
-    save(Image.composite(src, BLACK, region), 13, out_dir)
+    # 13: only the land that drains to Barker, its streams and the reservoir, with
+    # Eldora's ski runs on it (snow that feeds Barker; user, 2026-12-02).
+    v13 = Image.composite(src, BLACK, region)
+    save(Image.composite(draw_runs(v13, mono=(255, 255, 255)), v13, region), 13, out_dir)
 
     # 12: glaciers and their dotted meltwater paths bright, the creeks dim, no Barker area.
     pale = ImageChops.darker(ImageChops.darker(r, g), b).point(lambda v: 255 if v > 110 else 0)

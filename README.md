@@ -39,5 +39,5 @@ Don't edit files on the Pi directly.
 ## Ground rules for the projection
 
 - Every layer covers exactly the footprint in `nederland-map-spec.md` at 1280 x 720. Black means no light.
-- Nothing projected carries text: no legends, titles, credits or numbers. Map keys live on the touchscreen.
+- Nothing projected carries text: no legends, titles, credits or numbers. Map keys live on the touchscreen. One exception (2026-12-02): the home screen picture (view 0) names its landmarks.
 - The "You are here" marker is drawn by the mapper at pixel (944, 417), never baked into a picture.

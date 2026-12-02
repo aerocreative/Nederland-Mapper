@@ -10,7 +10,8 @@ LayerSource::LayerSource(int w, int h) : width(w), height(h) {
 	// 11-23 (V2) are the single-slide pictures: each slide of a topic on the
 	// touchscreen projects its own simplified picture (controller/exhibit_content.py).
 	// 24-27 are the years of the glacier timeline (controller/glacier_timeline.py).
-	layers.resize(28);
+	// 28-30 are the Mountains topic (2026-12-02, scripts/make_ski_landmarks.py).
+	layers.resize(31);
 	auto set = [&](int i, const char * label, const char * title, ofColor color) {
 		layers[i].label = label;
 		layers[i].title = title;
@@ -45,6 +46,9 @@ LayerSource::LayerSource(int w, int h) : width(w), height(h) {
 	set(25, "GLACIER 1960",             "Glacier 1960",                 ofColor(59, 142, 194));
 	set(26, "GLACIER 1973",             "Glacier 1973",                 ofColor(59, 142, 194));
 	set(27, "GLACIER 1999",             "Glacier 1999",                 ofColor(59, 142, 194));
+	set(28, "MOUNTAINS: PEAKS",         "Mountains - Peaks",            ofColor(150, 130, 200));
+	set(29, "MOUNTAINS: ELDORA",        "Mountains - Eldora Ski Area",  ofColor(150, 130, 200));
+	set(30, "MOUNTAINS: DIVIDE",        "Mountains - Continental Divide", ofColor(150, 130, 200));
 }
 
 LayerSource::~LayerSource() {

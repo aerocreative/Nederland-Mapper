@@ -217,13 +217,15 @@ TOPICS = [
              "head": T("Snow fills Barker Reservoir", "La nieve llena el embalse Barker"),
              "text": T(
                  "Barker Reservoir is the lake beside Nederland. It fills with "
-                 "melted snow from the outlined land. Middle Boulder Creek and the "
-                 "streams that join it bring the water down.",
+                 "melted snow from the outlined land, and Eldora's ski runs are on "
+                 "that land too. Middle Boulder Creek and its streams bring the "
+                 "water down.",
                  "El embalse Barker es el lago junto a Nederland. Se llena con la "
-                 "nieve derretida de la zona marcada. Middle Boulder Creek y los "
-                 "arroyos que se le unen traen el agua."),
+                 "nieve derretida de la zona marcada, donde también están las pistas "
+                 "de esquí de Eldora. Middle Boulder Creek y sus arroyos traen el agua."),
              "key": [K("#00263a", "Land that drains to Barker", "Tierra que desagua en Barker", "outline_fill"),
-                     K("#00d7ff", "Streams to Barker", "Arroyos hacia Barker", "line")]},
+                     K("#00d7ff", "Streams to Barker", "Arroyos hacia Barker", "line"),
+                     K("#ffffff", "Eldora ski runs", "Pistas de esquí de Eldora", "line")]},
             {"view": 2,
              "head": T("All the creeks together", "Todos los arroyos juntos"),
              "text": T(
@@ -249,6 +251,8 @@ TOPICS = [
                   "Pérdida de grosor en 2026: Universidad Estatal de Colorado, según Associated Press."),
                 T("Glacier studies: University of Colorado Mountain Research Station.",
                   "Estudios de los glaciares: Mountain Research Station, Universidad de Colorado."),
+                T("Eldora ski runs: OpenStreetMap contributors.",
+                  "Pistas de esquí de Eldora: colaboradores de OpenStreetMap."),
             ],
             "more": [
                 T("City of Boulder: bouldercolorado.gov", "Ciudad de Boulder: bouldercolorado.gov"),
@@ -471,10 +475,78 @@ TOPICS = [
             ],
         },
     },
+    # ------------------------------------------------------------------ 6
+    # Mountains (2026-12-02). Pictures 28-30 and the runs and peaks on 13 and 24-27
+    # come from scripts/make_ski_landmarks.py (OpenStreetMap).
+    {
+        "id": 6,
+        "color": "#9682c8",
+        "title": T("Mountains", "Montañas"),
+        "short": T("Peaks, ski runs and the Divide", "Cumbres, pistas y la Divisoria"),
+        "slides": [
+            {"view": 28,
+             "head": T("The Indian Peaks", "Los Indian Peaks"),
+             "text": T(
+                 "The tallest peaks stand along the model's western edge. North "
+                 "Arapaho Peak is the highest, at about 13,500 feet. Many peaks "
+                 "nearby are named after Native American tribes, like Apache, "
+                 "Navajo and Arikaree.",
+                 "Las cumbres más altas están en el borde oeste del modelo. North "
+                 "Arapaho Peak es la más alta, con unos 13,500 pies. Muchas cumbres "
+                 "cercanas llevan nombres de pueblos indígenas, como Apache, Navajo "
+                 "y Arikaree."),
+             "key": [K("#ebf5ff", "The three highest peaks", "Las tres cumbres más altas", "dot"),
+                     K("#96a0af", "Other peaks over 12,000 feet", "Otras cumbres de más de 12,000 pies", "dot")]},
+            {"view": 29,
+             "head": T("Eldora ski area", "La estación de esquí Eldora"),
+             "text": T(
+                 "Eldora Mountain Resort opened in 1962, west of Nederland. Its "
+                 "runs cover 680 acres and face mostly north and east. Little Hawk, "
+                 "built in 1967, is the oldest chairlift still running in Colorado.",
+                 "Eldora Mountain Resort abrió en 1962, al oeste de Nederland. Sus "
+                 "pistas cubren 680 acres y miran sobre todo al norte y al este. "
+                 "Little Hawk, de 1967, es el telesilla en uso más antiguo de "
+                 "Colorado."),
+             "key": [K("#28dc5a", "Easiest run", "Pista fácil", "line"),
+                     K("#328cff", "More difficult", "Más difícil", "line"),
+                     K("#ffffff", "Most difficult", "La más difícil", "line"),
+                     K("#b98cff", "Chairlift", "Telesilla", "line"),
+                     K("#c8c8c8", "Cross-country trail", "Pista de esquí de fondo", "dash")]},
+            {"view": 30,
+             "head": T("The Continental Divide", "La Divisoria Continental"),
+             "text": T(
+                 "The yellow line is the Continental Divide. Rain and snow that "
+                 "fall west of it flow toward the Pacific Ocean. Water east of it, "
+                 "including Nederland's, heads for the Gulf of Mexico.",
+                 "La línea amarilla es la Divisoria Continental. La lluvia y la "
+                 "nieve que caen al oeste corren hacia el océano Pacífico. El agua "
+                 "del este, incluida la de Nederland, va hacia el golfo de México."),
+             "key": [K("#ffcd3c", "Continental Divide", "Divisoria Continental", "line"),
+                     K("#122a5f", "Flows to the Pacific", "Corre hacia el Pacífico"),
+                     K("#503412", "Flows to the Gulf of Mexico", "Corre hacia el golfo de México")]},
+        ],
+        "sources": {
+            "from": [
+                T("Peaks, ski runs, lifts and the Continental Divide on the model: OpenStreetMap contributors.",
+                  "Cumbres, pistas, telesillas y la Divisoria Continental en el modelo: colaboradores de OpenStreetMap."),
+                T("Peak names and heights: Wikipedia, Indian Peaks Wilderness and North Arapaho Peak.",
+                  "Nombres y alturas de las cumbres: Wikipedia, Indian Peaks Wilderness y North Arapaho Peak."),
+                T("Eldora's history and size: Wikipedia, Eldora Mountain Resort.",
+                  "Historia y tamaño de Eldora: Wikipedia, Eldora Mountain Resort."),
+                T("Where the water goes: Continental Divide Trail Coalition.",
+                  "Hacia dónde va el agua: Continental Divide Trail Coalition."),
+            ],
+            "more": [
+                T("Arapaho and Roosevelt National Forests: fs.usda.gov/arp",
+                  "Bosques Nacionales Arapaho y Roosevelt: fs.usda.gov/arp"),
+                T("U.S. Geological Survey: usgs.gov", "Servicio Geológico de EE. UU.: usgs.gov"),
+            ],
+        },
+    },
 ]
 
 
-def _selftest(views=range(0, 28)):
+def _selftest(views=range(0, 31)):
     """Run by scripts/update_from_github.sh before an update is installed:
     a slip here would otherwise reach the exhibit as a crash on a visitor's tap."""
     styles = {"solid", "line", "dash", "hatch", "outline", "outline_fill", "dot"}

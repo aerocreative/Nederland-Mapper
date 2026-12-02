@@ -66,7 +66,10 @@ picture, run the script again** or the slides will show the old one. You can als
   picture in the same folder: the **newest** picture in a folder is used.
 - Open **`STATUS.txt`** in that folder to see which picture each view is using and whether anything is wrong
   (damaged file, unsupported type, still copying…). A bad new file never replaces a good picture.
-- Optional: make a folder named `0 Home Screen` with a picture to change what the model shows before anyone taps.
+- `0 Home Screen` (since 2026-12-02): white, with Eldora's ski runs, the Continental Divide and named landmarks, made by
+  `scripts/make_ski_landmarks.py`. These names are the only words in a picture, allowed on the home screen only.
+  Delete the folder's picture to get plain white back.
+- `28`, `29`, `30 Mountains - ...`: the Mountains topic (peaks, Eldora ski area, Continental Divide), also from `make_ski_landmarks.py`.
 - Until a view has a picture it shows an animated test pattern (handy for lining things up).
 - Don't make a `5 …` folder: view 5 is the live temperature map, and a picture there would replace it.
 - **"You are here" (since 2026-11-11).** A red dot is drawn by the projector on every picture; the words "You are here / Usted está aquí" appear beside it only on the white home screen and fade away inside a topic. Both are drawn by the projector
@@ -117,7 +120,9 @@ slide fades it out within a second. The live temperature slides are silent.
 - Desktop icons: **Nederland Projection** = start everything again (only what isn't running);
   **Restart Nederland Projection** = stop and start everything.
 - A mouse alone shows the cursor; mouse + keyboard also enable the Exit button, the Esc key and the
-  **Tiles / Circles / Bars** menu-style buttons (the choice is remembered). Without them the touchscreen is visitor-proof.
+  **Staff guide** button. Without them the touchscreen is visitor-proof.
+- The menu is one picture bar per topic (since 2026-12-02 the only menu style; Tiles and Circles were removed). The photos
+  come from `button-pictures/` in the repo (Desktop folder "Nederland Button Pictures"), named by topic number.
 
 ## Lining the projection up with the model (calibration)
 

@@ -1,3 +1,20 @@
+# 2026-12-02 (cloud session): Mountains topic, home screen map, picture-bar menu only
+
+Installed by the updater; it rebuilds the mapper (views 28-30 added, `layers.resize(31)`). Nothing to do by hand except:
+
+- **Check on the model:** the white home screen now carries Eldora's runs, the Continental Divide (dashed) and 11 named
+  landmarks (`layer-images/0 Home Screen/0_home.png`). The names are squeezed across like the "You are here" plate, so
+  they should read normally on the model. Tell the user if any name is unreadable or sits under the plate.
+- **Menu:** Tiles, Circles and the layout switcher are gone; the picture bars are the only menu.
+  `~/.config/nederland/ui_layout` is no longer read and can be deleted.
+- New topic 6 Mountains (views 28 peaks, 29 Eldora, 30 Continental Divide). Its bar has no photo yet (drawn ridgelines);
+  the user may add `button-pictures/6 Mountains.jpg`.
+- View 13 (land that fills Barker) now shows Eldora's ski runs in white; its animation was rebuilt. Views 24-27 show
+  North and South Arapaho Peak as two small triangles.
+- If you run `make_story_pictures.py water` or `make_glacier_timeline.py` on the Pi, they now import
+  `make_ski_landmarks.py`, which reads `map-data/osm_ski_landmarks.json` (in the repo).
+- New views have no slide sound yet.
+
 # For the Pi session: FIRST, reconnect the clone to GitHub (2026-11-30, 19:20)
 
 **Do this before anything else in this file, and before any other git work.** Until it is done, the Pi installs
