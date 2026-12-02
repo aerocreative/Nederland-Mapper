@@ -1,9 +1,10 @@
-Photos for the "Bars" menu layout, downloaded 2026-10-31 from Wikimedia Commons (commons.wikimedia.org).
+Photos for the menu bars on the touchscreen. Pictures 2-4 were downloaded 2026-10-31 from Wikimedia Commons (commons.wikimedia.org).
 Reuse requires the credit below; keep this file with the pictures. Replace any picture by dropping a new
 one in with the same leading number (the newest file for each number is used).
 
-1 Foliage by Elevation   "Continental Divide at Indian Peaks Wilderness" by relaxednow, CC BY 2.0
-                         https://commons.wikimedia.org/wiki/File:Continental_Divide_at_Indian_Peaks_Wilderness.jpg
+1 Foliage by Elevation   Golden aspens on forested slopes ("Aspens-2.png"), supplied by the exhibit's owner 2026-12-02.
+                         The file carries a Canva export tag; confirm where the photo came from and that it may be
+                         used in the exhibit. (Replaced "Continental Divide at Indian Peaks Wilderness" by relaxednow.)
 2 Water and Glaciers     "Arapaho Glacier Hike - panoramio (6)", CC BY-SA 3.0 (Panoramio user; see the file page)
                          https://commons.wikimedia.org/wiki/File:Arapaho_Glacier_Hike_-_panoramio_(6).jpg
 3 Animal Migration       "Rocky Mountain elk" by Serebit, CC BY-SA 4.0
