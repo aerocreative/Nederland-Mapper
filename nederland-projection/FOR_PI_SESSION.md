@@ -17,7 +17,7 @@ Installed by the updater; it rebuilds the mapper (views 28-30 added, `layers.res
   North and South Arapaho Peak as two small triangles.
 - If you run `make_story_pictures.py water` or `make_glacier_timeline.py` on the Pi, they now import
   `make_ski_landmarks.py`, which reads `map-data/osm_ski_landmarks.json` (in the repo).
-- New views have no slide sound yet.
+- Views 28-30 have slide sounds, remixed from existing ones (`audio/make_slide_sounds.py --remix`).
 
 # For the Pi session: FIRST, reconnect the clone to GitHub (2026-11-30, 19:20)
 

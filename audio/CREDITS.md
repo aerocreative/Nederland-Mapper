@@ -9,7 +9,7 @@ were trimmed, mixed, levelled, faded and converted to Ogg Vorbis for this exhibi
 Slides that use a xeno-canto recording (marked CC BY-NC-SA below) are themselves licensed
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): they may be shared and
 changed with credit, not for commercial use, and changes must keep the same licence. These are
-views 1, 12, 13, 14, 18, 21, 22, 23 and 27. Showing them in the nature center's exhibit is
+views 1, 12, 13, 14, 18, 21, 22, 23, 27, 28 and 30. Showing them in the nature center's exhibit is
 non-commercial use. Using them in a monetized video or a paid product needs permission from the
 recordist. The other slides carry only CC BY, CC0, public-domain or Pixabay material.
 
@@ -56,6 +56,19 @@ recordist. The other slides carry only CC BY, CC0, public-domain or Pixabay mate
 |---|---|---|
 | 15 | [Mountain forest winter amb trees creak light wind BANFF](https://pixabay.com/sound-effects/nature-mountain-forest-winter-amb-trees-creak-light-wind-banff-190107-49062/) | freesound_community |
 | 17 | [Distant Highway Traffic at Night](https://pixabay.com/sound-effects/city-distant-highway-traffic-at-night-8854/) | EdR |
+
+## Mountains and Skiing (views 28-30, 2026-12-02)
+
+New mixes of slide sounds already listed above (`make_slide_sounds.py --remix`), so the credits and licences
+are those of their parts:
+
+| View | Mix of | Licence of the mix |
+|---|---|---|
+| 28 Peaks | 11 (breeze) + 23 (meadow wind, American Pipit) | CC BY-NC-SA 4.0 (pipit) |
+| 29 Eldora | 15 (Banff winter forest, raven) + 11 (breeze) | CC BY 4.0 |
+| 30 Continental Divide | 14 (Rocky Mountain wind and birds, Broad-tailed Hummingbird) + 2 (brook, Rocky Mountain NP) | CC BY-NC-SA 4.0 (hummingbird) |
+
+No ski lift or ski resort recording is in the library yet; Eldora uses winter mountain sounds.
 
 ## Gaps
 
