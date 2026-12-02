@@ -660,7 +660,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-12-02 (Pi session: item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-12-02 (Pi session: item 37 in progress, item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -909,6 +909,30 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    It does not touch the volume, so the taskbar speaker icon still sets it. **Lesson:** the mapper's sound (ofSoundPlayer, OpenAL) goes
    to whatever the PipeWire default sink is; `pactl` is not installed, so use `wpctl status` / `wpctl set-default <id>`.
    Played a test clip with `pw-play`; **whether it is loud enough in the room is for the user to judge.**
+37. [~] **IN PROGRESS (2026-12-02, Pi session): four user requests on branch `pi/compass-and-anim-speed` (local commit, not pushed).
+   The user gave permission to merge as soon as all four are tested.** Paused because the user power-cycled the Pi.
+   - (a) "add a small compass on the you are here dot": `LayerSource::drawMarker` draws four points behind the rings (north longer,
+     red; picture-up = north, the mapping's 90° turn carries it), plus an "N" in a black disc only with the home-screen words
+     (no text inside topics, MAP_SPEC rule).
+   - (b) "the animations were quite laggy": causes found: 1280x720 H.264 decoded and converted to RGB on the CPU
+     (`setPixelFormat(OF_PIXELS_RGB)`), uploaded each frame, and the FBO redrawn at 60 fps with mipmaps rebuilt every frame.
+     Fix 1 written: during an animation the FBO is redrawn only when `anim.isFrameNew()` (30/s); `isBusy()` still keeps the app
+     loop at 60 to poll the video. **Not yet measured.** Next ideas if still laggy: skip `refreshMipmaps()` while a video plays;
+     a 960x540 encode (`animations/make_slide_animations.py` has `W, H = 1280, 720`). Measure with scratchpad `measure.sh`
+     (runs a test binary on port 9100, sends /play via `osc.py`, logs heartbeat fps, CPU, and which GStreamer decoder was created;
+     `gst-inspect-1.0` is not installed, but gstreamer1.0-libav, -plugins-good/bad and video4linux2 are).
+   - (c) "make it so the sound loops": `loopSound()` starts the same clip again in the other player 1 s before the current one
+     ends (each clip has a 1 s fade in/out built in, so they overlap without a gap); `fadeOutSound()` clears `loopClip` and fades
+     both players. HOW_IT_WORKS "Slide sounds" still says each sound lasts about 10 s: update it.
+   - (d) "make it so text doesn't have to adjust live": the controller's slide `fit()` used to shrink the visible label one px at
+     a time with `update_idletasks()` (visitors saw it). Now `_slide_text_px()` measures on a hidden label, caches per
+     (text, w, h, sizes), and the visible text is set once at its final size; `_panel_wh` remembers the box size for new slides.
+   - **To finish:** build a test copy: `rsync -a` the oF app to the scratchpad, `rsync -a --checksum` the clone's `src/` over it,
+     `make JOBS=-j3 OF_ROOT=$HOME/openFrameworks` (it shares the oF core/addon objects; the core library was rebuilt 12-02 13:10;
+     a killed build's half-written addon .o files were deleted, so ofxPiMapper recompiles). Check the compass by scrot on HDMI-1,
+     measure animation fps before/after, listen to a loop, check slides on the touchscreen (no "does not fit" in the log). Then
+     update HOW_IT_WORKS, this item and FOR_CLOUD_SESSION, squash-free commit, push, PR, merge, `update_from_github.sh` (builds
+     the mapper), stop_all + status, backup_to_usb, and tell the user to relaunch.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be
