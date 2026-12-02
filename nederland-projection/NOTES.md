@@ -660,7 +660,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-12-02 (Pi session: item 37 done (compass, faster animations, looping sounds, steady slide text, HDMI sound after a reboot), item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-12-02 (Pi session: item 38 in progress, GPU colour conversion and 2x shorter animations. Item 37 done (compass, faster animations, looping sounds, steady slide text, HDMI sound after a reboot), item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -932,6 +932,17 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      `/proc/asound/card1/eld#0` (monitor_name blank) is how to tell the projector is not answering. The standard CEA 720p mode
      (74.25 MHz) instead of the CVT one made no difference. The slide clips are quiet (mean -30 dB) but fine at projector max volume.
      The user does not want test beeps played.
+38. [~] **IN PROGRESS (2026-12-02, Pi session): more animation speed, branch `pi/anim-gpu-yuv`. NOT tested yet.**
+   User: "try to find more ways to reduce lag. use resolution as a last resort" and "make the animations go faster so they load
+   much quicker strictly from a duration perspective".
+   - Found: during an animation the GStreamer thread `vqueue:src` used 100% of one core (decoding is already hardware, v4l2), i.e.
+     the RGB conversion. Change: `LayerSource` opens clips as NV12 and `drawAnimYuv()` converts to RGB in a GLSL 1.20 shader
+     (BT.601 limited range; fixed-function renderer, rect or 2D textures; Y = LUMINANCE, UV = LUMINANCE_ALPHA). Falls back to RGB
+     by itself if NV12 does not load, the shader fails, or no frame arrives within 2 s (logged).
+   - Durations: all 18 `animations/*/loop.mp4` re-encoded at 2x (every second frame, 30 fps, crf 14): 7.6-9.9 s -> 3.8-5.0 s;
+     last frames match the old ones within encoder noise. `make_slide_animations.py` has `SPEED = 2.0` so a rebuild matches.
+   - **To do:** build a test copy, check `animations: NV12 frames ...` in the log, colours right (compare with the still at the
+     end of a clip), measure CPU vs item 37 (about 115%), user looks at it, then PR, merge, update, stop_all, backup.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

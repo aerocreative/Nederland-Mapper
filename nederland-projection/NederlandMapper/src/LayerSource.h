@@ -91,6 +91,16 @@ private:
 	std::string animDir;
 	int animView = -1;
 	bool animHasFrame = false;   // false until the first decoded frame: draw nothing (frames start dark)
+	// Frames come as NV12 (brightness + colour planes) and a small shader turns them into
+	// RGB on the GPU; converting to RGB in GStreamer took a whole CPU core. If NV12 does not
+	// work (no shader, or no frame arrives), animYuv goes false and RGB is used from then on.
+	bool animYuv = true;
+	float animStarted = 0.0f;
+	std::string animPath;
+	ofShader yuvShader;
+	int yuvShaderTarget = 0;     // texture target the shader was built for (0 = not built)
+	bool drawAnimYuv(float alpha);
+	bool openAnimation(const std::string & path);
 	float animDeadline = 0.0f;   // stop by then even if the player never reports the end
 
 	// Slide sound. Two players so the old one can fade out while the new one fades in.
