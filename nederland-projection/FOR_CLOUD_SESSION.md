@@ -62,6 +62,15 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
    on the timeline, and automatic updates after a reboot.
    On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
 
+### 2026-12-02, later (Pi session): compass, faster animations, looping sounds, steady slide text
+
+- Merged from `pi/compass-and-anim-speed`; NOTES.md item 37 has the details. The updater rebuilds the mapper.
+- `LayerSource`: a small compass behind the "You are here" dot (red north point; "N" only on the home screen); during an animation
+  the picture is redrawn only when a new video frame arrives (the user found the videos "quite a bit faster"); each slide sound
+  repeats with no gap until the slide is left.
+- `nederland_control.py`: slide text is sized on a hidden label first, so it appears at its final size.
+- `scripts/start_all.sh`: if no HDMI sound output shows up, it restarts WirePlumber once and looks again.
+
 ### 2026-12-02 (Pi session): sound to the projector
 
 - The slide sounds went to the headphone jack. The Pi now sends them to the projector (HDMI0). `scripts/start_all.sh` sets the

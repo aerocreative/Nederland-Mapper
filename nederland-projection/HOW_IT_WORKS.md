@@ -85,8 +85,9 @@ picture, run the script again** or the slides will show the old one. You can als
 ## Slide sounds (V4)
 
 When a visitor taps Next onto a slide, its sound plays with its animation: birds, a creek, wind, an elk
-bugle or a quiet town. Each one fades in, lasts about 10 seconds and fades out. Leaving the slide fades
-it out within a second. The live temperature slides are silent.
+bugle or a quiet town. Each clip is about 10 seconds long and repeats with no gap for as long as the
+slide stays up (the next repeat starts during the last second, while the clip fades out). Leaving the
+slide fades it out within a second. The live temperature slides are silent.
 
 - The sounds are `~/nederland-projection/audio/<view>_<name>.ogg`. The updater copies them from `audio/`
   in the repo. A view with no file is silent. To change one, rebuild it with `audio/make_slide_sounds.py`
