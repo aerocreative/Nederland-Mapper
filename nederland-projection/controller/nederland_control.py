@@ -522,6 +522,9 @@ class ControllerApp:
         self._loading_text = self.ui("loading")
         self._fonts_px = {}           # (px, bold) -> Font, for text shrunk to fit
         self._fit_cache = {}          # tile size + language -> fitted fonts
+        self._text_px = {}            # (text, width, height, sizes) -> slide text size that fits
+        self._panel_wh = None         # last known slide text box size, so a new slide fits at once
+        self._measure = None          # hidden label used to size slide text off screen
         self._home_lang = None        # home screen controls, placed by _place_home_controls()
         self._dots = 0
 
@@ -736,6 +739,29 @@ class ControllerApp:
             if all(self._fits(t, f, max_w, max_h) for t in texts):
                 return f
         return self._font(min_px, True)
+
+    def _slide_text_px(self, text, w, h, sizes, layer):
+        """Largest slide text size (px) in sizes=(first, smallest) at which `text`
+        wrapped at w is no taller than h. Measured on a label that is never shown."""
+        key = (text, w, h, sizes)
+        if key in self._text_px:
+            return self._text_px[key]
+        if self._measure is None:
+            mfont = tkfont.Font(font=self.fonts["body"])
+            self._measure = (tk.Label(self.root, font=mfont, justify="left", anchor="nw"), mfont)
+        lbl, mfont = self._measure
+        lbl.configure(text=text, wraplength=w)
+        first, smallest = sizes
+        for px in range(first, smallest - 1, -1):
+            mfont.configure(size=-px)
+            lbl.update_idletasks()
+            if lbl.winfo_reqheight() <= h:
+                break
+        else:
+            print(f"[controller] slide text does not fit even at {smallest}px: "
+                  f"{layer['title']['en']!r} / {text[:40]!r}", file=sys.stderr)
+        self._text_px[key] = px
+        return px
 
     def _tile_fit(self, w, h):
         """Fonts for a w x h tile: the same for every tile, as big as fits."""
@@ -1233,28 +1259,32 @@ class ControllerApp:
         key_cv.bind("<Configure>", lambda _e: self._draw_key(key_cv, state["key"]))
 
         def fit(_event=None):
-            """Largest text size at which the whole slide fits (no scrolling)."""
+            """Show the slide text at the largest size at which it all fits (no
+            scrolling). The size is found on a hidden label and remembered, so the
+            visible text appears once at its final size and never shrinks live."""
             if not state["has_text"]:
                 return
-            w = panel.winfo_width() - 2 * self.pad
-            h = panel.winfo_height() - 2 * self.pad
+            pw, ph = panel.winfo_width(), panel.winfo_height()
+            if pw >= 100 and ph >= 100:
+                self._panel_wh = (pw, ph)
+            elif self._panel_wh:
+                pw, ph = self._panel_wh            # not laid out yet: same size as last time
+            else:
+                return                             # first slide ever: wait for <Configure>
+            w = pw - 2 * self.pad
+            h = ph - 2 * self.pad
             if frame.timeline is not None:
                 h -= TIMELINE_H + self.pad
             elif state["key"]:
                 h -= self._key_height(len(state["key"])) + self.pad
             if w < 50 or h < 30:
                 return
-            txt.configure(wraplength=w)
-            first, smallest = state["sizes"]
-            for px in range(first, smallest - 1, -1):
+            px = self._slide_text_px(state["body"], w, h, state["sizes"], layer)
+            if frame.fit_px != px or txt.cget("text") != state["body"]:
                 body_font.configure(size=-px)
-                txt.update_idletasks()
-                if txt.winfo_reqheight() <= h:
-                    break
-            else:
-                print(f"[controller] slide text does not fit even at {smallest}px: "
-                      f"{layer['title']['en']!r} / {txt.cget('text')[:40]!r}", file=sys.stderr)
+                txt.configure(wraplength=w, text=state["body"])
             frame.fit_px = px
+        frame.fit_px = None
         panel.bind("<Configure>", fit)
 
         def show_page(i):
@@ -1297,7 +1327,7 @@ class ControllerApp:
                     if "{now}" in body:
                         body = body.replace("{now}", live_summary(lang))
                 key, sizes = slide.get("key") or [], (self.body_px, FIT_MIN_PX)
-            state.update(key=key, sizes=sizes, has_text=body is not None)
+            state.update(key=key, sizes=sizes, has_text=body is not None, body=body or "")
 
             for px in range(-self.fonts["head"].cget("size"), 17, -1):   # heading on one line
                 if self._font(px, True).measure(head) <= self.width - 2 * self.pad:
@@ -1314,7 +1344,8 @@ class ControllerApp:
                 elif key:
                     key_cv.configure(height=self._key_height(len(key)))
                     key_cv.pack(side="bottom", fill="x", padx=self.pad, pady=(0, self.pad))
-                txt.configure(text=body)
+                txt.configure(text="")                 # fit() puts it in at its final size
+                frame.fit_px = None
                 txt.pack(fill="both", expand=True, padx=self.pad, pady=self.pad)
                 fit()
             self.root.after_idle(lambda: key_cv.winfo_exists() and self._draw_key(key_cv, state["key"]))

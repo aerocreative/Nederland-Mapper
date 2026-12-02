@@ -94,9 +94,12 @@ private:
 	float animDeadline = 0.0f;   // stop by then even if the player never reports the end
 
 	// Slide sound. Two players so the old one can fade out while the new one fades in.
-	struct Sound { ofSoundPlayer player; float level = 0.0f; float goal = 0.0f; };
+	struct Sound { ofSoundPlayer player; float level = 0.0f; float goal = 0.0f; bool handedOn = false; };
 	Sound sounds[2];
 	int soundNow = 0;            // the one that belongs to the current slide
+	std::string loopClip;        // the current slide's sound, played again and again while it is up
+	bool startSound(const std::string & clip);
+	void loopSound();
 	std::string audioDir;
 	bool muted = false;
 	float soundFadeSeconds = 1.0f;
