@@ -59,7 +59,7 @@ CONTOUR_INK = (120, 95, 65)                    # contour labels
 PEAK = (235, 245, 255)
 ROCK, TUNDRA, SNOW = (150, 100, 55), (75, 52, 30), (245, 248, 255)   # view 28, from LANDFIRE classes
 HIGH_FT = 12000                                # view 28 shows peaks this high and up
-CONTOUR_FT = 1000                              # home screen contour interval (user, 2026-12-02)
+CONTOUR_FT = 500                               # home screen contour interval (user, 2026-12-02)
 CONTOUR = (155, 135, 110)                      # light brown, under everything else
 
 # Home screen: (OSM name, OSM key the element must have, label, symbol, label side).
@@ -274,11 +274,18 @@ def view_home():
     b = draw_runs(small(b), on_dark=False, width=1.4)
     b = big(b).convert("RGBA")
     d = ImageDraw.Draw(b)
+    # One label per level, on its longest line, at the spot farthest from names, runs and other labels.
+    busy = [find(n, k) for n, k, *_ in LANDMARKS] + [p for r in runs() for p in r[0][::4]]
     done = set()
-    for ft, pts in sorted(lines, key=lambda l: -len(l[1])):   # one label per level, on its longest line
-        if ft not in done:
-            done.add(ft)
-            label(b, pts[len(pts) // 2], f"{ft:,} ft", "c", 0, color=CONTOUR_INK, size=11)
+    for ft, pts in sorted(lines, key=lambda l: -len(l[1])):
+        if ft in done:
+            continue
+        done.add(ft)
+        W, H = OUT_W * SS, OUT_H * SS
+        ok = [p for p in pts[::3] if 0.04 * W < p[0] < 0.96 * W and 0.04 * H < p[1] < 0.96 * H] or pts
+        spot = max(ok, key=lambda p: min(((p[0] - q[0]) / STRETCH) ** 2 + (p[1] - q[1]) ** 2 for q in busy))
+        busy.append(spot)
+        label(b, spot, f"{ft:,} ft", "c", 0, color=CONTOUR_INK, size=11)
     for pts in lifts():
         line(d, pts, (120, 120, 120), 0.8)
     dashed(d, divide(), (95, 95, 95), 1.2, 7, 4)
