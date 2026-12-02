@@ -95,7 +95,7 @@ Reference: Nederland town center (39.9614, -105.5108) is fx = 0.744, fy = 0.369,
 | 25 | `25 Glacier - 1960/25_glacier_1960.png` | cloud session | Water, glacier timeline (1960) |
 | 26 | `26 Glacier - 1973/26_glacier_1973.png` | cloud session | Water, glacier timeline (1973) |
 | 27 | `27 Glacier - 1999/27_glacier_1999.png` | cloud session | Water, glacier timeline (1999) and the three slides after it |
-| 28 | `28 Mountains - Peaks/28_mountains_peaks.png` | cloud session, `make_ski_landmarks.py` (OSM) | Mountains, the Indian Peaks |
+| 28 | `28 Mountains - Peaks/28_mountains_peaks.png` | cloud session, `make_ski_landmarks.py` (OSM peaks on LANDFIRE rock, tundra and snow from picture 1) | Mountains, the Indian Peaks |
 | 29 | `29 Mountains - Eldora/29_mountains_eldora.png` | cloud session (OSM) | Mountains, Eldora ski area |
 | 30 | `30 Mountains - Divide/30_mountains_divide.png` | cloud session (OSM) | Mountains, the Continental Divide |
 

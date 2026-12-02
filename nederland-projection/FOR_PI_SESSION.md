@@ -7,7 +7,7 @@ Installed by the updater; it rebuilds the mapper (views 28-30 added, `layers.res
   they should read normally on the model. Tell the user if any name is unreadable or sits under the plate.
 - **Menu:** Tiles, Circles and the layout switcher are gone; the picture bars are the only menu.
   `~/.config/nederland/ui_layout` is no longer read and can be deleted.
-- New topic 6 Mountains (views 28 peaks, 29 Eldora, 30 Continental Divide). Its bar has no photo yet (drawn ridgelines);
+- New topic 6 Mountains and Skiing (views 28 peaks, 29 Eldora, 30 Continental Divide). Its bar has no photo yet (drawn ridgelines);
   the user may add `button-pictures/6 Mountains.jpg`.
 - View 13 (land that fills Barker) now shows Eldora's ski runs in white; its animation was rebuilt. Views 24-27 show
   North and South Arapaho Peak as two small triangles.

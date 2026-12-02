@@ -8,7 +8,8 @@
   0  Home screen: white, Eldora's runs in trail-sign colours, lifts, the Divide, and
      LANDMARKS with their names. Names are allowed on the home screen only (user,
      2026-12-02), like the mapper's "You are here" plate there.
-  28 Mountains - Peaks      named peaks of 12,000 ft and higher; the three highest larger
+  28 Mountains - Peaks      bare rock, tundra and snow (LANDFIRE, via picture 1) and the
+                            named peaks of 12,000 ft and higher; the three highest larger
   29 Mountains - Eldora     Eldora's downhill and Nordic runs and lifts
   30 Mountains - Divide     the Continental Divide, the land on each side tinted
 
@@ -55,6 +56,7 @@ DIVIDE = (255, 205, 60)
 WEST, EAST = (18, 42, 95), (80, 52, 18)        # land draining to the Pacific / to the Gulf of Mexico
 INK = (25, 25, 25)                             # home screen symbols and names
 PEAK = (235, 245, 255)
+ROCK, TUNDRA, SNOW = (150, 100, 55), (75, 52, 30), (245, 248, 255)   # view 28, from LANDFIRE classes
 HIGH_FT = 12000                                # view 28 shows peaks this high and up
 
 # Home screen: (OSM name, OSM key the element must have, label, symbol, label side).
@@ -231,7 +233,15 @@ def view_home():
 
 
 def view_peaks():
-    b = big(Image.new("RGB", (OUT_W, OUT_H)))
+    """LANDFIRE's bare rock (brown), alpine tundra (dim brown) and snow and ice (white),
+    taken from the foliage picture (view 1), with the peaks on top."""
+    from make_story_pictures import FOLIAGE, classify, mask_of, source   # lazy: that module imports this one
+    names = list(FOLIAGE)
+    idx = classify(source(1), [FOLIAGE[n] for n in names])
+    img = Image.new("RGB", (OUT_W, OUT_H))
+    for name, color in (("tundra", TUNDRA), ("rock", ROCK), ("snow", SNOW)):
+        img.paste(color, mask=mask_of(idx, {names.index(name)}))
+    b = big(img)
     d = ImageDraw.Draw(b)
     for i, (ft, _name, p) in enumerate(peaks(HIGH_FT)):
         top = i < 3

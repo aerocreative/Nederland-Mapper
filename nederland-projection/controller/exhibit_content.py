@@ -481,7 +481,7 @@ TOPICS = [
     {
         "id": 6,
         "color": "#9682c8",
-        "title": T("Mountains", "Montañas"),
+        "title": T("Mountains and Skiing", "Montañas y esquí"),
         "short": T("Peaks, ski runs and the Divide", "Cumbres, pistas y la Divisoria"),
         "slides": [
             {"view": 28,
@@ -496,7 +496,10 @@ TOPICS = [
                  "cercanas llevan nombres de pueblos indígenas, como Apache, Navajo "
                  "y Arikaree."),
              "key": [K("#ebf5ff", "The three highest peaks", "Las tres cumbres más altas", "dot"),
-                     K("#96a0af", "Other peaks over 12,000 feet", "Otras cumbres de más de 12,000 pies", "dot")]},
+                     K("#96a0af", "Other peaks over 12,000 feet", "Otras cumbres de más de 12,000 pies", "dot"),
+                     K("#966437", "Bare rock", "Roca desnuda"),
+                     K("#4b341e", "Alpine tundra", "Tundra alpina"),
+                     K("#f5f8ff", "Snow and ice", "Nieve y hielo")]},
             {"view": 29,
              "head": T("Eldora ski area", "La estación de esquí Eldora"),
              "text": T(
@@ -529,6 +532,8 @@ TOPICS = [
             "from": [
                 T("Peaks, ski runs, lifts and the Continental Divide on the model: OpenStreetMap contributors.",
                   "Cumbres, pistas, telesillas y la Divisoria Continental en el modelo: colaboradores de OpenStreetMap."),
+                T("Rock, tundra and snow: LANDFIRE, U.S. Geological Survey and U.S. Forest Service.",
+                  "Roca, tundra y nieve: LANDFIRE, Servicio Geológico y Servicio Forestal de EE. UU."),
                 T("Peak names and heights: Wikipedia, Indian Peaks Wilderness and North Arapaho Peak.",
                   "Nombres y alturas de las cumbres: Wikipedia, Indian Peaks Wilderness y North Arapaho Peak."),
                 T("Eldora's history and size: Wikipedia, Eldora Mountain Resort.",
