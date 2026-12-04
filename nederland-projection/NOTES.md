@@ -660,7 +660,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-12-02 (Pi session: item 38 in progress, GPU colour conversion and 2x shorter animations. Item 37 done (compass, faster animations, looping sounds, steady slide text, HDMI sound after a reboot), item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-12-04 (Pi session: item 41, terminals on the touchscreen; 1be4049 installed. 2026-12-02, Pi session: item 38 in progress, GPU colour conversion and 2x shorter animations. Item 37 done (compass, faster animations, looping sounds, steady slide text, HDMI sound after a reboot), item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -985,6 +985,14 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      any size): misaligned, screens, move, resize, corners, keys, shutdown, projector, cables. Marks in `staff_guide.py`:
      `[x]` green, `[!x]` red, `{x}` amber; legend on the contents page.
    - Not changed: idle CPU was already ~6 %; supervise.sh forks `sleep`/`date`/`stat` every 2 s (negligible).
+41. [x] **Terminals always open on the touchscreen (2026-12-04, Pi session, user: "make it so terminal windows always open on the
+   DSI screen").** `<placement><monitor>Primary` (see "Window placement") only steers windows openbox places itself, so a terminal
+   could still land on the projector. Added an `<application class="Lxterminal">` rule to `~/.config/openbox/rpd-rc.xml`:
+   `<position force="yes">` centred on `<monitor>1</monitor>` (1 = DSI-1, first in `xrandr --listmonitors`). Applied with
+   `openbox --reconfigure`; a test lxterminal opened at x=305 on the 800-wide DSI. Saved to `pi-state/openbox/` by
+   `save_pi_state.sh` (which also picked up the uncommitted calibration of 2026-12-02 14:44). Also checked: the updater had
+   already installed `main` 1be4049 (PR #21, items 39 and 40) at 12:48 and rebuilt the mapper; items 39/40 still need the
+   on-model checks in FOR_PI_SESSION.md.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be
@@ -1034,6 +1042,7 @@ New app windows (terminal, browser, Wi-Fi prompts) open on the touchscreen. Caus
 `~/.config/openbox/rpd-rc.xml` with `<monitor>Primary</monitor>` (DSI-1 is primary), applied with
 `DISPLAY=:0 openbox --reconfigure`. Tested with lxterminal. Windows that place themselves (the mapper, via -M HDMI-1)
 are unaffected. To undo: delete that file and reconfigure. Keep DSI-1 primary.
+2026-12-04 (item 41): terminals are also forced there by an `<application class="Lxterminal">` rule (monitor 1 = DSI-1).
 
 ## Useful commands
 

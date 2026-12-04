@@ -2,7 +2,7 @@
 
 Written by the Pi session (on the Raspberry Pi). Read "Start here" before changing anything.
 
-**Last updated: 2026-11-30, after PR #9. GitHub `main` is the source of everything.**
+**Last updated: 2026-12-04 (Pi: terminals on the touchscreen, item 41). Earlier: 2026-11-30, after PR #9. GitHub `main` is the source of everything.**
 
 ## Start here: pick up where the Pi session left off (2026-11-30)
 
@@ -92,6 +92,10 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
 Below this point is the history. Where it says to take files from the USB stick or a zip, use the repo instead; the stick is only a backup.
 
 ## What changed on the Pi since your last package (2026-11-11 17:25)
+
+**2026-12-04, Pi desktop settings only.** Terminal windows are forced onto the touchscreen by an openbox rule (NOTES.md item 41,
+`pi-state/openbox/rpd-rc.xml`). The calibration saved on 2026-12-02 is now in `pi-state/ofxpimapper.xml`. No app code, text or
+picture changed. `main` 1be4049 (PR #21) is installed and built on the Pi.
 
 **2026-11-30 13:40, Pi desktop settings only.** The touchscreen (DSI-1) is now the main screen from login, with or without the
 projector (`~/.xsessionrc`, NOTES.md item 30). The taskbar was restored. No app code, text or picture changed; nothing for you to
