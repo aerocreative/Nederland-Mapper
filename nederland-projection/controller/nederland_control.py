@@ -53,14 +53,22 @@ except ImportError:       # without it the bars show a drawn placeholder scene
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from exhibit_content import TOPICS as LAYERS    # noqa: E402
 from staff_guide import GUIDE                   # noqa: E402
+from guide_diagrams import DRAW as GUIDE_DIAGRAMS   # noqa: E402
 from glacier_timeline import GlacierTimeline
 
 # Staff guide (staff_guide.py): shown after every start, before the visitor menu.
 GUIDE_AT_LAUNCH = True
 GUIDE_TIMEOUT_S = 120       # untouched this long -> the exhibit starts by itself (0 = never)
-GUIDE_PX = (22, 15)         # guide text: preferred and smallest size (px)
+GUIDE_PX = 19               # guide text size (px); one size, so the text never resizes on screen
 GUIDE_HOLD_MS = 3000        # hold a finger on the home title this long to open the guide
 GUIDE_ACCENT = "#c9d6cf"
+# Colour code of the staff guide (staff_guide.py marks): green = press or tap, red = never
+# press, amber = check or wait. Dark text on green and red keys; amber is used as text colour.
+GUIDE_GO = "#7cc68a"
+GUIDE_STOP = "#f07a6e"
+GUIDE_LOOK = "#e8b84a"
+GUIDE_DARK = "#0b100e"
+GUIDE_MARK = re.compile(r"\[(!?)(.+?)\]|\{(.+?)\}")
 
 IDLE_LAYER = 0
 
@@ -87,6 +95,7 @@ UI = {
         "done": "Done  ✓",
         "sources": "Sources",
         "sources_more": "Official websites",
+        "sources_sounds": "Sounds",
         "switch_lang": "Español",          # the button shows the OTHER language
         "sound_on": "Sound on", "sound_off": "Sound off",   # shows the current state
         "live_now": "Latest readings ({time}): {lo}°F to {hi}°F.",
@@ -105,6 +114,7 @@ UI = {
         "done": "Listo  ✓",
         "sources": "Fuentes",
         "sources_more": "Sitios oficiales",
+        "sources_sounds": "Sonidos",
         "switch_lang": "English",
         "sound_on": "Sonido sí", "sound_off": "Sonido no",
         "live_now": "Últimas lecturas ({time}): de {lo}°F a {hi}°F.",
@@ -748,6 +758,18 @@ class ControllerApp:
         self._text_px[key] = px
         return px
 
+    def _fixed_heading(self, frame):
+        """A slide heading in a row of fixed height. A long heading is set smaller to stay on
+        one line; without the fixed row that would change the height of the text box below,
+        and the slide text would be sized again after it was already on screen."""
+        row = tk.Frame(frame, bg=BG)
+        row.pack(fill="x", padx=self.pad, pady=(self.pad // 2, self.pad // 2))
+        heading = tk.Label(row, font=self.fonts["head"], fg=TEXT, bg=BG, anchor="w", justify="left", text="Ag")
+        row.configure(height=heading.winfo_reqheight())
+        row.pack_propagate(False)
+        heading.pack(fill="both", expand=True)
+        return heading
+
     def _header(self, parent, title, subtitle, accent=None, exit_button=False):
         hdr = tk.Frame(parent, bg=BG)
         hdr.pack(fill="x", padx=self.pad, pady=(self.pad, self.pad // 2))
@@ -1091,7 +1113,8 @@ class ControllerApp:
         color = layer["color"]
         slides = layer["slides"]
         sources = layer.get("sources") or {}
-        total = len(slides) + (1 if sources else 0)
+        sounds = sources.get("sounds") or []      # their own page after Sources (too long to share one)
+        total = len(slides) + (1 if sources else 0) + (1 if sounds else 0)
 
         # Top bar. Home and the language button are at opposite ends.
         top = tk.Frame(frame, bg=BG)
@@ -1129,8 +1152,7 @@ class ControllerApp:
         next_btn.base_bg = color
         next_btn.configure(bg=color, fg="#0b100e")
 
-        heading = tk.Label(frame, font=self.fonts["head"], fg=TEXT, bg=BG, anchor="w", justify="left")
-        heading.pack(fill="x", padx=self.pad, pady=(self.pad // 2, self.pad // 2))
+        heading = self._fixed_heading(frame)
         panel = tk.Frame(frame, bg=PANEL)
         panel.pack(fill="both", expand=True, padx=self.pad)
         panel.pack_propagate(False)
@@ -1178,7 +1200,11 @@ class ControllerApp:
             start_year, playing = show_page.resume or (None, True)   # set by a language switch
             show_page.resume = None
             on_sources = i >= len(slides)
-            if on_sources:
+            if on_sources and sounds and i == total - 1:
+                head = self.ui("sources_sounds")
+                body = "\n".join("•  " + (s.get(lang) or s["en"]) for s in sounds)
+                key, sizes = [], SOURCES_PX
+            elif on_sources:
                 head = self.ui("sources")
                 parts = []
                 for group, title in (("from", None), ("more", "sources_more")):
@@ -1238,7 +1264,7 @@ class ControllerApp:
             prev_btn.base_bg = PANEL if i > 0 else BG      # first slide: no Back button
             prev_btn.configure(fg=TEXT if i > 0 else BG, bg=prev_btn.base_bg)
             next_btn.command = (lambda: show_page(i + 1)) if not last else (lambda: self.show_home(send=True))
-            label = "done" if last else "to_sources" if (sources and i == total - 2) else "next"
+            label = "done" if last else "to_sources" if (sources and i == len(slides) - 1) else "next"
             next_btn.configure(text=self.ui(label))
             next_btn.grid_configure(ipadx=(widest - self.fonts["nav"].measure(self.ui(label))) // 2 + 2 * self.pad)
 
@@ -1292,7 +1318,7 @@ class ControllerApp:
         top = tk.Frame(frame, bg=BG)
         top.pack(fill="x", padx=self.pad, pady=(self.pad, 0))
         start_btn = self._guide_button(top, "Start the exhibit  ›", start,
-                                       bg=GUIDE_ACCENT, fg="#0b100e")
+                                       bg=GUIDE_ACCENT, fg=GUIDE_DARK)
         start_btn.pack(side="right")
         if part is not None:
             self._guide_button(top, "☰  Contents", lambda: self.show_guide()).pack(side="left")
@@ -1319,43 +1345,50 @@ class ControllerApp:
         where.grid(row=0, column=1)
         next_btn.grid(row=0, column=2, sticky="e")
         next_btn.base_bg = color
-        next_btn.configure(bg=color, fg="#0b100e")
+        next_btn.configure(bg=color, fg=GUIDE_DARK)
 
-        heading = tk.Label(frame, fg=TEXT, bg=BG, anchor="w", justify="left")
-        heading.pack(fill="x", padx=self.pad, pady=(self.pad // 2, self.pad // 2))
+        heading = self._fixed_heading(frame)
         panel = tk.Frame(frame, bg=PANEL)
         panel.pack(fill="both", expand=True, padx=self.pad)
-        panel.pack_propagate(False)
-        body_font = tkfont.Font(family=self.family, size=-GUIDE_PX[0])
-        txt = tk.Label(panel, font=body_font, fg=TEXT, bg=PANEL, anchor="nw", justify="left")
-        txt.pack(fill="both", expand=True, padx=self.pad, pady=self.pad)
+        panel.columnconfigure(0, weight=1)
+        panel.rowconfigure(0, weight=1)
+        txt = self._guide_text(panel)
+        cv = tk.Canvas(panel, bg=PANEL, highlightthickness=0, bd=0)
+        colors = {"fg": TEXT, "muted": MUTED, "go": GUIDE_GO, "stop": GUIDE_STOP, "look": GUIDE_LOOK,
+                  "dark": GUIDE_DARK, "panel": PANEL, "font": self.family, "px": GUIDE_PX - 4}
 
-        def fit(_event=None):
-            w = panel.winfo_width() - 2 * self.pad
-            h = panel.winfo_height() - 2 * self.pad
-            if w < 50 or h < 30:
-                return
-            txt.configure(wraplength=w)
-            for px in range(GUIDE_PX[0], GUIDE_PX[1] - 1, -1):
-                body_font.configure(size=-px)
-                txt.update_idletasks()
-                if txt.winfo_reqheight() <= h:
-                    break
-            else:
-                print(f"[controller] guide text does not fit even at {GUIDE_PX[1]}px: "
-                      f"{sec['title']!r} / {txt.cget('text')[:40]!r}", file=sys.stderr)
-            frame.fit_px = px
-        panel.bind("<Configure>", fit)
+        def draw(_event=None):
+            cv.delete("all")
+            if frame.diagram and cv.winfo_width() > 50:
+                GUIDE_DIAGRAMS[frame.diagram](cv, cv.winfo_width(), cv.winfo_height(), colors)
+        cv.bind("<Configure>", draw)
+
+        def check_fit(_event=None):
+            """The text has one size; a page that is too long is cut off, so say so in the log."""
+            seen = txt.winfo_height()
+            if seen > 50 and (txt.count("1.0", "end", "update", "ypixels") or 0) > seen:
+                print(f"[controller] guide text does not fit: {sec['title']!r} / {heading.cget('text')!r}",
+                      file=sys.stderr)
+        txt.bind("<Configure>", check_fit)
 
         def show_page(i):
             frame.part, frame.page = part, i
-            head, body = pages[i]
+            head, body, *diagram = pages[i]
+            frame.diagram = diagram[0] if diagram else None
             for px in range(-self.fonts["head"].cget("size"), 17, -1):
                 if self._font(px, True).measure(head) <= self.width - 2 * self.pad:
                     break
             heading.configure(text=head, font=self._font(px, True))
-            txt.configure(text=body)
-            fit()
+            self._guide_fill(txt, body)
+            # The drawing takes the right 44% of the panel; without one the text has it all.
+            if frame.diagram:
+                panel.columnconfigure(1, weight=0, minsize=int(self.width * 0.44))
+                cv.grid(row=0, column=1, sticky="nsew", padx=(0, self.pad), pady=self.pad)
+                draw()
+            else:
+                panel.columnconfigure(1, weight=0, minsize=0)
+                cv.grid_remove()
+            self.root.after_idle(check_fit)
             where.configure(text=f"Part {part + 1} of {len(GUIDE)}  ·  {sec['title']}\n"
                                  + "  ".join("●" if k == i else "○" for k in range(len(pages))))
             if i > 0:
@@ -1372,21 +1405,60 @@ class ControllerApp:
                 next_btn.command, label = start, "Start  ✓"
             next_btn.configure(text=label)
 
+        frame.diagram = None
         show_page(max(0, min(page, len(pages) - 1)))
         return frame
 
+    def _guide_text(self, parent):
+        """Read-only text box for a guide page, with the colour marks of staff_guide.py as tags."""
+        body = (self.family, -GUIDE_PX)
+        bold = (self.family, -GUIDE_PX, "bold")
+        txt = tk.Text(parent, font=body, fg=TEXT, bg=PANEL, wrap="word", bd=0, highlightthickness=0,
+                      padx=0, pady=0, cursor="none" if not self.admin else "", takefocus=0,
+                      spacing1=3, spacing2=3, spacing3=3)
+        txt.grid(row=0, column=0, sticky="nsew", padx=self.pad, pady=self.pad)
+        txt.tag_configure("go", background=GUIDE_GO, foreground=GUIDE_DARK, font=bold)
+        txt.tag_configure("stop", background=GUIDE_STOP, foreground=GUIDE_DARK, font=bold)
+        txt.tag_configure("look", foreground=GUIDE_LOOK, font=bold)
+        return txt
+
+    @staticmethod
+    def _guide_fill(txt, text):
+        """Puts `text` in the box: [x] green key, [!x] red key, {x} amber words."""
+        txt.configure(state="normal")
+        txt.delete("1.0", "end")
+        pos = 0
+        for m in GUIDE_MARK.finditer(text):
+            txt.insert("end", text[pos:m.start()])
+            if m.group(3) is not None:
+                txt.insert("end", m.group(3), "look")
+            else:
+                # Non-breaking spaces keep a key in one piece and give it a little padding.
+                txt.insert("end", "\u00a0" + m.group(2).replace(" ", "\u00a0") + "\u00a0",
+                           "stop" if m.group(1) else "go")
+            pos = m.end()
+        txt.insert("end", text[pos:])
+        txt.configure(state="disabled")
+
     def _guide_contents(self, frame):
-        """First page of the guide: what it is and the four parts as big buttons."""
+        """First page of the guide: the colour code and the four parts as big buttons."""
         frame.part, frame.page = None, 0
         tk.Label(frame, text="Four parts. Tap one to read it.",
                  font=self.fonts["head"], fg=TEXT, bg=BG, anchor="w", justify="left",
                  wraplength=self.width - 2 * self.pad).pack(fill="x", padx=self.pad,
                                                              pady=(self.pad, 0))
-        note = (f"The exhibit starts by itself if nobody touches this screen for "
-                f"{GUIDE_TIMEOUT_S // 60} minutes." if GUIDE_TIMEOUT_S else "")
-        tk.Label(frame, text=note, font=self.fonts["status"], fg=MUTED, bg=BG, anchor="w",
-                 justify="left", wraplength=self.width - 2 * self.pad).pack(
-            fill="x", padx=self.pad, pady=(self.pad // 3, self.pad // 2))
+        legend = tk.Frame(frame, bg=BG)
+        legend.pack(fill="x", padx=self.pad, pady=(self.pad // 2, self.pad // 2))
+        if GUIDE_TIMEOUT_S:
+            tk.Label(legend, text=f"Starts by itself after {GUIDE_TIMEOUT_S // 60} min", font=self.fonts["status"],
+                     fg=MUTED, bg=BG).pack(side="right")
+        bold = (self.family, -GUIDE_PX, "bold")
+        for chip, bg, fg, meaning in (("3", GUIDE_GO, GUIDE_DARK, "press or tap"),
+                                      ("q", GUIDE_STOP, GUIDE_DARK, "never press"),
+                                      ("Wait", PANEL, GUIDE_LOOK, "check or wait")):
+            tk.Label(legend, text=f" {chip} ", font=bold, bg=bg, fg=fg).pack(side="left")
+            tk.Label(legend, text=meaning, font=(self.family, -GUIDE_PX), bg=BG, fg=TEXT).pack(
+                side="left", padx=(self.pad // 2, self.pad * 2))
         grid = tk.Frame(frame, bg=BG)
         grid.pack(fill="both", expand=True, padx=self.pad, pady=(0, self.pad))
         cols = 1 if self.portrait else 2

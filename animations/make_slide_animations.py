@@ -15,8 +15,9 @@ lines, and slow shimmers. Colours are back to the key's by the last frame.
     python3 animations/make_slide_animations.py --only 15 16  # some views
     python3 animations/make_slide_animations.py --frames-only # skip ffmpeg
 
-Writes animations/<view>_<name>/frames/0000.png ... and loop.mp4, then checks the
-output and prints PASS/FAIL lines (exit 1 on any FAIL).
+Writes animations/<view>_<name>/frames/0000.png ... and loop.mp4, plus anim0.png ... and
+anim.txt: the same plan as data pictures, which the mapper turns into frames on the GPU (the
+video is only its fallback). Then checks the output and prints PASS/FAIL lines (exit 1 on any FAIL).
 Needs Python 3, Pillow, numpy and ffmpeg/ffprobe. No network.
 """
 import argparse
@@ -227,6 +228,68 @@ class Plan:
             a = np.atleast_1d(ease((t - ts) / dur))[:, None]
             b[mask] = b[mask] * (1 - a) + color * a
         return b
+
+    def maps(self):
+        """The plan as data pictures for the mapper's shader (LayerSource::drawAnimShader), so the Pi
+        draws each frame on the GPU instead of decoding a video. Returns (list of RGBA uint8 arrays,
+        wave rows). anim0: base RGB, flash. anim1: start time (ms, 16 bit), wave position (16 bit).
+        anim2: fade length (10 ms), wave number, under-fill start (ms, 16 bit). anim3 (only if the plan
+        has under-fills): under-fill RGB, its fade length (10 ms). anim4 (only view 14): a second
+        under-fill, same layout (fade length 0 = none here), start in anim.txt."""
+        def u16(a):
+            a = np.rint(a).astype(np.int64)
+            assert a.min() >= 0 and a.max() <= 65535, (a.min(), a.max())
+            return (a >> 8).astype(np.uint8), (a & 255).astype(np.uint8)
+
+        def u8(a):
+            a = np.rint(a).astype(np.int64)
+            assert a.min() >= 0 and a.max() <= 255, (a.min(), a.max())
+            return a.astype(np.uint8)
+
+        base = u8(np.clip(self.base, 0, 255))
+        wave = np.zeros((H, W), np.uint8)
+        wpos = np.zeros((H, W), np.float32)
+        rows = []
+        for n, (kind, idx, pos, par, on, off, amt) in enumerate(self.waves, start=1):
+            assert not wave[idx].any(), "two waves on one pixel"
+            scale = max(float(pos.max()), 1e-3)
+            wave[idx], wpos[idx] = n, pos / scale
+            rows.append((n, kind, par, on, off, amt, scale))
+        assert len(rows) <= 4, "the shader takes 4 waves"
+        # Under-fills, in the order base_at() lays them: a pixel's first goes in anim3, a second
+        # (only view 14: calving stripes over gathering areas) in anim4, whose start is one number.
+        pre = [base.copy(), base.copy()]
+        tpre = np.zeros((H, W), np.float32)
+        dpre = [np.ones((H, W), np.float32), np.zeros((H, W), np.float32)]   # 0 = no second one here
+        count = np.zeros((H, W), np.int8)
+        start2 = []
+        for mask, color, start, dur in self.pre:
+            for k in (0, 1):
+                m = mask & (count == k)
+                if not m.any():
+                    continue
+                pre[k][m] = u8(color)
+                dpre[k][m] = dur
+                if k == 0:
+                    tpre[m] = start[m] if isinstance(start, np.ndarray) else start
+                else:
+                    start2.append(float(np.unique(start[m])[0]) if isinstance(start, np.ndarray) else float(start))
+                    assert not isinstance(start, np.ndarray) or len(np.unique(start[m])) == 1
+            assert not (mask & (count >= 2)).any(), "three under-fills on one pixel"
+            count[mask] += 1
+        assert len(set(start2)) <= 1, "second under-fills must share one start"
+        t0h, t0l = u16(self.t0 * 1000)
+        ph, pl = u16(wpos * 65535)
+        tph, tpl = u16(tpre * 1000)
+        out = [np.dstack([base, u8(self.flash * 255)]),
+               np.dstack([t0h, t0l, ph, pl]),
+               np.dstack([u8(np.maximum(self.dur * 100, 1)), wave, tph, tpl])]
+        if self.pre:
+            out.append(np.dstack([pre[0], u8(np.maximum(dpre[0] * 100, 1))]))
+        if start2:
+            out.append(np.dstack([pre[1], u8(np.where(dpre[1] > 0, np.maximum(dpre[1] * 100, 1), 0))]))
+        self.start2 = start2[0] if start2 else 0.0
+        return out, rows
 
     def frame(self, t):
         a = ease((t - self.t0) / self.dur)[:, :, None]
@@ -568,6 +631,69 @@ def ease(x):
     return x * x * (3 - 2 * x)
 
 
+KINDS = {"flow": 1, "run": 2, "comet": 3}
+
+
+def write_maps(d, p):
+    """anim0..3.png and anim.txt for the mapper. Returns the maps and wave rows."""
+    maps, rows = p.maps()
+    for i in range(5):
+        f = os.path.join(d, f"anim{i}.png")
+        if i < len(maps):
+            Image.fromarray(maps[i], "RGBA").save(f, optimize=True)
+        elif os.path.exists(f):
+            os.remove(f)
+    with open(os.path.join(d, "anim.txt"), "w") as f:
+        f.write("# Read by the mapper (LayerSource::loadAnimMaps). Made by animations/make_slide_animations.py.\n")
+        f.write(f"speed {SPEED}\nend {p.length() - HOLD:.3f}\nmaps {len(maps)}\nunder2 {p.start2:.4f}\n")
+        for n, kind, par, on, off, amt, scale in rows:
+            f.write(f"wave {n} {KINDS[kind]} {par:.4f} {on:.4f} {off:.4f} {amt:.4f} {scale:.6f}\n")
+    return maps, rows
+
+
+def replay(maps, rows, img, t, start2=0.0):
+    """One frame from the data pictures, the same sums as the mapper's shader (0..255 out). Used to
+    check that the pictures carry the plan without visible loss."""
+    m = [a.astype(np.float32) / 255 for a in maps]
+    if len(m) == 3:
+        m.append(m[0])                       # the shader binds anim0 there too: under-fill = base
+    a0, a1, a2, a3 = m[:4]
+    t0 = (a1[..., 0] * 65280 + a1[..., 1] * 255) / 1000
+    pos = (a1[..., 2] * 65280 + a1[..., 3] * 255) / 65535
+    dur = a2[..., 0] * 2.55
+    wid = np.rint(a2[..., 1] * 255)
+    tpre = (a2[..., 2] * 65280 + a2[..., 3] * 255) / 1000
+    dpre = np.maximum(a3[..., 3] * 2.55, 0.01)
+    b = a0[..., :3] + (a3[..., :3] - a0[..., :3]) * ease((t - tpre) / dpre)[..., None]
+    if len(m) == 5:
+        a4 = m[4]
+        on = a4[..., 3] > 0                  # alpha 0: this pixel has no second under-fill
+        b += (a4[..., :3] - b) * (on * ease((t - start2) / np.maximum(a4[..., 3] * 2.55, 0.01)))[..., None]
+    f = b + (img / 255 - b) * ease((t - t0) / dur)[..., None]
+    x = np.maximum((t - t0) / FLASH_LEN, 0)
+    k = a0[..., 3] * x * np.exp(1 - x) * (1 - ease((x - 2) / 2))
+    f += (1 - f) * k[..., None]
+    for n, kind, par, on, off, amt, scale in rows:
+        sel = wid == n
+        p = pos[sel] * scale
+        env = float(ease((t - on) / 0.4) * (1 - ease((t - (off - 0.5)) / 0.5)))
+        if env <= 0:
+            continue
+        g = f[sel]
+        if kind == "flow":
+            c = 0.5 + 0.5 * np.cos(2 * np.pi * (t - on - p) / par)
+            g *= (1 - amt * env * (1 - c * c))[:, None]
+        elif kind == "run":
+            dt = t - p
+            c = 0.5 + 0.5 * np.cos(2 * np.pi * dt / par)
+            g += (1 - g) * (amt * env * np.clip(dt / 0.1, 0, 1) * c * c * c)[:, None]
+        else:
+            s = (t - on) / (off - on) * 1.2 - 0.1
+            g += (1 - g) * (amt * env * np.exp(-((p - s) / par) ** 2))[:, None]
+        f[sel] = g
+    return np.clip(f, 0, 1) * 255
+
+
 def render(view, frames_only):
     name, make = ANIMS[view]
     p, why = make()
@@ -576,6 +702,7 @@ def render(view, frames_only):
     os.makedirs(fdir, exist_ok=True)
     for f in glob.glob(os.path.join(fdir, "*.png")):
         os.remove(f)
+    p.maps_out = write_maps(d, p)
     n = math.ceil(p.length() / SPEED * FPS)
     for i in range(n):
         frame = np.clip(p.frame(i * SPEED / FPS), 0, 255)
@@ -612,6 +739,10 @@ def check(view, d, p, frames_only):
         ("last frame = still", bool((diff <= 0.01).all()), "mean diff " + " ".join(f"{v:.4f}" for v in diff)),
         ("marker spot untouched", marker_ok, ""),
     ]
+    maps, rows = p.maps_out
+    err = max(float(np.abs(np.clip(p.frame(t), 0, 255) - replay(maps, rows, p.img, t, p.start2)).max())
+              for t in np.linspace(0, p.length() - HOLD, 7))
+    lines.append(("data pictures = frames", err <= 2, f"{len(maps)} maps, worst {err:.2f} of 255"))
     if not frames_only:
         mp4 = os.path.join(d, "loop.mp4")
         try:

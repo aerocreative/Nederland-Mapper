@@ -62,6 +62,17 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
    on the timeline, and automatic updates after a reboot.
    On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
 
+### 2026-12-04 (cloud session): sounds, calibration, staff guide
+
+- Calibration saves itself (`ofApp::editedMapping`). Sounds are seamless loops, loaded once; credits on a "Sounds" slide per
+  topic. Staff guide rewritten with drawings (`controller/guide_diagrams.py`) and colour marks. NOTES.md item 40.
+
+### 2026-12-03 (cloud session): animations drawn on the GPU
+
+- The mapper draws the slide animations with a shader from `animations/<view>_<name>/anim*.png` + `anim.txt` (NOTES.md item 39).
+  After changing a plan in `make_slide_animations.py`, rerun it: it writes the data pictures and the video together.
+- The videos are only the fallback now.
+
 ### 2026-12-02, later (Pi session): compass, faster animations, looping sounds, steady slide text
 
 - Merged from `pi/compass-and-anim-speed`; NOTES.md item 37 has the details. The updater rebuilds the mapper.

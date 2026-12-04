@@ -4,6 +4,10 @@
 #include "FboSource.h"
 #include "ImageLoader.h"
 
+#include <atomic>
+#include <map>
+#include <memory>
+
 // An ofxPiMapper FBO source that shows one of several map layers and
 // cross-fades between them. Map ONE surface onto the topographic model with
 // this source; every layer is then warped to the model identically.
@@ -45,9 +49,11 @@ public:
 	// is invisible. Any other setLayer/playLayer stops it.
 	void playLayer(int index);
 	void setAnimationsDir(const std::string & dir) { animDir = dir; }
-	// Slide sounds: <dir>/<index>_<name>.ogg (or .wav), started by playLayer and
-	// faded out when the view changes. Muted = silent, but clips keep their timing.
-	void setAudioDir(const std::string & dir) { audioDir = dir; }
+	// Slide sounds: <dir>/<index>_<name>.ogg (or .wav), all loaded once here. Each
+	// file is a seamless loop (audio/make_slide_sounds.py): playLayer fades it in,
+	// it repeats with no gap, and it fades out when the view changes. Muted = silent,
+	// but clips keep their timing.
+	void setAudioDir(const std::string & dir);
 	void setMuted(bool m);
 	int getLayer() const { return target; }
 	int getNumLayers() const { return (int)layers.size(); }
@@ -71,8 +77,7 @@ private:
 		bool hasImage = false;
 	};
 
-	std::string findAnimation(int index) const;
-	std::string findSound(int index) const;
+	std::string findAnimDir(int index) const;
 	void fadeOutSound();
 	void updateSounds();
 	void stopAnimation();
@@ -87,6 +92,39 @@ private:
 	bool needsAnotherFrame() const;
 
 	// Slide animation (one at a time). animView = the view it belongs to, -1 = none.
+	//
+	// Preferred way (2026-12-03): <view>_<name>/anim0.png .. anim4.png + anim.txt, the plan
+	// of animations/make_slide_animations.py as data pictures (start time, fade length,
+	// flash, pulses per pixel). A shader draws every frame from them and the still, so
+	// nothing is decoded while it plays and it runs at the full 60 fps. The pictures are
+	// read on a worker thread while the old picture stays up; then the cross-fade starts.
+	// Falls back to loop.mp4 (below) if they are missing or do not load, or when the
+	// environment says NEDERLAND_GPU_ANIMATIONS=0.
+	struct AnimMaps {            // filled by the worker, read once `done` is true
+		int view = -1;
+		std::vector<ofPixels> pix;
+		float speed = 1.0f, end = 0.0f, under2 = 0.0f;
+		float waveA[4][4] = {};  // per wave: kind (1 flow, 2 run, 3 comet), width/period, on, off
+		float waveB[4][2] = {};  // per wave: strength, position scale
+		bool ok = false;
+		std::atomic<bool> done{false};
+	};
+	static void loadAnimMaps(AnimMaps & m, const std::string & dir);
+	void startPlay(int index, const std::string & dir, const AnimMaps * maps);
+	bool startGpuAnimation(int index, const AnimMaps & m);
+	bool drawAnimShader(float alpha);
+	bool gpuAnimations = true;
+	std::shared_ptr<AnimMaps> pending;   // loading; a newer tap or view change drops it
+	float pendingSince = 0.0f;
+	bool animGpu = false;        // animView plays through animShader, not the video
+	ofTexture animTex[5];
+	int animMaps = 0;
+	float animSpeed = 1.0f, animEnd = 0.0f, animUnder2 = 0.0f;
+	float animWaveA[4][4] = {}, animWaveB[4][2] = {};
+	ofShader animShader;
+	int animShaderTarget = 0;
+
+	// Fallback: the same animation as a video.
 	ofVideoPlayer anim;
 	std::string animDir;
 	int animView = -1;
@@ -103,14 +141,10 @@ private:
 	bool openAnimation(const std::string & path);
 	float animDeadline = 0.0f;   // stop by then even if the player never reports the end
 
-	// Slide sound. Two players so the old one can fade out while the new one fades in.
-	struct Sound { ofSoundPlayer player; float level = 0.0f; float goal = 0.0f; bool handedOn = false; };
-	Sound sounds[2];
-	int soundNow = 0;            // the one that belongs to the current slide
-	std::string loopClip;        // the current slide's sound, played again and again while it is up
-	bool startSound(const std::string & clip);
-	void loopSound();
-	std::string audioDir;
+	// Slide sounds by view, loaded at start so a slide change never waits for a file.
+	struct Sound { ofSoundPlayer player; float level = 0.0f; float goal = 0.0f; };
+	std::map<int, Sound> sounds;
+	bool soundFading = false;
 	bool muted = false;
 	float soundFadeSeconds = 1.0f;
 	float lastSoundUpdate = 0.0f;

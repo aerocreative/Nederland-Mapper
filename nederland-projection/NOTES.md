@@ -943,6 +943,48 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      last frames match the old ones within encoder noise. `make_slide_animations.py` has `SPEED = 2.0` so a rebuild matches.
    - **To do:** build a test copy, check `animations: NV12 frames ...` in the log, colours right (compare with the still at the
      end of a clip), measure CPU vs item 37 (about 115%), user looks at it, then PR, merge, update, stop_all, backup.
+39. [~] **Animations drawn on the GPU, no video (2026-12-03, cloud session, user: "the mapper seemed to have a great deal of
+   difficulty running the animations ... see if there are ways to optimize or change the animations such that they don't lag").**
+   NOT tested on the Pi yet. Supersedes item 38 for every view that has data pictures; the NV12 video path stays as the fallback.
+   - Why: every animation is a formula per pixel (`Plan` in `animations/make_slide_animations.py`: start time, fade length,
+     flash, pulses along lines). The videos were that formula rendered to frames, which the Pi then had to decode, convert and
+     upload 30 times a second, and `ofVideoPlayer::load` blocks the render thread while GStreamer builds its pipeline.
+   - Now the generator also writes `animations/<view>_<name>/anim0.png .. anim4.png` + `anim.txt` (`Plan.maps()`; 3 maps for
+     most views, 4 with under-fills, 5 for view 14). `LayerSource::playLayer` reads them on a worker thread while the old
+     picture stays up, uploads them in one frame, then starts the cross-fade; a GLSL 1.20 shader (`ANIM_FRAGMENT_SHADER`) draws
+     each frame from them plus the still. Nothing is decoded during playback, and it runs at the app's 60 fps (videos were 30).
+   - Fallbacks: missing or broken data pictures, a shader that will not compile, or loading over 3 s -> the video as before.
+     `NEDERLAND_GPU_ANIMATIONS=0` forces the videos (for comparing).
+   - The controller's `/layer <view>` after `/play <view>` is ignored while that view's pictures load; any other view cancels it.
+   - Checked in the cloud: the shader text from `LayerSource.cpp` run on Mesa llvmpipe (GLSL 1.20, rect and 2D textures)
+     matches `Plan.frame()` within 1.5/255 for all 18 views at 9 times each; `make_slide_animations.py` checks the maps the same way
+     (`data pictures = frames`); the mapper compiles against oF 0.12.1 + ofxPiMapper 88fa982 (patched).
+   - **To do on the Pi:** see `FOR_PI_SESSION.md` (top section).
+40. [~] **Performance pass, steady text, looping sounds, staff guide with drawings, calibration saved by itself (2026-12-04, cloud
+   session).** NOT tested on the Pi yet. User: "another pass of performance optimization ... fix the issue where the text adjusts
+   after opening the page ... make sure all the sounds are properly looped and credited ... visual diagrams in the how to page ...
+   color coding ... be very clear about how to scale, manipulate, and resize the projection map ... calibration stays saved".
+   - **Calibration lost on restart (cause):** ofxPiMapper writes `ofxpimapper.xml` only on `s` or every 60 s while editing; `1`, a
+     restart or the supervisor's SIGTERM dropped the rest. `ofApp::editedMapping()` / `saveMappingIfDue()`: save 1 s after any key
+     or mouse release in modes 2-4, at once on `1`, and in `exit()`; then `MappingGuard::poll(true)` snapshots it. Tested under
+     Xvfb with xdotool: arrow keys in mode 3 -> file changed and "calibration saved" twice (after 1 s, and on `1`).
+   - **Sounds:** the old loop reloaded the .ogg (decode on the render thread) every ~9 s and crossfaded linear fades (a -3 dB dip).
+     Now `make_slide_sounds.py make_loop()` lays each clip's faded last second over its faded first second with an equal-power
+     gain, tagged `NEDERLAND_LOOP=seamless` (all 23 converted once with `--loops`; seam step under 0.3x the clip's normal
+     sample step, checked for every file). `LayerSource::setAudioDir` loads every sound once (`std::map<int, Sound>`,
+     `setLoop(true)`); a slide change only fades players. oF 0.12 on Linux uses `ofOpenALSoundPlayer` (AL_LOOPING, gapless).
+     46 OpenAL sources for 23 stereo clips, well under OpenAL Soft's 256. A fading sound no longer forces FBO redraws.
+   - **Credits:** each topic with sounds gets a last slide "Sounds" / "Sonidos" from `"sounds"` in `exhibit_content.py`
+     (recordist, site, licence, "shortened and mixed"). Checked against `audio/CREDITS.md` view by view, remixes 28-30 included.
+   - **Text adjusting:** the staff guide set its text at 22 px and then shrank it on screen (`update_idletasks()` per size on the
+     visible label), on every page and at every start. Now one size (`GUIDE_PX` 19) in a `tk.Text` with colour tags, and a log line
+     if a page is too long. Slide headings sit in a fixed-height row (`_fixed_heading`), so a shorter heading font no longer
+     changes the text box and re-sizes the text. Checked with a driver that steps Tk one event at a time: no visible label
+     or text changes size after it appears, guide and all 40 topic pages.
+   - **Staff guide V5:** 4 parts, 16 pages, only what staff do. Drawings in `controller/guide_diagrams.py` (canvas, scale to
+     any size): misaligned, screens, move, resize, corners, keys, shutdown, projector, cables. Marks in `staff_guide.py`:
+     `[x]` green, `[!x]` red, `{x}` amber; legend on the contents page.
+   - Not changed: idle CPU was already ~6 %; supervise.sh forks `sleep`/`date`/`stat` every 2 s (negligible).
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

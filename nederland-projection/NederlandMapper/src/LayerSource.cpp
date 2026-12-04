@@ -1,6 +1,74 @@
 #include "LayerSource.h"
 
 #include <cmath>
+#include <cstring>
+#include <sstream>
+#include <thread>
+
+// Fragment shader for the slide animations, after the version line and the SAMPLER /
+// SAMPLE defines. The same sums as Plan.frame() and replay() in
+// animations/make_slide_animations.py (see Plan.maps() for what each channel holds).
+static const char * ANIM_FRAGMENT_SHADER = R"(
+uniform SAMPLER Still;
+uniform SAMPLER M0;
+uniform SAMPLER M1;
+uniform SAMPLER M2;
+uniform SAMPLER M3;
+uniform SAMPLER M4;
+uniform vec2 stillScale;
+uniform float t;
+uniform float under2;
+uniform float under2On;
+uniform vec4 waveA[4];
+uniform vec2 waveB[4];
+
+float ease(float x) {
+	x = clamp(x, 0.0, 1.0);
+	return x * x * (3.0 - 2.0 * x);
+}
+
+void main() {
+	vec2 tc = gl_TexCoord[0].xy;
+	vec4 a0 = SAMPLE(M0, tc);
+	vec4 a1 = SAMPLE(M1, tc);
+	vec4 a2 = SAMPLE(M2, tc);
+	vec4 a3 = SAMPLE(M3, tc);
+	vec4 a4 = SAMPLE(M4, tc);
+	vec3 img = SAMPLE(Still, tc * stillScale).rgb;
+	float t0 = (a1.r * 65280.0 + a1.g * 255.0) / 1000.0;
+	float pos = (a1.b * 65280.0 + a1.a * 255.0) / 65535.0;
+	float dur = a2.r * 2.55;
+	int wid = int(a2.g * 255.0 + 0.5);
+	float tpre = (a2.b * 65280.0 + a2.a * 255.0) / 1000.0;
+	vec3 b = mix(a0.rgb, a3.rgb, ease((t - tpre) / max(a3.a * 2.55, 0.01)));
+	float on2 = (a4.a > 0.0) ? under2On : 0.0;
+	b = mix(b, a4.rgb, on2 * ease((t - under2) / max(a4.a * 2.55, 0.01)));
+	vec3 f = mix(b, img, ease((t - t0) / dur));
+	float x = max((t - t0) / 0.28, 0.0);
+	f += (1.0 - f) * (a0.a * x * exp(1.0 - x) * (1.0 - ease((x - 2.0) / 2.0)));
+	for (int i = 0; i < 4; i++) {
+		if (wid != i + 1) continue;
+		vec4 A = waveA[i];
+		float amt = waveB[i].x;
+		float p = pos * waveB[i].y;
+		float env = ease((t - A.z) / 0.4) * (1.0 - ease((t - (A.w - 0.5)) / 0.5));
+		if (env <= 0.0) continue;
+		if (A.x < 1.5) {
+			float c = 0.5 + 0.5 * cos(6.2831853 * (t - A.z - p) / A.y);
+			f *= 1.0 - amt * env * (1.0 - c * c);
+		} else if (A.x < 2.5) {
+			float dt = t - p;
+			float c = 0.5 + 0.5 * cos(6.2831853 * dt / A.y);
+			f += (1.0 - f) * (amt * env * clamp(dt / 0.1, 0.0, 1.0) * c * c * c);
+		} else {
+			float s = (t - A.z) / (A.w - A.z) * 1.2 - 0.1;
+			float d = (p - s) / A.y;
+			f += (1.0 - f) * (amt * env * exp(-d * d));
+		}
+	}
+	gl_FragColor = vec4(clamp(f, 0.0, 1.0), 1.0) * gl_Color;
+}
+)";
 
 LayerSource::LayerSource(int w, int h) : width(w), height(h) {
 	// Must match the ids used by the touchscreen controller.
@@ -65,6 +133,8 @@ void LayerSource::setup() {
 	// and is stored in the saved mapping, so do not change it.
 	name = "Nederland Layers";
 	allocateFilteredFbo();
+	gpuAnimations = ofGetEnv("NEDERLAND_GPU_ANIMATIONS") != "0";
+	if (!gpuAnimations) ofLogNotice("LayerSource") << "NEDERLAND_GPU_ANIMATIONS=0: slide animations play as videos";
 
 	ImageLoader::Settings s;
 	s.uploadDir = uploadDir;
@@ -110,7 +180,7 @@ void LayerSource::setup() {
 
 void LayerSource::shutdown() {
 	stopAnimation();
-	for (Sound & snd : sounds) snd.player.unload();
+	for (auto & kv : sounds) kv.second.player.unload();
 	loader.stop();
 }
 
@@ -177,14 +247,16 @@ void LayerSource::markDirty() {
 }
 
 bool LayerSource::needsAnotherFrame() const {
-	const bool soundFading = sounds[0].level != sounds[0].goal || sounds[1].level != sounds[1].goal;
-	// A playing animation is not listed: it asks for a redraw only when a new
+	// A playing video is not listed: it asks for a redraw only when a new
 	// video frame arrives (see service()), 30 times a second, not every frame.
-	return redrawFrames > 0 || soundFading || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current));
+	return redrawFrames > 0 || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current)) ||
+	       (animView >= 0 && animGpu);   // the shader draws a new frame every time
 }
 
 bool LayerSource::isBusy() const {
-	return needsAnotherFrame() || animView >= 0;   // keep the app loop fast to poll the video
+	// Fast loop also while a video plays (to poll it) and while a sound fades (smooth steps);
+	// neither needs the picture redrawn.
+	return needsAnotherFrame() || animView >= 0 || soundFading;
 }
 
 void LayerSource::service() {
@@ -193,7 +265,22 @@ void LayerSource::service() {
 	if (loader.tryReceive(r)) applyResult(r);
 	updateSounds();
 
-	if (animView >= 0) {
+	if (pending && pending->done) {
+		std::shared_ptr<AnimMaps> m = std::move(pending);
+		startPlay(m->view, findAnimDir(m->view), m.get());
+	} else if (pending && ofGetElapsedTimef() - pendingSince > 3.0f) {
+		const int view = pending->view;   // a stuck disk: go on without the data pictures
+		pending.reset();
+		ofLogWarning("LayerSource") << "layer " << view << ": data pictures took over 3 s - playing the video instead";
+		startPlay(view, findAnimDir(view), nullptr);
+	}
+
+	if (animView >= 0 && animGpu) {
+		if ((ofGetElapsedTimef() - animStarted) * animSpeed > animEnd + 0.1f) {
+			stopAnimation();   // its last frame is the still
+			markDirty();
+		}
+	} else if (animView >= 0) {
 		anim.update();
 		if (anim.isFrameNew()) {
 			animHasFrame = true;
@@ -223,8 +310,8 @@ void LayerSource::service() {
 	}
 }
 
-// <animDir>/<index>_<name>/loop.mp4, or "" if there is none.
-std::string LayerSource::findAnimation(int index) const {
+// <animDir>/<index>_<name>, or "" if there is none.
+std::string LayerSource::findAnimDir(int index) const {
 	if (animDir.empty() || index <= 0) return "";
 	ofDirectory dir(animDir);
 	if (!dir.exists()) return "";
@@ -232,30 +319,86 @@ std::string LayerSource::findAnimation(int index) const {
 	const std::string prefix = ofToString(index) + "_";
 	for (std::size_t i = 0; i < dir.size(); ++i) {
 		const std::string name = dir.getName(i);
-		if (!dir.getFile(i).isDirectory() || name.compare(0, prefix.size(), prefix) != 0) continue;
-		const std::string path = ofFilePath::join(dir.getPath(i), "loop.mp4");
-		if (ofFile::doesFileExist(path, false)) return path;
+		if (dir.getFile(i).isDirectory() && name.compare(0, prefix.size(), prefix) == 0) return dir.getPath(i);
 	}
 	return "";
 }
 
 void LayerSource::playLayer(int index) {
 	if (index < 0 || index >= (int)layers.size()) return;
-	stopAnimation();
-	setLayer(index);   // the cross-fade from the previous picture runs over the first frames
-	fadeOutSound();    // also when the same view is played again
-	const std::string clip = findSound(index);
-	if (!clip.empty()) {
-		if (startSound(clip)) {
-			sounds[soundNow].level = 0.0f;    // fade in from silence
-			loopClip = clip;
-			ofLogNotice("LayerSource") << "layer " << index << ": sound " << clip << " (loops)";
-		} else {
-			ofLogWarning("LayerSource") << "layer " << index << ": could not open " << clip << " - no sound";
+	pending.reset();   // a newer tap wins over one still loading
+	const std::string dir = findAnimDir(index);
+	if (gpuAnimations && !dir.empty() && layers[index].hasImage &&
+	    ofFile::doesFileExist(ofFilePath::join(dir, "anim.txt"), false)) {
+		// Read the data pictures off the render thread; service() starts the slide when
+		// they are in. The old picture stays up meanwhile (about 0.1-0.2 s on the Pi).
+		pending = std::make_shared<AnimMaps>();
+		pending->view = index;
+		pendingSince = ofGetElapsedTimef();
+		std::shared_ptr<AnimMaps> job = pending;
+		std::thread([job, dir] { loadAnimMaps(*job, dir); }).detach();
+		return;
+	}
+	startPlay(index, dir, nullptr);
+}
+
+// Worker thread: anim.txt and the anim<i>.png next to it. No OpenGL here.
+void LayerSource::loadAnimMaps(AnimMaps & m, const std::string & dir) {
+	int maps = 0;
+	bool good = true;
+	ofBuffer text = ofBufferFromFile(ofFilePath::join(dir, "anim.txt"));
+	for (const auto & line : text.getLines()) {
+		std::istringstream in(line);
+		std::string key;
+		if (!(in >> key) || key[0] == '#') continue;
+		if (key == "speed") good &= bool(in >> m.speed);
+		else if (key == "end") good &= bool(in >> m.end);
+		else if (key == "maps") good &= bool(in >> maps);
+		else if (key == "under2") good &= bool(in >> m.under2);
+		else if (key == "wave") {
+			int n = 0;
+			float v[6];
+			good &= bool(in >> n >> v[0] >> v[1] >> v[2] >> v[3] >> v[4] >> v[5]) && n >= 1 && n <= 4;
+			if (good) {
+				for (int k = 0; k < 4; ++k) m.waveA[n - 1][k] = v[k];
+				m.waveB[n - 1][0] = v[4];
+				m.waveB[n - 1][1] = v[5];
+			}
 		}
 	}
-	const std::string path = findAnimation(index);
-	if (path.empty()) return;
+	good &= maps >= 3 && maps <= 5 && m.speed > 0.0f && m.end > 0.0f && m.end < 60.0f;
+	for (int i = 0; good && i < maps; ++i) {
+		m.pix.emplace_back();
+		ofPixels & p = m.pix.back();
+		good = ofLoadImage(p, ofFilePath::join(dir, "anim" + ofToString(i) + ".png")) && p.getNumChannels() == 4 &&
+		       p.getWidth() == m.pix[0].getWidth() && p.getHeight() == m.pix[0].getHeight();
+	}
+	m.ok = good;
+	m.done = true;
+}
+
+// Shows `index` and starts its sound and animation: from `maps` if given and usable,
+// else the video in `dir`, else just the picture.
+void LayerSource::startPlay(int index, const std::string & dir, const AnimMaps * maps) {
+	stopAnimation();
+	setLayer(index);   // the cross-fade from the previous picture runs over the first frames
+	fadeOutSound();
+	auto it = sounds.find(index);
+	if (it != sounds.end()) {
+		Sound & snd = it->second;
+		if (!snd.player.isPlaying()) {   // still fading out from a moment ago: just fade back up
+			snd.level = 0.0f;
+			snd.player.setVolume(0.0f);
+			snd.player.play();
+		}
+		snd.goal = 1.0f;
+		soundFading = true;
+	}
+	if (dir.empty()) return;
+	if (maps && startGpuAnimation(index, *maps)) return;
+	if (maps) ofLogWarning("LayerSource") << "layer " << index << ": data pictures unusable - playing the video instead";
+	const std::string path = ofFilePath::join(dir, "loop.mp4");
+	if (!ofFile::doesFileExist(path, false)) return;
 	if (!openAnimation(path)) {
 		ofLogWarning("LayerSource") << "layer " << index << ": could not open " << path << " - showing the picture";
 		return;
@@ -266,6 +409,84 @@ void LayerSource::playLayer(int index) {
 	animDeadline = ofGetElapsedTimef() + ((d > 0.0f && d < 60.0f) ? d : 12.0f) + 2.0f;
 	ofLogNotice("LayerSource") << "layer " << index << ": playing " << path;
 	markDirty();
+}
+
+// Uploads the data pictures (the old picture is still up, so the time this takes shows
+// nowhere) and starts the clock. False if anything is missing; then the video plays.
+bool LayerSource::startGpuAnimation(int index, const AnimMaps & m) {
+	const Layer & L = layers[index];
+	if (!m.ok || !L.hasImage || !L.tex.isAllocated()) return false;
+	for (std::size_t i = 0; i < m.pix.size(); ++i) {
+		ofTexture & t = animTex[i];
+		if (!t.isAllocated() || t.getWidth() != m.pix[i].getWidth() || t.getHeight() != m.pix[i].getHeight()) {
+			t.allocate(m.pix[i]);   // same kind of texture as the stills (applyResult)
+		}
+		t.loadData(m.pix[i]);
+		t.setTextureMinMagFilter(GL_NEAREST, GL_NEAREST);   // data, never blended between pixels
+		t.setTextureWrap(GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
+	}
+	const int target = animTex[1].getTextureData().textureTarget;
+	if (L.tex.getTextureData().textureTarget != target) return false;
+	if (animShaderTarget != target) {
+		const bool rect = (target != GL_TEXTURE_2D);
+		const std::string vert = R"(#version 120
+void main() {
+	gl_TexCoord[0] = gl_MultiTexCoord0;
+	gl_FrontColor = gl_Color;
+	gl_Position = ftransform();
+})";
+		const std::string frag = std::string("#version 120\n") +
+			(rect ? "#extension GL_ARB_texture_rectangle : enable\n#define SAMPLER sampler2DRect\n#define SAMPLE(t, c) texture2DRect(t, c)\n"
+			      : "#define SAMPLER sampler2D\n#define SAMPLE(t, c) texture2D(t, c)\n") + ANIM_FRAGMENT_SHADER;
+		animShader.unload();
+		if (!animShader.setupShaderFromSource(GL_VERTEX_SHADER, vert) ||
+		    !animShader.setupShaderFromSource(GL_FRAGMENT_SHADER, frag) || !animShader.linkProgram()) {
+			ofLogWarning("LayerSource") << "animations: shader failed - using the videos";
+			animShaderTarget = 0;
+			gpuAnimations = false;
+			return false;
+		}
+		animShaderTarget = target;
+		ofLogNotice("LayerSource") << "animations: drawn on the GPU from data pictures (" << (rect ? "rect" : "2D") << " textures)";
+	}
+	animMaps = (int)m.pix.size();
+	animSpeed = m.speed;
+	animEnd = m.end;
+	animUnder2 = m.under2;
+	std::memcpy(animWaveA, m.waveA, sizeof animWaveA);
+	std::memcpy(animWaveB, m.waveB, sizeof animWaveB);
+	animView = index;
+	animGpu = true;
+	animHasFrame = true;
+	animStarted = ofGetElapsedTimef();
+	ofLogNotice("LayerSource") << "layer " << index << ": animation on the GPU, " << animMaps << " data pictures, "
+	                           << animEnd / animSpeed << " s";
+	markDirty();
+	return true;
+}
+
+bool LayerSource::drawAnimShader(float alpha) {
+	const ofTexture & still = layers[animView].tex;
+	const ofTextureData & d = animTex[1].getTextureData();
+	const ofTextureData & sd = still.getTextureData();
+	ofSetColor(255, 255, 255, (int)(ofClamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f));
+	animShader.begin();
+	// animTex[1] is the one drawn below, so it must sit on unit 0.
+	animShader.setUniformTexture("M1", animTex[1], 0);
+	animShader.setUniformTexture("Still", still, 1);
+	animShader.setUniformTexture("M0", animTex[0], 2);
+	animShader.setUniformTexture("M2", animTex[2], 3);
+	animShader.setUniformTexture("M3", animTex[animMaps >= 4 ? 3 : 0], 4);   // no under-fill: base again
+	animShader.setUniformTexture("M4", animTex[animMaps >= 5 ? 4 : 0], 5);
+	animShader.setUniform1f("under2On", animMaps >= 5 ? 1.0f : 0.0f);
+	animShader.setUniform1f("under2", animUnder2);
+	animShader.setUniform1f("t", (ofGetElapsedTimef() - animStarted) * animSpeed);
+	animShader.setUniform2f("stillScale", sd.tex_t / d.tex_t, sd.tex_u / d.tex_u);
+	animShader.setUniform4fv("waveA", &animWaveA[0][0], 4);
+	animShader.setUniform2fv("waveB", &animWaveB[0][0], 4);
+	animTex[1].draw(0, 0, width, height);
+	animShader.end();
+	return true;
 }
 
 // Opens and starts the clip, as NV12 if that still works, else as RGB.
@@ -340,65 +561,38 @@ void main() {
 	return true;
 }
 
-// <audioDir>/<index>_<name>.ogg or .wav, or "" if there is none.
-std::string LayerSource::findSound(int index) const {
-	if (audioDir.empty() || index <= 0) return "";
-	ofDirectory dir(audioDir);
-	if (!dir.exists()) return "";
-	dir.allowExt("ogg");
-	dir.allowExt("wav");
-	dir.listDir();
-	const std::string prefix = ofToString(index) + "_";
-	for (std::size_t i = 0; i < dir.size(); ++i) {
-		if (dir.getName(i).compare(0, prefix.size(), prefix) == 0) return dir.getPath(i);
+// Loads every <dir>/<view>_<name>.ogg (or .wav) once, as a looping sample. A slide
+// change then only starts and fades players, and FMOD repeats a sample with no gap.
+void LayerSource::setAudioDir(const std::string & dir) {
+	ofDirectory d(dir);
+	if (dir.empty() || !d.exists()) return;
+	d.allowExt("ogg");
+	d.allowExt("wav");
+	d.listDir();
+	for (std::size_t i = 0; i < d.size(); ++i) {
+		const std::string name = d.getName(i);
+		const int view = ofToInt(name.substr(0, name.find('_')));
+		if (view <= 0 || name.find('_') == std::string::npos || sounds.count(view)) continue;
+		Sound & snd = sounds[view];
+		if (!snd.player.load(d.getPath(i))) {   // not streamed: decoded once into memory
+			ofLogWarning("LayerSource") << "could not open " << d.getPath(i) << " - that slide has no sound";
+			sounds.erase(view);
+			continue;
+		}
+		snd.player.setLoop(true);
 	}
-	return "";
-}
-
-// Starts `clip` in the other player and makes it the current one (full goal).
-bool LayerSource::startSound(const std::string & clip) {
-	soundNow ^= 1;
-	Sound & snd = sounds[soundNow];
-	snd.player.unload();
-	snd.handedOn = false;
-	if (!snd.player.load(clip)) return false;
-	snd.player.setLoop(false);
-	snd.level = 1.0f;
-	snd.goal = 1.0f;
-	snd.player.setVolume(muted ? 0.0f : snd.level);
-	snd.player.play();
-	return true;
-}
-
-// Each clip has a 1 s fade in and out built in. One second before the current
-// clip ends, the same clip starts again in the other player, so the fade-out and
-// the next fade-in overlap and the loop has no gap.
-void LayerSource::loopSound() {
-	if (loopClip.empty()) return;
-	Sound & snd = sounds[soundNow];
-	if (!snd.player.isLoaded() || !snd.player.isPlaying() || snd.goal <= 0.0f || snd.handedOn) return;
-	const float pos = snd.player.getPosition();
-	if (pos < 0.05f) return;
-	const float lengthMs = snd.player.getPositionMS() / pos;
-	if (lengthMs - snd.player.getPositionMS() > 1000.0f) return;
-	snd.handedOn = true;
-	if (!startSound(loopClip)) {
-		ofLogWarning("LayerSource") << "could not loop " << loopClip;
-		loopClip.clear();
-	}
+	ofLogNotice("LayerSource") << "slide sounds: " << sounds.size() << " loaded from " << dir;
 }
 
 void LayerSource::fadeOutSound() {
-	loopClip.clear();   // no more repeats
-	for (Sound & snd : sounds) snd.goal = 0.0f;   // both: a loop hand-over may be under way
+	for (auto & kv : sounds) kv.second.goal = 0.0f;
+	soundFading = true;
 }
 
 void LayerSource::setMuted(bool m) {
 	muted = m;
 	ofLogNotice("LayerSource") << (m ? "sound muted" : "sound on");
-	for (Sound & snd : sounds) {
-		if (snd.player.isLoaded()) snd.player.setVolume(muted ? 0.0f : snd.level);
-	}
+	for (auto & kv : sounds) kv.second.player.setVolume(muted ? 0.0f : kv.second.level);
 }
 
 // Steps the fades by real time (the frame rate drops when the picture is still).
@@ -406,29 +600,26 @@ void LayerSource::updateSounds() {
 	const float now = ofGetElapsedTimef();
 	const float step = std::min(0.25f, now - lastSoundUpdate) / std::max(0.05f, soundFadeSeconds);
 	lastSoundUpdate = now;
-	loopSound();
-	for (Sound & snd : sounds) {
-		if (!snd.player.isLoaded()) { snd.level = snd.goal = 0.0f; continue; }
-		if (!snd.player.isPlaying()) {        // the clip ended by itself (its own tail fades out)
-			snd.player.unload();
-			snd.level = snd.goal = 0.0f;
-			continue;
-		}
-		if (snd.level < snd.goal) snd.level = std::min(snd.goal, snd.level + step);
-		else if (snd.level > snd.goal) snd.level = std::max(snd.goal, snd.level - step);
-		snd.player.setVolume(muted ? 0.0f : snd.level);
-		if (snd.level <= 0.0f && snd.goal <= 0.0f) {
-			snd.player.stop();
-			snd.player.unload();
-		}
-	}
 	ofSoundUpdate();
+	if (!soundFading) return;
+	soundFading = false;
+	for (auto & kv : sounds) {
+		Sound & snd = kv.second;
+		if (snd.level == snd.goal) continue;
+		snd.level = snd.level < snd.goal ? std::min(snd.goal, snd.level + step) : std::max(snd.goal, snd.level - step);
+		snd.player.setVolume(muted ? 0.0f : snd.level);
+		if (snd.level <= 0.0f) snd.player.stop();
+		soundFading |= snd.level != snd.goal;
+	}
 }
 
 void LayerSource::stopAnimation() {
 	if (animView < 0) return;
-	anim.stop();
-	anim.close();
+	if (!animGpu) {
+		anim.stop();
+		anim.close();
+	}
+	animGpu = false;
 	animView = -1;
 	animHasFrame = false;
 }
@@ -462,7 +653,12 @@ void LayerSource::applyResult(ImageLoader::Result & r) {
 }
 
 void LayerSource::setLayer(int index) {
-	if (index < 0 || index >= (int)layers.size() || index == target) return;
+	if (index < 0 || index >= (int)layers.size()) return;
+	if (pending) {
+		if (pending->view == index) return;   // the controller's /layer after /play: the animation is on its way
+		pending.reset();                       // a different view: drop the animation still loading
+	}
+	if (index == target) return;
 	stopAnimation();   // its view is no longer the one coming in
 	fadeOutSound();
 	// If a fade is in progress, start the new fade from whatever is mostly visible.
@@ -533,7 +729,9 @@ void LayerSource::drawLayer(int index, float alpha) {
 	const Layer & L = layers[index];
 	const int a = (int)(ofClamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
 	if (index == animView) {
-		if (animHasFrame) {
+		if (animGpu) {
+			drawAnimShader(alpha);
+		} else if (animHasFrame) {
 			if (animYuv && !drawAnimYuv(alpha)) animYuv = false;   // RGB from the next clip on
 			if (!animYuv && anim.getPixelFormat() != OF_PIXELS_NV12) {
 				ofSetColor(255, 255, 255, a);

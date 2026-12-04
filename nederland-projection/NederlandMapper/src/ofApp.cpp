@@ -37,6 +37,7 @@ void ofApp::update() {
 	handleOsc();
 	layerSource.service();
 	piMapper.update();
+	saveMappingIfDue(false);
 	MappingGuard::poll();
 	updateFrameRate();
 	writeHeartbeat();
@@ -47,6 +48,7 @@ void ofApp::draw() {
 }
 
 void ofApp::exit() {
+	saveMappingIfDue(true);
 	layerSource.shutdown();
 	MappingGuard::poll(true);
 	osc.stop();
@@ -180,9 +182,27 @@ bool ofApp::wouldTriggerDangerousSequence(int key) {
 	return false;
 }
 
+// The calibration is saved by itself one second after the last key or drag in an
+// edit mode (2, 3, 4), and at once when 1 goes back to the show. ofxPiMapper alone
+// saves only on "s" or once a minute, so a restart could lose the last corrections.
+// An unchanged file is written again harmlessly; MappingGuard snapshots only changes.
+void ofApp::editedMapping() {
+	if (piMapper.getMode() != ofx::piMapper::PRESENTATION_MODE) mappingSaveAt = ofGetElapsedTimef() + 1.0f;
+}
+
+void ofApp::saveMappingIfDue(bool now) {
+	if (mappingSaveAt <= 0.0f || (!now && ofGetElapsedTimef() < mappingSaveAt)) return;
+	mappingSaveAt = 0.0f;
+	piMapper.saveProject();
+	MappingGuard::poll(true);   // snapshot it right away
+	ofLogNotice("NederlandMapper") << "calibration saved";
+}
+
 void ofApp::keyPressed(int key) {
 	lastActivity = ofGetElapsedTimef();
 	if (!opts.allowDangerousKeys && wouldTriggerDangerousSequence(key)) return;
+	editedMapping();
+	if (key == '1' && mappingSaveAt > 0.0f) mappingSaveAt = ofGetElapsedTimef();   // leaving edit mode: save now
 
 	// Show the cursor while editing so you can grab surface corners.
 	if (key == '2' || key == '3' || key == '4') ofShowCursor();
@@ -197,7 +217,10 @@ void ofApp::mousePressed(int x, int y, int button) {
 	piMapper.mousePressed(x, y, button);
 }
 
-void ofApp::mouseReleased(int x, int y, int button) { piMapper.mouseReleased(x, y, button); }
+void ofApp::mouseReleased(int x, int y, int button) {
+	editedMapping();
+	piMapper.mouseReleased(x, y, button);
+}
 
 void ofApp::mouseDragged(int x, int y, int button) {
 	lastActivity = ofGetElapsedTimef();

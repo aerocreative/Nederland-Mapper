@@ -15,6 +15,9 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1.
 | Colored edge on each home bar | It is the topic color above; it is the only place the six colors meet, which makes the home screen the legend for the rest. |
 | Six picture bars of equal size, the only menu style | Six topics of equal weight; a photo says what a topic is before the name is read. Owner's choice 2026-12-02 (Tiles and Circles removed). |
 | Staff guide in one pale gray-green (`GUIDE_ACCENT`) | Staff pages must not look like a sixth visitor topic. One accent, used for Start and Next. |
+| Staff guide colour code: green keys (press or tap), red keys (never press), amber words (check or wait) | Owner asked for colour coding (2026-12-04). Three meanings staff already know from traffic lights; only inside guide pages, never on visitor screens. Dark text on green and red, amber as text on the panel, all above 5:1. |
+| Staff guide drawings: line drawings in the same colours (green = what you move, gray dashed = the model) | Owner asked for diagrams. Drawn on a canvas so they scale with the screen; no photos or stock art. |
+| Staff guide text at one size (19 px) | Text that shrinks after it appears reads as a glitch. Pages are kept short enough instead. |
 | Text 30 px, shrinking no lower than 20 px | Read standing, at arm's length, by all ages. Sources may go smaller because few people read them. |
 | Font: first of Inter, Noto Sans, DejaVu Sans installed | Needs Spanish accents and the symbols on the buttons, and wide, open letter shapes at 30 px. |
 | Back and Next carry ‹ and › | Direction is readable without reading English or Spanish. |
