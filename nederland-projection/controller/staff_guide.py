@@ -1,9 +1,9 @@
 """
-Staff guide shown on the touchscreen when the exhibit starts (V2).
+Staff guide shown on the touchscreen when the exhibit starts (V5, 2026-12-04).
 
-It walks a museum staff member through the exhibit in four parts: how the app
-works, setting up the Raspberry Pi and projector, lining up the projection with
-ofxPiMapper, and daily care. English only (it is for staff, not visitors).
+For museum staff, English only. Four parts: opening and closing, lining up the
+projection, problems, and first-time setup. Only what staff need to do; the
+technical side is in HOW_IT_WORKS.md and NOTES.md.
 
 Shown:
   - every time the touchscreen app starts, after "Starting the projector";
@@ -14,161 +14,128 @@ Shown:
     Colorado" for 3 seconds, or tap "? Staff guide" in the admin strip
     (mouse + keyboard plugged in).
 
-Each part: "title", "pages" = list of (heading, text). Headings name the thing
-(no "what this does", "when to do it"). Keep a page to
-about 80 words so it fits at 20 px or more; the controller shrinks text that
-is too long and logs "guide text does not fit" below GUIDE_PX[1].
-Write plain statements (same style rule as exhibit_content.py).
-Facts here must match HOW_IT_WORKS.md and NOTES.md.
+Each part: "title", "pages" = list of (heading, text) or (heading, text, diagram).
+`diagram` names a drawing in guide_diagrams.py, shown to the right of the text.
+Colour marks in the text (the guide's contents page explains them to staff):
+    [x]   green: a key or button to press or tap
+    [!x]  red: a key never to press, or something never to do
+    {x}   amber: something to check or wait for
+Text is set at one size (GUIDE_PX); a page with a diagram holds about 50 words,
+one without about 80. nederland_control.py logs "guide text does not fit" if a
+page is too long. Facts here must match HOW_IT_WORKS.md and NOTES.md.
 """
 
 GUIDE = [
     {
-        "title": "How the exhibit works",
+        "title": "Opening and closing",
         "pages": [
-            ("Visitors and the touchscreen",
-             "The touchscreen shows five topics. A tap on a topic starts a short set of slides with "
-             "Back and Next buttons. Each slide lights up its own picture on the model. The last "
-             "slide of every topic lists its sources. ⌂ Home returns to the menu and the model "
-             "turns plain white. Español / English sits in the top right corner. A red dot on the "
-             "model marks Wild Bear Nature Center."),
-            ("Three programs",
-             "The touchscreen menu sends a picture number to the projector program. The projector "
-             "program (NederlandMapper, built on ofxPiMapper) bends each picture to fit the model. "
-             "A third program fetches live temperatures every 15 minutes over "
-             "Wi-Fi. A watchdog restarts any of them that crashes or freezes. If the touchscreen "
-             "says \"Projector restarting\", wait about 15 seconds."),
-            ("Starting and resetting",
-             "Everything starts on its own about 40 seconds after the Pi powers on. A screen nobody "
-             "touches for 3 minutes goes back to the menu in English. No internet means the "
-             "temperature map keeps its last readings and says when they were taken. Every other "
-             "topic works without internet."),
-            ("Staff mode",
-             "Plug in a USB mouse and a USB keyboard to unlock staff mode. A mouse pointer appears, "
-             "and a strip along the bottom of the menu shows ✕ Exit and ? Staff guide. Unplug them "
-             "and the "
-             "touchscreen is visitor-proof again. To reopen this guide without a keyboard, hold a "
-             "finger on the title \"Nederland, Colorado\" for 3 seconds."),
-            ("Pictures and words",
-             "The projected pictures are in the Desktop folder \"Nederland Layer Images\", one "
-             "numbered folder per picture. A new picture dropped into a folder shows up within "
-             "seconds, and STATUS.txt in that folder reports any problem. All visitor text is in "
-             "nederland-projection/controller/exhibit_content.py. Restart the exhibit after "
-             "editing it."),
-        ],
-    },
-    {
-        "title": "Setting up the Pi and projector",
-        "pages": [
-            ("Placing the projector",
-             "Mount the projector above the model, lens pointing down, so its picture covers the "
-             "whole model with a little to spare on every side. Fix it firmly: any bump moves the "
-             "picture off the terrain. Keep its air vents and the Pi's case clear. The Pi has no "
-             "fan and runs warm."),
-            ("Cables",
-             "Projector: micro-HDMI cable into the Pi's HDMI 0 port, the one next to the USB-C "
-             "power socket. Touchscreen: the ribbon cable into the DSI connector. Power: the Pi "
-             "needs a 5 V, 3 A USB-C supply (the official Raspberry Pi supply). The projector has "
-             "its own power supply."),
-            ("Projector settings",
-             "The projector works at 1280 x 720, its native resolution; the Pi always sends that. "
-             "Set the projector's keystone correction to zero and leave any digital zoom off. "
-             "Turn the focus ring until the edges of the white picture look sharp on the model. "
-             "The shape is corrected in the mapping software, so changing keystone or zoom later "
-             "throws the calibration off."),
             ("Turning it on",
              "1. Switch on the projector.\n"
              "2. Switch on the Pi.\n"
-             "3. Wait for \"Starting the projector\" and then this guide (about 40 seconds).\n"
-             "4. Tap \"Start the exhibit\". The model should be white with the red dot.\n"
-             "5. Tap through one topic to check the pictures land on the terrain."),
+             "3. {Wait about 40 seconds} for this guide.\n"
+             "4. Tap [Start the exhibit].\n"
+             "{Check} that the model is white with a red dot on Wild Bear Nature Center, then tap "
+             "through one topic. If nobody taps, the exhibit starts by itself after 2 minutes."),
             ("Turning it off",
-             "Plug in the mouse and keyboard and press ✕ Exit at the bottom of the menu. That "
-             "closes all three programs. Then open the Raspberry Pi menu (top left of the "
-             "touchscreen), choose Shutdown, wait for the green light on the Pi to stop "
-             "flickering, and unplug it. Pulling the power while the Pi is running can damage "
-             "its memory card."),
-            ("Wi-Fi and restarting",
-             "Only the live temperature needs Wi-Fi. To join a new network, press ✕ Exit and use "
-             "the Wi-Fi icon in the taskbar on the touchscreen. Two Desktop icons start the "
-             "exhibit again: \"Nederland Projection\" starts whatever is not running, and "
-             "\"Restart Nederland Projection\" stops and starts everything. Turning the Pi off "
-             "and on also works."),
+             "1. Plug in the USB mouse and keyboard.\n"
+             "2. Click [✕ Exit] at the bottom of the menu.\n"
+             "3. Open the Raspberry Pi menu (top left of the touchscreen) and choose [Shutdown].\n"
+             "4. {Wait until the green light on the Pi stops flickering}, then unplug the Pi.\n"
+             "5. Switch off the projector.\n"
+             "[!Never pull the Pi's power while it is running]: it can damage its memory card."),
+            ("Staff mode",
+             "A USB mouse and keyboard turn on staff mode: a pointer appears, and the bottom of "
+             "the menu shows [✕ Exit] and [? Staff guide]. Unplug them and the touchscreen is "
+             "visitor-proof again. To open this guide without them, hold a finger on the title "
+             "\"Nederland, Colorado\" for 3 seconds.",
+             "shutdown"),
+            ("What visitors do",
+             "Visitors tap one of six topics. Each topic is a few slides with Back and Next, and "
+             "each slide lights up its own picture on the model, with a sound. [Sound on] mutes "
+             "it, [Español] switches language. The last slide lists the sources. After 3 minutes "
+             "without a tap the screen goes back to the menu in English and the model turns white."),
         ],
     },
     {
         "title": "Lining up the projection",
         "pages": [
-            ("One shape, four corners",
-             "The projector throws a flat rectangle, but it sees the model at an angle. "
-             "ofxPiMapper stretches the picture onto one four-cornered shape, a \"quad\", whose "
-             "corners sit on the four corners of the model's base. All the pictures are drawn for "
-             "exactly that area, so once the corners match, rivers, roads and the red dot land "
-             "in the right places. The quad's source is called \"Nederland Layers\"."),
-            ("After anything moves",
-             "Line it up again after the projector or the model has moved, after the projector's "
-             "focus, zoom or keystone was changed, or when roads and rivers sit beside the "
-             "terrain they belong to. Leave the touchscreen on the home menu so the model is "
-             "white while you work."),
-            ("Getting into the mapper",
-             "Plug in the mouse and keyboard. Move the pointer off the right edge of the "
-             "touchscreen: it appears on the projected picture. Click once on the picture so the "
-             "keyboard talks to the mapper. Keys:\n"
-             "1  normal show (pointer hidden)\n"
-             "3  move corners\n"
-             "4  choose the picture source\n"
-             "i  show or hide ofxPiMapper's help"),
-            ("Moving the corners",
-             "Press 3. Click the quad to select it; round handles appear at its corners. Drag "
-             "each handle onto a corner of the model's base. For fine moves, click a handle and "
-             "use the arrow keys: 1 pixel per press, 10 with Shift held down. Drag the middle of "
-             "the quad to move the whole shape. Press z to undo the last move."),
-            ("Save and check",
-             "Press s to save. Press 1 to return to the normal show. Open the Infrastructure topic "
-             "on the touchscreen and check that the roads and Barker Reservoir sit on the matching "
-             "shapes of the terrain. If something is off, press 3 and adjust again, then s and 1. "
-             "Unplug the mouse and keyboard when you are done."),
-            ("Keys to avoid",
-             "In mode 3, Backspace or Delete removes the selected quad, and q, t, g, h and c add "
-             "new shapes. Shift+F stretches the quad over the whole projector and f loads another "
-             "preset. Mode 2 changes which part of the picture is used and should stay as it is. "
-             "If a key does something unwanted, press z to undo it. Outside mode 1 the mapper "
-             "also saves by itself every minute, so finish with 1."),
-            ("Mode 4 and backups",
-             "If the quad shows a checkerboard, press 4, click the quad, and pick \"Nederland "
-             "Layers\" from the list, then s and 1. Every saved mapping is copied automatically to "
-             "NederlandMapper/bin/data/mapping_backups (the newest 40 are kept, named by date and "
-             "time). An empty or damaged mapping is replaced by the newest good copy at the next "
-             "start. HOW_IT_WORKS.md explains how to put back an older copy by hand."),
+            ("When to do it",
+             "Line up the picture again when the projector or the model has moved, or when roads "
+             "and streams land beside the valleys they belong to. Leave the touchscreen on the "
+             "menu so the model is white. The order: move the whole picture, then make it the "
+             "right size, then fit each corner.",
+             "misaligned"),
+            ("Open the editor",
+             "1. Plug in the USB mouse and keyboard.\n"
+             "2. Move the pointer off the right edge of the touchscreen. It appears on the model.\n"
+             "3. Click once on the picture.\n"
+             "4. Press [3]. Click inside the picture: a dot appears on each corner.",
+             "screens"),
+            ("Move the whole picture",
+             "Drag from inside the picture (not on a corner dot) to slide all of it. For small "
+             "steps, click inside the picture, then use the arrow keys: [←] [→] [↑] [↓] move it "
+             "1 pixel, and with [Shift] held down 10 pixels.",
+             "move"),
+            ("Make it bigger or smaller",
+             "A line runs from the middle of the picture to one corner and ends in a small "
+             "square. Drag that square away from the middle to make the picture bigger, or "
+             "toward it to make it smaller. The shape stays the same. [+] and [-] also resize, "
+             "in big steps.",
+             "resize"),
+            ("Fit the corners",
+             "Drag each corner dot onto the matching corner of the model's base. This also "
+             "straightens out a picture that looks slanted. For fine moves, click a dot and use "
+             "the arrow keys (1 pixel), or [Shift] and an arrow (10 pixels).",
+             "corners"),
+            ("Finish and check",
+             "Press [1] to go back to the show. Every change is saved by itself, a second after "
+             "you make it, and stays after a restart. Press [z] to undo the last change.\n"
+             "{Check}: open Nederland Infrastructure. The roads and Barker Reservoir should sit "
+             "on the matching shapes of the terrain. Then unplug the mouse and keyboard."),
+            ("Keys",
+             "Green keys are all you need. The red ones change the setup in ways that are hard "
+             "to undo: [!Backspace] and [!Delete] remove the picture, [!q] [!t] [!g] [!h] [!c] "
+             "add new shapes, [!Tab] changes what is shown. If one is pressed by mistake, press "
+             "[z] at once.",
+             "keys"),
         ],
     },
     {
-        "title": "Daily care and problems",
+        "title": "When something is wrong",
         "pages": [
-            ("Opening checklist",
-             "1. Projector on, then the Pi.\n"
-             "2. Tap \"Start the exhibit\" (or wait 2 minutes).\n"
-             "3. The model is white, with the red dot on Wild Bear Nature Center.\n"
-             "4. Open Water and check the blue streams follow the valleys.\n"
-             "5. Open Temperature and check the readings are from today."),
-            ("Common problems",
-             "Projector black: wait 20 seconds, then double-click \"Restart Nederland Projection\" "
-             "on the Desktop. Pictures off the terrain: line up the projection again (part 3). "
-             "\"No new readings\": check the Wi-Fi. Touchscreen frozen: switch the Pi off and on. "
-             "A terminal command, scripts/status.sh, prints a health report of every part."),
-            ("Heat and care",
-             "The Pi has no fan. Keep air moving around it and away from sunny windows. Projector "
-             "lamps age with use: turn the projector off when the museum closes. Dust the lens "
-             "with a dry lens cloth only. Keep drinks away from the model and the touchscreen."),
-            ("More to read",
-             "On the Pi and on the USB stick: HOW_IT_WORKS.md is the full operator guide, "
-             "SOURCES.md lists where every fact on the slides comes from, and NOTES.md holds the "
-             "technical notes. The script scripts/backup_to_usb.sh copies the whole project, the "
-             "pictures and the saved mapping to a USB stick."),
-            ("Ready",
-             "Tap \"Start the exhibit\" to open the visitor menu. This guide appears again at the "
-             "next start. To see it before then, hold a finger on the title \"Nederland, "
-             "Colorado\" for 3 seconds."),
+            ("Projector or touchscreen",
+             "Touchscreen says \"Projector restarting\": {wait about 15 seconds}.\n"
+             "Model stays black: {wait 20 seconds}, then double-click \"Restart Nederland "
+             "Projection\" on the Desktop.\n"
+             "Touchscreen frozen: switch the Pi off and on.\n"
+             "Pictures beside the terrain: line up the projection (part 2)."),
+            ("Checkerboard or temperature",
+             "Checkerboard on the model: plug in the mouse and keyboard, press [4], click the "
+             "picture, pick \"Nederland Layers\" from the list, then press [1].\n"
+             "Temperature topic says \"No new readings\": the Pi has lost Wi-Fi. Click [✕ Exit], "
+             "pick a network from the Wi-Fi icon in the taskbar, then double-click \"Nederland "
+             "Projection\" on the Desktop. Every other topic works without internet."),
+        ],
+    },
+    {
+        "title": "First-time setup",
+        "pages": [
+            ("Placing the projector",
+             "Mount the projector above the model, lens pointing down, so its picture covers the "
+             "whole model with a little to spare on every side. Fix it firmly: a small bump "
+             "moves the picture off the terrain. Keep the projector's vents and the Pi's case "
+             "clear. The Pi has no fan.",
+             "projector"),
+            ("Cables",
+             "Projector: micro-HDMI into [HDMI 0], the port next to the USB-C power socket.\n"
+             "Touchscreen: ribbon cable into the display (DSI) connector.\n"
+             "Power: the official Raspberry Pi 5\u00a0V, 3\u00a0A USB-C supply.",
+             "cables"),
+            ("Projector settings",
+             "Set keystone correction to zero and leave digital zoom off; the shape is fixed in "
+             "the editor (part 2) instead. Turn the focus ring until the edges of the white "
+             "picture look sharp. [!Changing keystone or zoom later] moves the picture, and it "
+             "has to be lined up again."),
         ],
     },
 ]

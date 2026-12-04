@@ -61,6 +61,8 @@ private:
 	void handleOsc();
 	void updateFrameRate();
 	void writeHeartbeat();
+	void editedMapping();
+	void saveMappingIfDue(bool now);
 	bool wouldTriggerDangerousSequence(int key);
 
 	AppOptions opts;
@@ -73,4 +75,5 @@ private:
 	float lastHeartbeat = -10.0f;
 	float nextOscRetry = 0.0f;
 	std::string keySequence;   // mirrors ofxPiMapper's own "last 3 keys" buffer
+	float mappingSaveAt = 0.0f;   // > 0: save the calibration at this time (see editedMapping)
 };

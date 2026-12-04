@@ -1,3 +1,14 @@
+# 2026-12-04 (cloud session): sounds, calibration saving, staff guide (NOTES.md item 40)
+
+Installed by the updater with item 39 (one mapper build covers both). Then, with the user:
+
+1. Mapper log at start: `slide sounds: 23 loaded`. Tap through a topic: each slide's sound fades in, repeats with no gap or
+   dip, and fades out on Next. If the count is lower, copy the `could not open` lines into NOTES.md.
+2. Calibration: plug in mouse and keyboard, press 3, nudge a corner with an arrow key, press 1. The log says
+   `calibration saved`; restart the exhibit and check the nudge is still there. Nudge it back the same way.
+3. Staff guide: page through all 16 pages; drawings sit beside the text, nothing cut off (the log says
+   `guide text does not fit` if a page is too long on the real screen). Slide text should appear once and not move.
+
 # 2026-12-03 (cloud session): animations drawn on the GPU instead of played as videos
 
 The user found the animations still lagged badly. The mapper now draws them with a shader from small data pictures

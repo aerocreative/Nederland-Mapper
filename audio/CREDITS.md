@@ -2,7 +2,11 @@
 
 Every slide sound is a short mix of real field recordings. `make_slide_sounds.py` lists which
 recordings each slide uses, where in each one it starts, and how loud each layer is. All clips
-were trimmed, mixed, levelled, faded and converted to Ogg Vorbis for this exhibit.
+were trimmed, mixed, levelled, made into seamless loops (the last second laid over the first) and
+converted to Ogg Vorbis for this exhibit.
+
+Visitors see these credits on the Sources slide at the end of each topic (`"sounds"` in
+`nederland-projection/controller/exhibit_content.py`). Keep the two lists in step.
 
 ## Licence of the slide files
 

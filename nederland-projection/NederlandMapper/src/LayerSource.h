@@ -5,6 +5,7 @@
 #include "ImageLoader.h"
 
 #include <atomic>
+#include <map>
 #include <memory>
 
 // An ofxPiMapper FBO source that shows one of several map layers and
@@ -48,9 +49,11 @@ public:
 	// is invisible. Any other setLayer/playLayer stops it.
 	void playLayer(int index);
 	void setAnimationsDir(const std::string & dir) { animDir = dir; }
-	// Slide sounds: <dir>/<index>_<name>.ogg (or .wav), started by playLayer and
-	// faded out when the view changes. Muted = silent, but clips keep their timing.
-	void setAudioDir(const std::string & dir) { audioDir = dir; }
+	// Slide sounds: <dir>/<index>_<name>.ogg (or .wav), all loaded once here. Each
+	// file is a seamless loop (audio/make_slide_sounds.py): playLayer fades it in,
+	// it repeats with no gap, and it fades out when the view changes. Muted = silent,
+	// but clips keep their timing.
+	void setAudioDir(const std::string & dir);
 	void setMuted(bool m);
 	int getLayer() const { return target; }
 	int getNumLayers() const { return (int)layers.size(); }
@@ -75,7 +78,6 @@ private:
 	};
 
 	std::string findAnimDir(int index) const;
-	std::string findSound(int index) const;
 	void fadeOutSound();
 	void updateSounds();
 	void stopAnimation();
@@ -139,14 +141,10 @@ private:
 	bool openAnimation(const std::string & path);
 	float animDeadline = 0.0f;   // stop by then even if the player never reports the end
 
-	// Slide sound. Two players so the old one can fade out while the new one fades in.
-	struct Sound { ofSoundPlayer player; float level = 0.0f; float goal = 0.0f; bool handedOn = false; };
-	Sound sounds[2];
-	int soundNow = 0;            // the one that belongs to the current slide
-	std::string loopClip;        // the current slide's sound, played again and again while it is up
-	bool startSound(const std::string & clip);
-	void loopSound();
-	std::string audioDir;
+	// Slide sounds by view, loaded at start so a slide change never waits for a file.
+	struct Sound { ofSoundPlayer player; float level = 0.0f; float goal = 0.0f; };
+	std::map<int, Sound> sounds;
+	bool soundFading = false;
 	bool muted = false;
 	float soundFadeSeconds = 1.0f;
 	float lastSoundUpdate = 0.0f;

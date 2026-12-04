@@ -15,6 +15,8 @@ A "Sources" slide is added automatically at the end from the topic's "sources":
     from   short citations: what the information is and who it came from
     more   official (government) web sites where a visitor can learn more,
            written as a name and a short site address, never a long link
+    sounds (optional) who recorded the slide sounds, where and under which licence;
+           must match audio/CREDITS.md
 
 Writing rules (from the exhibit's owner):
   * One idea per slide, about 35 words. The text is shown large; longer text is
@@ -133,6 +135,11 @@ TOPICS = [
                 T("Arapaho and Roosevelt National Forests: fs.usda.gov/arp",
                   "Bosques Nacionales Arapaho y Roosevelt: fs.usda.gov/arp"),
                 T("LANDFIRE: landfire.gov", "LANDFIRE: landfire.gov"),
+            ],
+            "sounds": [
+                T("Sue Riffe, Eric DeFonso, Ted Floyd (xeno-canto, CC BY-NC-SA 4.0)", "Sue Riffe, Eric DeFonso, Ted Floyd (xeno-canto, CC BY-NC-SA 4.0)"),
+                T("dawiddevill, newlocknew (Freesound, CC BY 4.0)", "dawiddevill, newlocknew (Freesound, CC BY 4.0)"),
+                T("Shortened and mixed for this exhibit.", "Acortados y mezclados para esta exhibición."),
             ],
         },
     },
@@ -260,6 +267,12 @@ TOPICS = [
                 T("Arapaho and Roosevelt National Forests: fs.usda.gov/arp",
                   "Bosques Nacionales Arapaho y Roosevelt: fs.usda.gov/arp"),
             ],
+            "sounds": [
+                T("Ted Floyd, Sue Riffe, Dave Miller (xeno-canto, CC BY-NC-SA 4.0)", "Ted Floyd, Sue Riffe, Dave Miller (xeno-canto, CC BY-NC-SA 4.0)"),
+                T("volivieri, Brown_Sound (Freesound, CC BY 4.0)", "volivieri, Brown_Sound (Freesound, CC BY 4.0)"),
+                T("TRP, maeve.linehan (Freesound, CC0)", "TRP, maeve.linehan (Freesound, CC0)"),
+                T("Shortened and mixed for this exhibit.", "Acortados y mezclados para esta exhibición."),
+            ],
         },
     },
     # ------------------------------------------------------------------ 3
@@ -355,6 +368,14 @@ TOPICS = [
                 T("Rocky Mountain National Park: nps.gov/romo", "Parque Nacional Rocky Mountain: nps.gov/romo"),
                 T("Colorado Department of Transportation: codot.gov", "Departamento de Transporte de Colorado: codot.gov"),
             ],
+            "sounds": [
+                T("Sue Riffe (xeno-canto, CC BY-NC-SA 4.0)", "Sue Riffe (xeno-canto, CC BY-NC-SA 4.0)"),
+                T("ayamahambho (Freesound, CC BY 4.0)", "ayamahambho (Freesound, CC BY 4.0)"),
+                T("urupin, kvgarlic, celldroid, petebuchwald (Freesound, CC0)", "urupin, kvgarlic, celldroid, petebuchwald (Freesound, CC0)"),
+                T("National Park Service", "Servicio de Parques Nacionales"),
+                T("Pixabay", "Pixabay"),
+                T("Shortened and mixed for this exhibit.", "Acortados y mezclados para esta exhibición."),
+            ],
         },
     },
     # ------------------------------------------------------------------ 4
@@ -428,6 +449,13 @@ TOPICS = [
                 T("City of Boulder: bouldercolorado.gov", "Ciudad de Boulder: bouldercolorado.gov"),
                 T("Boulder County: bouldercounty.gov", "Condado de Boulder: bouldercounty.gov"),
                 T("Colorado Department of Transportation: codot.gov", "Departamento de Transporte de Colorado: codot.gov"),
+            ],
+            "sounds": [
+                T("Eric DeFonso (xeno-canto, CC BY-NC-SA 4.0)", "Eric DeFonso (xeno-canto, CC BY-NC-SA 4.0)"),
+                T("morgantj (Freesound, CC BY 4.0)", "morgantj (Freesound, CC BY 4.0)"),
+                T("lukiacostello, felix.blume (Freesound, CC0)", "lukiacostello, felix.blume (Freesound, CC0)"),
+                T("EdR (Pixabay)", "EdR (Pixabay)"),
+                T("Shortened and mixed for this exhibit.", "Acortados y mezclados para esta exhibición."),
             ],
         },
     },
@@ -546,6 +574,14 @@ TOPICS = [
                   "Bosques Nacionales Arapaho y Roosevelt: fs.usda.gov/arp"),
                 T("U.S. Geological Survey: usgs.gov", "Servicio Geológico de EE. UU.: usgs.gov"),
             ],
+            "sounds": [
+                T("Ted Floyd, Sue Riffe (xeno-canto, CC BY-NC-SA 4.0)", "Ted Floyd, Sue Riffe (xeno-canto, CC BY-NC-SA 4.0)"),
+                T("Brown_Sound, newlocknew, volivieri (Freesound, CC BY 4.0)", "Brown_Sound, newlocknew, volivieri (Freesound, CC BY 4.0)"),
+                T("petebuchwald (Freesound, CC0)", "petebuchwald (Freesound, CC0)"),
+                T("National Park Service", "Servicio de Parques Nacionales"),
+                T("Pixabay", "Pixabay"),
+                T("Shortened and mixed for this exhibit.", "Acortados y mezclados para esta exhibición."),
+            ],
         },
     },
 ]
@@ -574,6 +610,7 @@ def _selftest(views=range(0, 31)):
                 assert ("{now}" in text) <= bool(t.get("live")), where
         for group in ("from", "more"):
             assert all(both(line) for line in t["sources"][group]), t["id"]
+        assert all(both(line) for line in t["sources"].get("sounds", [])), t["id"]
     print("exhibit_content ok: %d topics, %d slides" % (len(TOPICS), sum(len(t["slides"]) for t in TOPICS)))
 
 

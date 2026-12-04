@@ -23,11 +23,12 @@ Last updated 2026-11-12 for **version 2 (V2)**. Version 1 is kept as `NederlandP
 ## Staff guide on the touchscreen (since 2026-11-12)
 
 Every time the exhibit starts, the touchscreen shows a **staff guide** after "Starting the projector": four parts
-(how the exhibit works; setting up the Pi and projector; lining up the projection with ofxPiMapper; daily care and
-problems), 23 short pages with Back / Next. **Start the exhibit** (top right, on every page) opens the visitor menu.
+(opening and closing; lining up the projection; when something is wrong; first-time setup), 16 short pages with
+Back / Next. Pages that need a picture have a drawing beside the text, and keys are colour-coded: green to press or tap,
+red never to press, amber words to check or wait for. **Start the exhibit** (top right, on every page) opens the visitor menu.
 If nobody touches the guide for 2 minutes the exhibit starts by itself, so an unattended power-on still ends on the menu.
 To open it again: hold a finger on the title "Nederland, Colorado" for 3 seconds, or tap **? Staff guide** in the bottom
-strip (mouse + keyboard plugged in). The text is in `controller/staff_guide.py`; the settings `GUIDE_AT_LAUNCH`
+strip (mouse + keyboard plugged in). The text is in `controller/staff_guide.py`, the drawings in `controller/guide_diagrams.py`; the settings `GUIDE_AT_LAUNCH`
 (False = don't show it at start) and `GUIDE_TIMEOUT_S` are at the top of `controller/nederland_control.py`.
 The model stays plain white while the guide is open.
 
@@ -97,9 +98,10 @@ To change an animation, edit and rerun `animations/make_slide_animations.py` in 
 ## Slide sounds (V4)
 
 When a visitor taps Next onto a slide, its sound plays with its animation: birds, a creek, wind, an elk
-bugle or a quiet town. Each clip is about 10 seconds long and repeats with no gap for as long as the
-slide stays up (the next repeat starts during the last second, while the clip fades out). Leaving the
-slide fades it out within a second. The live temperature slides are silent.
+bugle or a quiet town. Each clip is 7 to 10 seconds long, made as a seamless loop (its
+last second is laid over its first), and repeats with no gap for as long as the slide stays up. The mapper
+loads all of them once at start, so changing slides never waits for a file. Leaving the slide fades it out
+within a second. Each topic's last slide, "Sounds", credits the recordists (`audio/CREDITS.md` has the full list). The live temperature slides are silent.
 
 - The sounds are `~/nederland-projection/audio/<view>_<name>.ogg`. The updater copies them from `audio/`
   in the repo. A view with no file is silent. To change one, rebuild it with `audio/make_slide_sounds.py`
@@ -136,14 +138,20 @@ slide fades it out within a second. The live temperature slides are silent.
 ## Lining the projection up with the model (calibration)
 
 Plug in mouse + keyboard, click the projector window, then (ofxPiMapper keys; **i** shows its help):
-`4` = choose the source ("Nederland Layers"), `3` = drag the corners onto the model, `s` = save, `1` = back to normal.
+`4` = choose the source ("Nederland Layers"), `3` = move, resize and drag the corners onto the model, `1` = back to normal.
+The staff guide (part 2) walks through it with drawings.
+
+- **Saved by itself (since 2026-12-04):** one second after every change, and at once when `1` is pressed. It stays after
+  a restart or a power cut. `s` still works but is not needed.
+- In mode 3: drag inside the quad to move it, drag the small square at the end of the line from its middle to resize it
+  (or `+` / `-` in 20 % steps), drag a corner dot to reshape it.
 
 - Every save is snapshotted automatically (`bin/data/mapping_backups/`, newest 40 kept). If the mapping is ever
   wiped, damaged or missing, the next start restores the newest good snapshot by itself.
 - To put back an **older** mapping by hand: `scripts/stop_all.sh`, then copy the snapshot you want (named by date and time)
   over the live file: `cp ~/openFrameworks/apps/myApps/NederlandMapper/bin/data/mapping_backups/ofxpimapper_<date>_<time>.xml
   ~/openFrameworks/apps/myApps/NederlandMapper/bin/data/ofxpimapper.xml`, then start with the Nederland Projection icon.
-- Outside mode 1 ofxPiMapper also **saves by itself every 60 seconds**, so always finish in mode 1. Keys that change the
+- Keys that change the
   mapping in mode 3: Backspace/Delete (removes the selected surface), q t g h c (add surfaces), Shift+F (quad to full
   screen), f (next preset); z undoes. Arrow keys nudge the selected corner 1 px (10 px with Shift).
 - The typed words `new`, `ext`, `rbt`, `sdn` (ofxPiMapper shortcuts that delete all surfaces / quit / reboot) are

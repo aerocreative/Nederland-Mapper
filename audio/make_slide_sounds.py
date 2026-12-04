@@ -3,16 +3,21 @@
 
     python3 -I make_slide_sounds.py <folder with the downloaded clips>
     python3 -I make_slide_sounds.py --remix    # Mountains and Skiing (28-30), from the .ogg files here
+    python3 -I make_slide_sounds.py --loops    # make older files here seamless loops (once each)
 
 Each slide is a short mix: a bed (forest, wind, water, town) with an animal or
 bird call laid over it where one exists. Every mix is levelled to the same
-loudness, given a 1 s fade in and out, cut to about its animation's length and
-saved as <view>_<name>.ogg. Sources and licences: CREDITS.md. Needs ffmpeg.
+loudness, cut to about its animation's length plus 1 s, then made a seamless loop:
+its last second is laid over its first (make_loop), so the mapper can repeat it
+with no gap and no dip. Saved as <view>_<name>.ogg. Sources and licences:
+CREDITS.md. Needs ffmpeg and numpy.
 """
 import json
 import os
 import subprocess
 import sys
+
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ANIM = os.path.join(HERE, "..", "animations")
@@ -145,7 +150,40 @@ def build(src, name, layers, out):
         if abs(off) < 0.5:
             break
         gain += off
-    return dur, gain
+    make_loop(out)
+    return dur - FADE, gain
+
+
+LOOP_TAG = "NEDERLAND_LOOP=seamless"
+
+
+def make_loop(path):
+    """Turns a mix with a FADE s linear fade in and out into a seamless loop FADE s shorter:
+    the faded-out end is added onto the faded-in start, with a gain that keeps the loudness
+    steady through the overlap (the two parts are unrelated sounds, so their powers add)."""
+    raw = run_bytes(["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-f", "f32le", "-ac", "2", "-ar", "44100", "-"])
+    x = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+    f = int(FADE * 44100)
+    assert len(x) > 3 * f, path
+    t = (np.arange(f) + 0.5) / f
+    head = x[:f] + x[-f:]
+    y = np.concatenate([head / np.sqrt(t * t + (1 - t) ** 2)[:, None], x[f:-f]])
+    peak = float(np.abs(y).max())
+    assert peak < 0.99, f"{path}: loop would clip ({peak:.2f})"
+    tmp = path + ".tmp.ogg"
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "f32le", "-ac", "2", "-ar", "44100", "-i", "-",
+                    "-map_metadata", "-1", "-metadata", f"comment={LOOP_TAG}", "-c:a", "libvorbis", "-q:a", "6", tmp],
+                   input=y.astype(np.float32).tobytes(), check=True)
+    os.replace(tmp, path)
+
+
+def is_loop(path):
+    tags = run(["ffprobe", "-v", "error", "-show_entries", "stream_tags=comment:format_tags=comment", "-of", "csv=p=0", path]).stdout
+    return LOOP_TAG in tags
+
+
+def run_bytes(cmd):
+    return subprocess.run(cmd, capture_output=True, check=True).stdout
 
 
 def lufs(inputs, graph):
@@ -157,6 +195,13 @@ def lufs(inputs, graph):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    if sys.argv[1] == "--loops":
+        for name in sorted(os.listdir(HERE)):
+            path = os.path.join(HERE, name)
+            if name.endswith(".ogg") and not is_loop(path):
+                make_loop(path)
+                print(f"{name}  now a seamless loop")
+        return
     if sys.argv[1] == "--remix":
         CLIPS.update(REMIX_CLIPS)
         for name, layers in REMIXES.items():

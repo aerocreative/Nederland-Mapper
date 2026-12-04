@@ -180,7 +180,7 @@ void LayerSource::setup() {
 
 void LayerSource::shutdown() {
 	stopAnimation();
-	for (Sound & snd : sounds) snd.player.unload();
+	for (auto & kv : sounds) kv.second.player.unload();
 	loader.stop();
 }
 
@@ -247,15 +247,16 @@ void LayerSource::markDirty() {
 }
 
 bool LayerSource::needsAnotherFrame() const {
-	const bool soundFading = sounds[0].level != sounds[0].goal || sounds[1].level != sounds[1].goal;
 	// A playing video is not listed: it asks for a redraw only when a new
 	// video frame arrives (see service()), 30 times a second, not every frame.
-	return redrawFrames > 0 || soundFading || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current)) ||
+	return redrawFrames > 0 || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current)) ||
 	       (animView >= 0 && animGpu);   // the shader draws a new frame every time
 }
 
 bool LayerSource::isBusy() const {
-	return needsAnotherFrame() || animView >= 0;   // keep the app loop fast to poll the video
+	// Fast loop also while a video plays (to poll it) and while a sound fades (smooth steps);
+	// neither needs the picture redrawn.
+	return needsAnotherFrame() || animView >= 0 || soundFading;
 }
 
 void LayerSource::service() {
@@ -381,16 +382,17 @@ void LayerSource::loadAnimMaps(AnimMaps & m, const std::string & dir) {
 void LayerSource::startPlay(int index, const std::string & dir, const AnimMaps * maps) {
 	stopAnimation();
 	setLayer(index);   // the cross-fade from the previous picture runs over the first frames
-	fadeOutSound();    // also when the same view is played again
-	const std::string clip = findSound(index);
-	if (!clip.empty()) {
-		if (startSound(clip)) {
-			sounds[soundNow].level = 0.0f;    // fade in from silence
-			loopClip = clip;
-			ofLogNotice("LayerSource") << "layer " << index << ": sound " << clip << " (loops)";
-		} else {
-			ofLogWarning("LayerSource") << "layer " << index << ": could not open " << clip << " - no sound";
+	fadeOutSound();
+	auto it = sounds.find(index);
+	if (it != sounds.end()) {
+		Sound & snd = it->second;
+		if (!snd.player.isPlaying()) {   // still fading out from a moment ago: just fade back up
+			snd.level = 0.0f;
+			snd.player.setVolume(0.0f);
+			snd.player.play();
 		}
+		snd.goal = 1.0f;
+		soundFading = true;
 	}
 	if (dir.empty()) return;
 	if (maps && startGpuAnimation(index, *maps)) return;
@@ -559,65 +561,38 @@ void main() {
 	return true;
 }
 
-// <audioDir>/<index>_<name>.ogg or .wav, or "" if there is none.
-std::string LayerSource::findSound(int index) const {
-	if (audioDir.empty() || index <= 0) return "";
-	ofDirectory dir(audioDir);
-	if (!dir.exists()) return "";
-	dir.allowExt("ogg");
-	dir.allowExt("wav");
-	dir.listDir();
-	const std::string prefix = ofToString(index) + "_";
-	for (std::size_t i = 0; i < dir.size(); ++i) {
-		if (dir.getName(i).compare(0, prefix.size(), prefix) == 0) return dir.getPath(i);
+// Loads every <dir>/<view>_<name>.ogg (or .wav) once, as a looping sample. A slide
+// change then only starts and fades players, and FMOD repeats a sample with no gap.
+void LayerSource::setAudioDir(const std::string & dir) {
+	ofDirectory d(dir);
+	if (dir.empty() || !d.exists()) return;
+	d.allowExt("ogg");
+	d.allowExt("wav");
+	d.listDir();
+	for (std::size_t i = 0; i < d.size(); ++i) {
+		const std::string name = d.getName(i);
+		const int view = ofToInt(name.substr(0, name.find('_')));
+		if (view <= 0 || name.find('_') == std::string::npos || sounds.count(view)) continue;
+		Sound & snd = sounds[view];
+		if (!snd.player.load(d.getPath(i))) {   // not streamed: decoded once into memory
+			ofLogWarning("LayerSource") << "could not open " << d.getPath(i) << " - that slide has no sound";
+			sounds.erase(view);
+			continue;
+		}
+		snd.player.setLoop(true);
 	}
-	return "";
-}
-
-// Starts `clip` in the other player and makes it the current one (full goal).
-bool LayerSource::startSound(const std::string & clip) {
-	soundNow ^= 1;
-	Sound & snd = sounds[soundNow];
-	snd.player.unload();
-	snd.handedOn = false;
-	if (!snd.player.load(clip)) return false;
-	snd.player.setLoop(false);
-	snd.level = 1.0f;
-	snd.goal = 1.0f;
-	snd.player.setVolume(muted ? 0.0f : snd.level);
-	snd.player.play();
-	return true;
-}
-
-// Each clip has a 1 s fade in and out built in. One second before the current
-// clip ends, the same clip starts again in the other player, so the fade-out and
-// the next fade-in overlap and the loop has no gap.
-void LayerSource::loopSound() {
-	if (loopClip.empty()) return;
-	Sound & snd = sounds[soundNow];
-	if (!snd.player.isLoaded() || !snd.player.isPlaying() || snd.goal <= 0.0f || snd.handedOn) return;
-	const float pos = snd.player.getPosition();
-	if (pos < 0.05f) return;
-	const float lengthMs = snd.player.getPositionMS() / pos;
-	if (lengthMs - snd.player.getPositionMS() > 1000.0f) return;
-	snd.handedOn = true;
-	if (!startSound(loopClip)) {
-		ofLogWarning("LayerSource") << "could not loop " << loopClip;
-		loopClip.clear();
-	}
+	ofLogNotice("LayerSource") << "slide sounds: " << sounds.size() << " loaded from " << dir;
 }
 
 void LayerSource::fadeOutSound() {
-	loopClip.clear();   // no more repeats
-	for (Sound & snd : sounds) snd.goal = 0.0f;   // both: a loop hand-over may be under way
+	for (auto & kv : sounds) kv.second.goal = 0.0f;
+	soundFading = true;
 }
 
 void LayerSource::setMuted(bool m) {
 	muted = m;
 	ofLogNotice("LayerSource") << (m ? "sound muted" : "sound on");
-	for (Sound & snd : sounds) {
-		if (snd.player.isLoaded()) snd.player.setVolume(muted ? 0.0f : snd.level);
-	}
+	for (auto & kv : sounds) kv.second.player.setVolume(muted ? 0.0f : kv.second.level);
 }
 
 // Steps the fades by real time (the frame rate drops when the picture is still).
@@ -625,23 +600,17 @@ void LayerSource::updateSounds() {
 	const float now = ofGetElapsedTimef();
 	const float step = std::min(0.25f, now - lastSoundUpdate) / std::max(0.05f, soundFadeSeconds);
 	lastSoundUpdate = now;
-	loopSound();
-	for (Sound & snd : sounds) {
-		if (!snd.player.isLoaded()) { snd.level = snd.goal = 0.0f; continue; }
-		if (!snd.player.isPlaying()) {        // the clip ended by itself (its own tail fades out)
-			snd.player.unload();
-			snd.level = snd.goal = 0.0f;
-			continue;
-		}
-		if (snd.level < snd.goal) snd.level = std::min(snd.goal, snd.level + step);
-		else if (snd.level > snd.goal) snd.level = std::max(snd.goal, snd.level - step);
-		snd.player.setVolume(muted ? 0.0f : snd.level);
-		if (snd.level <= 0.0f && snd.goal <= 0.0f) {
-			snd.player.stop();
-			snd.player.unload();
-		}
-	}
 	ofSoundUpdate();
+	if (!soundFading) return;
+	soundFading = false;
+	for (auto & kv : sounds) {
+		Sound & snd = kv.second;
+		if (snd.level == snd.goal) continue;
+		snd.level = snd.level < snd.goal ? std::min(snd.goal, snd.level + step) : std::max(snd.goal, snd.level - step);
+		snd.player.setVolume(muted ? 0.0f : snd.level);
+		if (snd.level <= 0.0f) snd.player.stop();
+		soundFading |= snd.level != snd.goal;
+	}
 }
 
 void LayerSource::stopAnimation() {
