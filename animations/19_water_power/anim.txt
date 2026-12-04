@@ -1,0 +1,7 @@
+# Read by the mapper (LayerSource::loadAnimMaps). Made by animations/make_slide_animations.py.
+speed 2.0
+end 8.600
+maps 3
+under2 0.0000
+wave 1 1 1.2000 6.2000 8.6000 0.4500 2.000000
+wave 2 1 0.9000 6.2000 8.6000 0.5500 3.000000

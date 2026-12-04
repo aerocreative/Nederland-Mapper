@@ -943,6 +943,23 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      last frames match the old ones within encoder noise. `make_slide_animations.py` has `SPEED = 2.0` so a rebuild matches.
    - **To do:** build a test copy, check `animations: NV12 frames ...` in the log, colours right (compare with the still at the
      end of a clip), measure CPU vs item 37 (about 115%), user looks at it, then PR, merge, update, stop_all, backup.
+39. [~] **Animations drawn on the GPU, no video (2026-12-03, cloud session, user: "the mapper seemed to have a great deal of
+   difficulty running the animations ... see if there are ways to optimize or change the animations such that they don't lag").**
+   NOT tested on the Pi yet. Supersedes item 38 for every view that has data pictures; the NV12 video path stays as the fallback.
+   - Why: every animation is a formula per pixel (`Plan` in `animations/make_slide_animations.py`: start time, fade length,
+     flash, pulses along lines). The videos were that formula rendered to frames, which the Pi then had to decode, convert and
+     upload 30 times a second, and `ofVideoPlayer::load` blocks the render thread while GStreamer builds its pipeline.
+   - Now the generator also writes `animations/<view>_<name>/anim0.png .. anim4.png` + `anim.txt` (`Plan.maps()`; 3 maps for
+     most views, 4 with under-fills, 5 for view 14). `LayerSource::playLayer` reads them on a worker thread while the old
+     picture stays up, uploads them in one frame, then starts the cross-fade; a GLSL 1.20 shader (`ANIM_FRAGMENT_SHADER`) draws
+     each frame from them plus the still. Nothing is decoded during playback, and it runs at the app's 60 fps (videos were 30).
+   - Fallbacks: missing or broken data pictures, a shader that will not compile, or loading over 3 s -> the video as before.
+     `NEDERLAND_GPU_ANIMATIONS=0` forces the videos (for comparing).
+   - The controller's `/layer <view>` after `/play <view>` is ignored while that view's pictures load; any other view cancels it.
+   - Checked in the cloud: the shader text from `LayerSource.cpp` run on Mesa llvmpipe (GLSL 1.20, rect and 2D textures)
+     matches `Plan.frame()` within 1.5/255 for all 18 views at 9 times each; `make_slide_animations.py` checks the maps the same way
+     (`data pictures = frames`); the mapper compiles against oF 0.12.1 + ofxPiMapper 88fa982 (patched).
+   - **To do on the Pi:** see `FOR_PI_SESSION.md` (top section).
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

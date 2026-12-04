@@ -87,8 +87,9 @@ put "$CLONE/nederland-map-spec.md" project "$PROJECT_DIR/MAP_SPEC.md" || ok=0
 put "$SRC/NOTES.md" home "$HOME/NOTES.md" || ok=0
 [ -d "$CLONE/layer-images" ] && { put "$CLONE/layer-images/" layer-images "$IMAGES_DIR/" || ok=0; }
 [ -d "$CLONE/button-pictures" ] && { put "$CLONE/button-pictures/" button-pictures "$BTN_DIR/" || ok=0; }
-# Slide animations (only the videos; frames and the generator stay in the clone). The mapper reads them from here.
-[ -d "$CLONE/animations" ] && { put "$CLONE/animations/" animations "$PROJECT_DIR/animations/" --include='*/' --include='loop.mp4' --exclude='*' || ok=0; }
+# Slide animations: the data pictures the mapper draws them from on the GPU (anim*.png, anim.txt) and the
+# videos it falls back to; frames and the generator stay in the clone. The mapper reads them from here.
+[ -d "$CLONE/animations" ] && { put "$CLONE/animations/" animations "$PROJECT_DIR/animations/" --include='*/' --include='loop.mp4' --include='anim*.png' --include='anim.txt' --exclude='*' || ok=0; }
 # Slide sounds (V4): only the .ogg files; the generator and credits stay in the clone.
 [ -d "$CLONE/audio" ] && { put "$CLONE/audio/" audio "$PROJECT_DIR/audio/" --include='*.ogg' --exclude='*' || ok=0; }
 if [ -n "$old" ] && git cat-file -e "$old" 2>/dev/null; then

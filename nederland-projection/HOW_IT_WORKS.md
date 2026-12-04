@@ -86,6 +86,14 @@ picture, run the script again** or the slides will show the old one. You can als
 - **Animals.** The Animal Migration topic is now a row of slides (elk in summer, elk in winter, crossing the road, moose,
   mule deer, black bears); V1's animal buttons are gone. The all-animals picture (3) and bighorn (10) are not shown.
 
+## Slide animations
+
+When a visitor taps Next, the slide's picture builds itself up and ends on the still. The mapper draws each frame on the
+graphics chip from a few small data pictures in `~/nederland-projection/animations/<view>_<name>/` (`anim0.png` and up,
+`anim.txt`), which say when each spot of the picture lights up, flashes or pulses. Nothing is played as a video, so the Pi
+keeps up at 60 frames a second. If those files are missing or do not work, it plays the `loop.mp4` in the same folder instead.
+To change an animation, edit and rerun `animations/make_slide_animations.py` in the repo; it writes both.
+
 ## Slide sounds (V4)
 
 When a visitor taps Next onto a slide, its sound plays with its animation: birds, a creek, wind, an elk

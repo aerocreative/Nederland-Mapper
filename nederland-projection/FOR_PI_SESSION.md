@@ -1,3 +1,20 @@
+# 2026-12-03 (cloud session): animations drawn on the GPU instead of played as videos
+
+The user found the animations still lagged badly. The mapper now draws them with a shader from small data pictures
+(NOTES.md item 39), so no video is decoded while a slide animates. The updater copies the new `anim*.png` / `anim.txt` files
+and rebuilds the mapper. Then:
+
+1. Mapper log after a tap on Next: `animations: drawn on the GPU from data pictures (...)` once, then
+   `layer N: animation on the GPU, 3 data pictures, 3.7 s` per slide. A `playing the video instead` line means a fallback; say why.
+2. Look at it on the model with the user: every animated slide (views 1, 2, 7-9, 11-23) should end on its still with no jump,
+   and colours should match the old videos. The shader runs at 60 fps, so motion should look smoother than before.
+3. Measure while an animation plays: heartbeat fps (`cat $XDG_RUNTIME_DIR/nederland/mapper.heartbeat`, want about 60) and
+   CPU in `top` (item 37 measured about 115 % with the video). For a side-by-side, restart the mapper with
+   `NEDERLAND_GPU_ANIMATIONS=0` to get the videos back.
+4. The time from the tap to the start of the fade (the pictures load first, about 0.1-0.2 s expected). Tell the user if it feels slow.
+5. If the shader does not compile on the Pi's driver, the log says `shader failed - using the videos` with the GL error above
+   it; copy that into NOTES.md and the hand-off file.
+
 # 2026-12-02 (cloud session): Mountains topic, home screen map, picture-bar menu only
 
 Installed by the updater; it rebuilds the mapper (views 28-30 added, `layers.resize(31)`). Nothing to do by hand except:
