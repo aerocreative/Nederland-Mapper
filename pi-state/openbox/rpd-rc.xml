@@ -691,6 +691,10 @@
     <!-- show the manage desktops section in the client-list-(combined-)menu -->
   </menu>
   <applications>
+  <!-- Terminals always open on the DSI touchscreen (monitor 1 = DSI-1) -->
+  <application class="Lxterminal">
+    <position force="yes"><x>center</x><y>center</y><monitor>1</monitor></position>
+  </application>
   	<application name="panel">
 	<skip_taskbar>yes</skip_taskbar>
 	<layer>above</layer>
