@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Live temperature picture for projection layer 5.
 
-Reads the current air temperature from Open-Meteo (NOAA GFS and HRRR models,
+Reads the current air temperature from Open-Meteo (NOAA GFS and RRFS models,
 see open_meteo.py) at 64 points over the terrain model, interpolates them
 (inverse-distance weighting) into 1-degree colour bands (blue 32F -> yellow
 66F -> red 100F) and writes a 1280x720 PNG that NederlandMapper shows as

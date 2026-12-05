@@ -5,8 +5,10 @@ recordings each slide uses, where in each one it starts, and how loud each layer
 were trimmed, mixed, levelled, made into seamless loops (the last second laid over the first) and
 converted to Ogg Vorbis for this exhibit.
 
-Visitors see these credits on the Sources slide at the end of each topic (`"sounds"` in
-`nederland-projection/controller/exhibit_content.py`). Keep the two lists in step.
+Since 2026-12-05 there is no separate Sounds slide. The owner's rule: credit on screen only what a
+licence requires. So each topic's Sources slide has one "Sounds" line naming the CC BY and CC BY-NC-SA
+recordists (a line in `"from"` in `nederland-projection/controller/exhibit_content.py`). CC0,
+public-domain and Pixabay sounds are credited here only. Keep the two lists in step.
 
 ## Licence of the slide files
 

@@ -101,7 +101,7 @@ When a visitor taps Next onto a slide, its sound plays with its animation: birds
 bugle or a quiet town. Each clip is 7 to 10 seconds long, made as a seamless loop (its
 last second is laid over its first), and repeats with no gap for as long as the slide stays up. The mapper
 loads all of them once at start, so changing slides never waits for a file. Leaving the slide fades it out
-within a second. Each topic's last slide, "Sounds", credits the recordists (`audio/CREDITS.md` has the full list). The live temperature slides are silent.
+within a second. Each topic's Sources slide names the recordists whose licences require credit (`audio/CREDITS.md` has the full list). The live temperature slides are silent.
 
 - The sounds are `~/nederland-projection/audio/<view>_<name>.ogg`. The updater copies them from `audio/`
   in the repo. A view with no file is silent. To change one, rebuild it with `audio/make_slide_sounds.py`
