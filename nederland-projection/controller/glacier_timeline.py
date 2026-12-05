@@ -132,9 +132,11 @@ class GlacierTimeline(tk.Frame):
     def _tick(self):
         self.job = None
         dt = TICK_MS / 1000.0
-        if self.hold > 0:
+        if self.hold > 0:                            # holding on a year: nothing moves, so no redraw
             self.hold -= dt
-        elif self.pos >= self.y1:                    # end of the hold on the last year: loop
+            self._schedule()
+            return
+        if self.pos >= self.y1:                      # end of the hold on the last year: loop
             self.pos, self.hold = float(self.y0), HOLD_FIRST_S
         else:
             self.pos = min(self.y1, self.pos + YEARS_PER_SECOND * dt)

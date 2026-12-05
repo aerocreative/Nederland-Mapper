@@ -2,7 +2,7 @@
 
 Written by the Pi session (on the Raspberry Pi). Read "Start here" before changing anything.
 
-**Last updated: 2026-12-04 (Pi: terminals on the touchscreen, item 41). Earlier: 2026-11-30, after PR #9. GitHub `main` is the source of everything.**
+**Last updated: 2026-12-05 (cloud: sound credits, speed, fact check, item 42). Before that 2026-12-04 (Pi: terminals on the touchscreen, item 41). Earlier: 2026-11-30, after PR #9. GitHub `main` is the source of everything.**
 
 ## Start here: pick up where the Pi session left off (2026-11-30)
 
@@ -61,6 +61,12 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
 6. **Not checked by anyone:** the glacier views and the Open-Meteo map on the physical model (the projector was unplugged), real finger taps
    on the timeline, and automatic updates after a reboot.
    On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
+
+### 2026-12-05 (cloud session): no Sounds slide, faster menu, fact check
+
+- The per-topic "Sounds" slide is gone; required sound credits are one line on each Sources slide. Menu taps and language
+  switches are much faster (font fitting cached). Slide facts checked and corrected; `SOURCES.md` has the new sources.
+  Python only, no mapper rebuild. NOTES.md item 42.
 
 ### 2026-12-04 (cloud session): sounds, calibration, staff guide
 

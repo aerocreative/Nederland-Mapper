@@ -1,6 +1,7 @@
 """Open-Meteo source for live_temperature.py (replaces the Synoptic fetch).
 
-Same data as p5/weather_open_meteo.js: the GFS endpoint (NOAA GFS + HRRR),
+Same data as p5/weather_open_meteo.js: the GFS endpoint (NOAA GFS plus a high-resolution US model,
+HRRR, which Open-Meteo is replacing with RRFS; the 15-minute values are refreshed about hourly),
 current temperature_2m and 10 m wind, on an 8 x 8 grid of points spread evenly
 in Web Mercator over the model footprint. One request, no API key.
 Free API terms: non-commercial use, under 10,000 calls a day, credit Open-Meteo (CC BY 4.0).

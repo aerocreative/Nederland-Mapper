@@ -993,6 +993,28 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    `save_pi_state.sh` (which also picked up the uncommitted calibration of 2026-12-02 14:44). Also checked: the updater had
    already installed `main` 1be4049 (PR #21, items 39 and 40) at 12:48 and rebuilt the mapper; items 39/40 still need the
    on-model checks in FOR_PI_SESSION.md.
+42. [~] **Sound credits slide removed, faster touchscreen, fact check (2026-12-05, cloud session, user: "Get rid of the sound credit
+   section of the app ... full performance optimization ... Fact check every single thing said in the descriptions").** NOT on the Pi yet.
+   - **Credits:** the "Sounds" slide at the end of each topic is gone. User's rule: credit on screen only what a licence requires,
+     so each topic's Sources slide has one "Sounds" line for its CC BY / CC BY-NC-SA recordists; everything else is in
+     `audio/CREDITS.md` only. `_selftest` refuses a `"sounds"` key again.
+   - **Speed (controller):** a menu bar redrew by re-fitting the six titles' font (about 1,000 Tk font measurements) on every
+     press and release: 80 ms per tap on a desktop PC, several times that on the Pi, and the same at start and on every language
+     switch. `_uniform_font` now caches its result in `_fit_cache` (was unused): a tap redraw is 0.6 ms, a language switch on the
+     home screen 10 ms (was 233 ms). `_thumb_cache` kept every live-map thumbnail forever (a new one every 15 min); now one per bar.
+     The glacier timeline no longer redraws its canvas 25 times a second while it rests on a year (5 of every 11.6 s).
+   - **Speed (mapper):** read again end to end; nothing left that is worth changing without measuring on the Pi (items 39-40
+     are still untested there). No C++ change, so no rebuild.
+   - **Fact check:** every slide claim checked against primary sources (English and Spanish changed together). Changed: treeline
+     11,400 -> about 11,000 ft (Indian Peaks study); lodgepole/aspen no longer said to stop at 9,000 ft; glaciers "just below the
+     Divide", five shown of six named (Peck is not drawn); Arapaho "has long been called" the largest; size "back to 1900" from old
+     maps; 2026 wording matches the AP story; "expected" avalanche snow to slow the loss; Barker "one of Boulder's main sources"
+     (the 40 % was BASIN's, not the city's); elk more than 300,000; crossings include fences; moose more than 3,000; mule deer
+     40 miles (USGS), not 60; bear "tries to eat", "repeated run-ins"; peaks "along the Divide, on the western side"; Eldora early
+     1960s, Little Hawk 1968 and Eldora's first chairlift (the "oldest in Colorado" and "north and east" had no source); live
+     temperature source line (RRFS, about hourly). Wikipedia citations replaced. Details in `SOURCES.md`.
+   - **Still unverified:** the 1960 and 1973 glacier areas (full Haugen 2010 paper was not reachable), which Eldora runs drain to
+     Barker (from the model's own terrain, 86 %), whether Arapaho is still Colorado's largest glacier.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

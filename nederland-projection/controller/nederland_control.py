@@ -95,7 +95,6 @@ UI = {
         "done": "Done  ✓",
         "sources": "Sources",
         "sources_more": "Official websites",
-        "sources_sounds": "Sounds",
         "switch_lang": "Español",          # the button shows the OTHER language
         "sound_on": "Sound on", "sound_off": "Sound off",   # shows the current state
         "live_now": "Latest readings ({time}): {lo}°F to {hi}°F.",
@@ -114,7 +113,6 @@ UI = {
         "done": "Listo  ✓",
         "sources": "Fuentes",
         "sources_more": "Sitios oficiales",
-        "sources_sounds": "Sonidos",
         "switch_lang": "English",
         "sound_on": "Sonido sí", "sound_off": "Sonido no",
         "live_now": "Últimas lecturas ({time}): de {lo}°F a {hi}°F.",
@@ -353,8 +351,9 @@ def load_bar_photo(layer_id, w, h):
     if path is None:
         return None
     try:
-        key = (path, os.stat(path).st_mtime, w, h)
-        if key not in _thumb_cache:
+        # One entry per bar and size: a newer file (the live map every 15 min) replaces the old picture.
+        key, stamp = (layer_id, w, h), (path, os.stat(path).st_mtime)
+        if _thumb_cache.get(key, (None,))[0] != stamp:
             im = Image.open(path)
             im.draft("RGB", (w * 2, h * 2))
             im = ImageOps.exif_transpose(im).convert("RGB")
@@ -366,8 +365,8 @@ def load_bar_photo(layer_id, w, h):
             im.paste(Image.new("RGB", (w, h), (8, 12, 10)), (0, 0), fade.resize((w, h)))
             buf = io.BytesIO()
             im.save(buf, "PNG")
-            _thumb_cache[key] = tk.PhotoImage(data=base64.b64encode(buf.getvalue()))
-        return _thumb_cache[key]
+            _thumb_cache[key] = (stamp, tk.PhotoImage(data=base64.b64encode(buf.getvalue())))
+        return _thumb_cache[key][1]
     except Exception as e:   # corrupt / unreadable picture: fall back to the placeholder
         print(f"[controller] button picture {path}: {e}", file=sys.stderr)
         return None
@@ -521,7 +520,7 @@ class ControllerApp:
         self.lang = DEFAULT_LANG
         self._loading_text = self.ui("loading")
         self._fonts_px = {}           # (px, bold) -> Font, for text shrunk to fit
-        self._fit_cache = {}          # tile size + language -> fitted fonts
+        self._fit_cache = {}          # _uniform_font() results: menu bars redraw on every tap
         self._text_px = {}            # (text, width, height, sizes) -> slide text size that fits
         self._panel_wh = None         # last known slide text box size, so a new slide fits at once
         self._measure = None          # hidden label used to size slide text off screen
@@ -729,11 +728,12 @@ class ControllerApp:
     def _uniform_font(self, texts, max_w, max_h, start_px, min_px=12):
         """Largest bold font (<= start_px) in which EVERY text fits the box
         without breaking a word, so all buttons of a menu share one size."""
-        for px in range(start_px, min_px, -1):
-            f = self._font(px, True)
-            if all(self._fits(t, f, max_w, max_h) for t in texts):
-                return f
-        return self._font(min_px, True)
+        key = (tuple(texts), max_w, max_h, start_px, min_px)
+        if key not in self._fit_cache:
+            self._fit_cache[key] = next((self._font(px, True) for px in range(start_px, min_px, -1)
+                                         if all(self._fits(t, self._font(px, True), max_w, max_h) for t in texts)),
+                                        self._font(min_px, True))
+        return self._fit_cache[key]
 
     def _slide_text_px(self, text, w, h, sizes, layer):
         """Largest slide text size (px) in sizes=(first, smallest) at which `text`
@@ -1113,8 +1113,7 @@ class ControllerApp:
         color = layer["color"]
         slides = layer["slides"]
         sources = layer.get("sources") or {}
-        sounds = sources.get("sounds") or []      # their own page after Sources (too long to share one)
-        total = len(slides) + (1 if sources else 0) + (1 if sounds else 0)
+        total = len(slides) + (1 if sources else 0)
 
         # Top bar. Home and the language button are at opposite ends.
         top = tk.Frame(frame, bg=BG)
@@ -1199,12 +1198,7 @@ class ControllerApp:
                 frame.timeline = None
             start_year, playing = show_page.resume or (None, True)   # set by a language switch
             show_page.resume = None
-            on_sources = i >= len(slides)
-            if on_sources and sounds and i == total - 1:
-                head = self.ui("sources_sounds")
-                body = "\n".join("•  " + (s.get(lang) or s["en"]) for s in sounds)
-                key, sizes = [], SOURCES_PX
-            elif on_sources:
+            if i >= len(slides):
                 head = self.ui("sources")
                 parts = []
                 for group, title in (("from", None), ("more", "sources_more")):
