@@ -23,6 +23,7 @@ This repo holds the whole project, and the Pi installs `main` from it. **Cloud s
 | `p5/Code.txt` | The original p5.js live temperature sketch (Synoptic Data), API key removed. The Pi moved to Open-Meteo on 2026-11-30 |
 | `releases/README_V1.txt`, `README_V2.txt` | Notes and SHA-256 checksums for the frozen V1 and V2 release zips |
 | `layer-images/`, `button-pictures/` | The Pi's layer pictures and menu photos (installed to the Desktop) |
+| `examples/live-weather/` | Videos of the Live Weather slides in action (projector beside touchscreen, made-up weather); not installed on the Pi |
 | `pi-state/` | Record of the saved projection mapping and desktop configuration; not installed automatically |
 
 ## How changes reach the Pi
