@@ -34,7 +34,8 @@ Writing rules (from the exhibit's owner):
 
 
 def K(color, en, es, style="solid", angle=45):
-    """One map-key entry. style: solid, line, dash, hatch, outline, dot."""
+    """One map-key entry. style: solid, line, dash, hatch, outline, dot, or gradient (every entry
+    of the key is then a stop on one colour bar)."""
     return {"color": color, "en": en, "es": es, "style": style, "angle": angle}
 
 
@@ -42,11 +43,12 @@ def T(en, es):
     return {"en": en, "es": es}
 
 
+# One gradient bar with these stops, evenly spaced (FROST/COLD/MID/HOT in scripts/live_temperature.py).
 TEMP_KEY = [
-    K("#0046ff", "32°F or colder", "32°F o menos"),
-    K("#b0b14f", "55°F", "55°F"),
-    K("#f79500", "77°F", "77°F"),
-    K("#e60000", "100°F or warmer", "100°F o más"),
+    K("#8c1ee6", "0°F", "0°F", style="gradient"),
+    K("#0046ff", "32°F", "32°F", style="gradient"),
+    K("#ffe100", "66°F", "66°F", style="gradient"),
+    K("#e60000", "100°F", "100°F", style="gradient"),
 ]
 
 TOPICS = [
@@ -572,7 +574,7 @@ TOPICS = [
 def _selftest(views=range(0, 31)):
     """Run by scripts/update_from_github.sh before an update is installed:
     a slip here would otherwise reach the exhibit as a crash on a visitor's tap."""
-    styles = {"solid", "line", "dash", "hatch", "outline", "outline_fill", "dot"}
+    styles = {"solid", "line", "dash", "hatch", "outline", "outline_fill", "dot", "gradient"}
     both = lambda t: isinstance(t, dict) and all(isinstance(t.get(k), str) and t[k].strip() for k in ("en", "es"))  # noqa: E731
     hexc = lambda c: len(c) == 7 and c[0] == "#" and int(c[1:], 16) >= 0  # noqa: E731
     assert [t["id"] for t in TOPICS] == list(range(1, len(TOPICS) + 1))
@@ -586,6 +588,8 @@ def _selftest(views=range(0, 31)):
             assert s.get("timeline") in (None, "arapaho"), where
             for k in s.get("key") or []:
                 assert hexc(k["color"]) and k["style"] in styles and k["en"] and k["es"], where
+            grad = [k["style"] == "gradient" for k in s.get("key") or []]
+            assert not any(grad) or (all(grad) and len(grad) >= 2), where   # a bar needs 2+ stops and nothing else
             for lang in ("en", "es"):
                 text = s["head"][lang] + (s["text"] or {}).get(lang, "")
                 assert "\u2014" not in text and "\u2013" not in text, where

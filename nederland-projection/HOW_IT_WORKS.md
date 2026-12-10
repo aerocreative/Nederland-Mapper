@@ -116,7 +116,7 @@ within a second. Each topic's Sources slide names the recordists whose licences 
 - `scripts/live_temperature.py` asks Open-Meteo (NOAA GFS and HRRR weather models; no API key) for the temperature at 64 points over the
   area the model covers, blends them into a smooth gradient, and saves the map as
   `~/openFrameworks/apps/myApps/NederlandMapper/bin/data/layers/5_live_temperature.png` every 15 minutes. The projector
-  picks it up by itself. Colours: blue 32°F → yellow 66°F → red 100°F, one band per degree (no numbers or dots on the model).
+  picks it up by itself. Colours: purple 0°F → blue 32°F → yellow 66°F → red 100°F, one band per degree (no numbers or dots on the model).
   The blend makes the warmest and coldest spots look a few degrees milder than the readings; `RADIUS` in the script sets how much.
 - The touchscreen's first Live Temperature slide shows the range ("Latest readings (4:38 PM): 33°F to 51°F.").
 - **No internet?** The last map stays on the projector and the page says "No new readings since …". It retries every minute.

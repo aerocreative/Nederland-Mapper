@@ -52,8 +52,8 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
 
 1. **Spec sync (yours):** `nederland-map-spec.md` still describes 2026-11-11: "Last synced", "24 views, 0 to 23", views 24-27 "not yet on the
    Pi", "Pi software state". Also add: projection rotated 90 degrees counterclockwise in the mapping on 2026-11-20 (pictures stay north-up).
-2. **Cold colours (needs the user's decision):** the temperature scale stops at 32 F, so on 2026-11-30 (19 to 44 F) about the western half of the
-   model was one blue. A colder low end needs `T_COLD`/`COLD` in `scripts/live_temperature.py` and `TEMP_KEY` in `exhibit_content.py`, changed together.
+2. **Cold colours:** done 2026-12-09 (item 43): blue at 32 F fades to purple at 0 F. The scale stops live in two places,
+   `FROST`/`COLD`/`MID`/`HOT` in `scripts/live_temperature.py` and `TEMP_KEY` in `exhibit_content.py`; change them together.
 3. **Wind:** `p5/weather_open_meteo.js` has a Wind mode and `open_meteo.py` already returns wind. Nothing on the Pi shows it, and the user has not asked for it there.
 4. **Text:** Spanish needs a native-speaker read; a local expert should check the slides against `SOURCES.md`.
 5. **Cleaner slide pictures** from the source data: list under "What would help from you" below.
@@ -64,7 +64,8 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
 ### 2026-12-09 (cloud session): live temperature as a soft gradient
 
 - Layer 5 blends the 64 Open-Meteo points with a Gaussian-weighted average (`RADIUS` in `scripts/live_temperature.py`), so
-  the rings round each point are gone. The extremes read a few degrees milder; the user accepted that. NOTES.md item 43.
+  the rings round each point are gone. The extremes read a few degrees milder; the user accepted that. Below 32 F the colour
+  now fades to purple at 0 F, and the touchscreen key is one colour bar (`style="gradient"`) in place of four boxes. NOTES.md item 43.
 
 ### 2026-12-05 (cloud session): no Sounds slide, faster menu, fact check
 

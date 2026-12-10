@@ -4,7 +4,7 @@
 Reads the current air temperature from Open-Meteo (NOAA GFS and RRFS models,
 see open_meteo.py) at 64 points over the terrain model, blends them into a soft
 gradient (a Gaussian-weighted average, see RADIUS) in 1-degree colour bands
-(blue 32F -> yellow 66F -> red 100F) and writes a 1280x720 PNG that NederlandMapper shows as
+(purple 0F -> blue 32F -> yellow 66F -> red 100F) and writes a 1280x720 PNG that NederlandMapper shows as
 layer 5. No API key. Started as a port of the p5.js sketch p5/Code.txt.
 
 The mapper picks the file up by itself (it watches bin/data/layers/), so
@@ -39,8 +39,9 @@ S, N = open_meteo.MODEL_S, open_meteo.MODEL_N   # latitude of the south / north 
 REFRESH_S = 15 * 60                # Open-Meteo's current values change every 15 min
 RETRY_S = 60                       # after a failed fetch
 
-T_COLD, T_MID, T_HOT = 32, 66, 100
-COLD, MID, HOT = (0, 70, 255), (255, 225, 0), (230, 0, 0)
+# Same stops as TEMP_KEY in controller/exhibit_content.py: change them together.
+T_FROST, T_COLD, T_MID, T_HOT = 0, 32, 66, 100
+FROST, COLD, MID, HOT = (140, 30, 230), (0, 70, 255), (255, 225, 0), (230, 0, 0)
 BAND = 1
 # How far each grid point's reading spreads, in model widths (the points are 0.125 apart). Bigger is
 # smoother but flattens the warmest and coldest spots; inverse-distance weighting drew a ring round every point.
@@ -76,6 +77,8 @@ def blend(a, b, t):
 
 
 def temp_rgb(t):
+    if t <= T_COLD:
+        return blend(FROST, COLD, min(max((t - T_FROST) / (T_COLD - T_FROST), 0), 1))
     if t <= T_MID:
         return blend(COLD, MID, min(max((t - T_COLD) / (T_MID - T_COLD), 0), 1))
     return blend(MID, HOT, min(max((t - T_MID) / (T_HOT - T_MID), 0), 1))
@@ -111,7 +114,7 @@ def interpolate(points):
 
 
 def render(points):
-    lo, hi = 0.0, 120.0                           # temperature range of the 0..255 scale
+    lo, hi = -30.0, 120.0                          # temperature range of the 0..255 scale
     if points:
         grid = interpolate(points).resize((OUT_W, OUT_H), Image.BILINEAR)
         level = grid.point(lambda t: (t - lo) * 255.0 / (hi - lo)).convert("L")

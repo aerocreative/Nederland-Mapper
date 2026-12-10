@@ -772,7 +772,7 @@ session: items 0, 19, 20 and the "How the project is organised" section)
 
 21. [x] **Live Temperature map key (2026-11-11 20:30, user: "make the map key").** The water key (entry "2") already existed, so
    the only view without a key, layer 5, got one: `legends.json` entry "5" = seven solid swatches from `temp_rgb` in
-   live_temperature.py (32°F or colder #0046ff, 43 #567aa9, 55 #b0b14f, 66 #ffde00, 77 #f79500, 88 #ee4c00, 100°F or warmer #e60000;
+   live_temperature.py (since 2026-12-09 a colour bar, item 43; was: 32°F or colder #0046ff, 43 #567aa9, 55 #b0b14f, 66 #ffde00, 77 #f79500, 88 #ee4c00, 100°F or warmer #e60000;
    keep in sync if the scale changes), an outline swatch "Weather station and its reading", notes (1°F bands, estimated between stations,
    every 10 min, Synoptic Data). Layer 5 is now 5 pages; all fit at 22 px EN + ES (scratchpad harness `layer_tour.py <id> <pages>`).
    The station numbers and the stamp are still drawn on the projection (item 19, user decision pending). Every view except idle now has
@@ -1022,7 +1022,12 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      model widths; the points are 0.125 apart). Inverse-distance weighting (power 2) drew a ring of bands round every point.
    - The user accepted that this is less exact. With the 8 Jul 2026 4 PM readings (46.5 to 78.5 °F) the picture runs 50.6 to
      74.8 °F. The touchscreen range still comes from the raw readings. A bigger `RADIUS` is smoother; at 0.08 the points start
-     to show again. Same 1 °F bands and colours, ~0.3 s on a desktop PC. Python only, no mapper rebuild.
+     to show again. Same 1 °F bands, ~0.3 s on a desktop PC. Python only, no mapper rebuild.
+   - Same day, user: "the coldest temperatures below 32 being purple, and keeping the rest". Blue at 32 °F now fades to purple
+     (#8c1ee6) at 0 °F and colder; the 0..255 scale runs -30 to 120 °F. The touchscreen key (`TEMP_KEY`) is one colour bar
+     with stops 0/32/66/100 °F, evenly spaced, drawn by `_draw_gradient_key`; `_key_height` now takes the key list.
+   - The touchscreen's Live Temperature bar picture (`button-pictures/5`) was a fixed snapshot of the old ringed map;
+     re-rendered from the same 8 Jul readings.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

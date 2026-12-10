@@ -1064,9 +1064,10 @@ class ControllerApp:
         cols = 1 if n == 1 else 2 if n <= 4 else 3 if n <= 6 else 2
         return cols, -(-n // cols)
 
-    def _key_height(self, n):
+    def _key_height(self, items):
         """Height of the key strip under a slide's text."""
-        return self._key_grid(n)[1] * int(self.key_px * 1.75)
+        rows = 2 if items[0].get("style") == "gradient" else self._key_grid(len(items))[1]
+        return rows * int(self.key_px * 1.75)
 
     def _draw_key(self, cv, items):
         """Draw a map key on canvas `cv`, sized to fit it: samples + names."""
@@ -1075,6 +1076,9 @@ class ControllerApp:
         if not items or w < 80 or h < 16:
             return
         labels = [it.get(self.lang) or it.get("en", "") for it in items]
+        if items[0].get("style") == "gradient":
+            self._draw_gradient_key(cv, w, h, items, labels)
+            return
         cols, rows = self._key_grid(len(items))
         row_h = min(int(self.key_px * 2.0), h // rows)
         col_w = w // cols
@@ -1092,6 +1096,20 @@ class ControllerApp:
             self._draw_swatch(cv, x, y + (row_h - sw_h) // 2, sw_w, sw_h, it)
             cv.create_text(x + sw_w + gap, y + row_h // 2, text=label, font=font,
                            fill=TEXT, anchor="w")
+
+    def _draw_gradient_key(self, cv, w, h, items, labels):
+        """A colour bar blending evenly spaced stops, with each stop's label under it."""
+        rgb = [tuple(int(it["color"][k:k + 2], 16) for k in (1, 3, 5)) for it in items]
+        bar_h, font = h // 2 - 4, self._font(self.key_px)
+        for x in range(w):
+            f = x / max(1, w - 1) * (len(rgb) - 1)
+            i = min(int(f), len(rgb) - 2)
+            a, b, t = rgb[i], rgb[i + 1], f - i
+            cv.create_line(x, 0, x, bar_h, fill="#%02x%02x%02x" % tuple(round(a[k] + (b[k] - a[k]) * t) for k in range(3)))
+        for i, label in enumerate(labels):
+            x = i * (w - 1) / (len(labels) - 1)
+            cv.create_text(x, bar_h + 4, text=label, font=font, fill=TEXT,
+                           anchor="nw" if i == 0 else "ne" if i == len(labels) - 1 else "n")
 
     # ---- a topic: slides ------------------------------------------------------------
 
@@ -1179,7 +1197,7 @@ class ControllerApp:
             if frame.timeline is not None:
                 h -= TIMELINE_H + self.pad
             elif state["key"]:
-                h -= self._key_height(len(state["key"])) + self.pad
+                h -= self._key_height(state["key"]) + self.pad
             if w < 50 or h < 30:
                 return
             px = self._slide_text_px(state["body"], w, h, state["sizes"], layer)
@@ -1244,7 +1262,7 @@ class ControllerApp:
                 if frame.timeline is not None:                 # takes the key's place
                     frame.timeline.pack(side="bottom", fill="x", padx=self.pad, pady=(0, self.pad))
                 elif key:
-                    key_cv.configure(height=self._key_height(len(key)))
+                    key_cv.configure(height=self._key_height(key))
                     key_cv.pack(side="bottom", fill="x", padx=self.pad, pady=(0, self.pad))
                 txt.configure(text="")                 # fit() puts it in at its final size
                 frame.fit_px = None
