@@ -51,7 +51,7 @@ except ImportError:       # without it the bars show a drawn placeholder scene
 # --------------------------------------------------------------------------
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from exhibit_content import TOPICS as LAYERS    # noqa: E402
+from exhibit_content import TOPICS as LAYERS, TEMP_STOPS    # noqa: E402
 from staff_guide import GUIDE                   # noqa: E402
 from guide_diagrams import DRAW as GUIDE_DIAGRAMS   # noqa: E402
 from glacier_timeline import GlacierTimeline
@@ -98,18 +98,20 @@ UI = {
         "switch_lang": "Español",          # the button shows the OTHER language
         "sound_on": "Sound on", "sound_off": "Sound off",   # shows the current state
         "live_now": "Latest readings ({time}): {lo}°F to {hi}°F.",
-        "live_stale": "No new readings since {time}. The map shows the last ones received.",
+        "live_stale": "No new readings since {time}, so the map shows the last ones received.",
         "live_none": "Live readings are not available yet.",
-        "wind_now": "Wind right now: {lo} to {hi} mph, mostly from the {frm}.",
+        "wind_now": "The wind is blowing {lo} to {hi} mph across the map, mostly from the {frm}.",
+        "wind_mixed": "The wind is blowing {lo} to {hi} mph across the map, from different directions.",
+        "wind_calm": "The air is calm across the map.",
         "compass": ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
-        "precip_none": "The forecast has no snow or rain over the map this hour.",
-        "precip_snow": "This hour the forecast has snow over about {snow}% of the map.",
-        "precip_rain": "This hour the forecast has rain over about {rain}% of the map.",
-        "precip_both": "This hour the forecast has snow over about {snow}% of the map and rain over about {rain}%.",
-        "week_day": "{day}: high {hi}°F, low {lo}°F",
-        "week_snow": ", {snow} in of snow",
-        "week_rain": ", rain",
+        "precip_none": "The forecast for this hour has no snow or rain over the map.",
+        "precip_snow": "The forecast for this hour has snow over about {snow}% of the map.",
+        "precip_rain": "The forecast for this hour has rain over about {rain}% of the map.",
+        "precip_both": "The forecast for this hour has snow over about {snow}% of the map and rain over about {rain}%.",
+        "today": "Today",
         "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        "cal_snow": "Snow\n{snow} in",
+        "cal_rain": "Rain",
         "fc_none": "The forecast is not available yet.",
     },
     "es": {
@@ -127,18 +129,20 @@ UI = {
         "switch_lang": "English",
         "sound_on": "Sonido sí", "sound_off": "Sonido no",
         "live_now": "Últimas lecturas ({time}): de {lo}°F a {hi}°F.",
-        "live_stale": "Sin lecturas nuevas desde {time}. El mapa muestra las últimas recibidas.",
+        "live_stale": "No hay lecturas nuevas desde {time}, así que el mapa muestra las últimas recibidas.",
         "live_none": "Las lecturas en vivo aún no están disponibles.",
-        "wind_now": "Viento ahora: de {lo} a {hi} mph, sobre todo del {frm}.",
+        "wind_now": "El viento sopla de {lo} a {hi} mph en el mapa, sobre todo del {frm}.",
+        "wind_mixed": "El viento sopla de {lo} a {hi} mph en el mapa, desde distintas direcciones.",
+        "wind_calm": "El aire está en calma en todo el mapa.",
         "compass": ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"],
-        "precip_none": "El pronóstico no tiene nieve ni lluvia sobre el mapa en esta hora.",
-        "precip_snow": "En esta hora el pronóstico tiene nieve en cerca del {snow}% del mapa.",
-        "precip_rain": "En esta hora el pronóstico tiene lluvia en cerca del {rain}% del mapa.",
-        "precip_both": "En esta hora el pronóstico tiene nieve en cerca del {snow}% del mapa y lluvia en cerca del {rain}%.",
-        "week_day": "{day}: máxima {hi}°F, mínima {lo}°F",
-        "week_snow": ", {snow} in de nieve",
-        "week_rain": ", lluvia",
-        "days": ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"],
+        "precip_none": "Para esta hora no se prevé nieve ni lluvia en el mapa.",
+        "precip_snow": "Para esta hora se prevé nieve en cerca del {snow}% del mapa.",
+        "precip_rain": "Para esta hora se prevé lluvia en cerca del {rain}% del mapa.",
+        "precip_both": "Para esta hora se prevé nieve en cerca del {snow}% del mapa y lluvia en cerca del {rain}%.",
+        "today": "Hoy",
+        "days": ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
+        "cal_snow": "Nieve\n{snow} pulg.",
+        "cal_rain": "Lluvia",
         "fc_none": "El pronóstico aún no está disponible.",
     },
 }
@@ -162,43 +166,64 @@ def live_summary(lang):
     clock = time.strftime("%I:%M", lt).lstrip("0") + (
         (" AM" if lt.tm_hour < 12 else " PM") if lang == "en"
         else (" a. m." if lt.tm_hour < 12 else " p. m."))
-    if time.localtime().tm_yday != lt.tm_yday:
-        clock = f"{lt.tm_mon}/{lt.tm_mday} {clock}"
+    if time.localtime().tm_yday != lt.tm_yday:     # Spanish writes the day first
+        clock = (f"{lt.tm_mday}/{lt.tm_mon}" if lang == "es" else f"{lt.tm_mon}/{lt.tm_mday}") + f" {clock}"
     if time.time() - t > LIVE_STALE_S:
         return words["live_stale"].format(time=clock)
     return words["live_now"].format(time=clock, lo=lo, hi=hi)
 
-COMPASS_EN = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
-
-
 def weather_text(tag, lang):
-    """The text for "{wind}", "{precip}" or "{week}" from the latest summary (live_weather.summary)."""
+    """The text for "{wind}" or "{precip}" from the latest summary (live_weather.summary)."""
     words = UI[lang]
     try:
         with open(LIVE_SUMMARY_FILE) as f:
             s = json.load(f)
-        if tag != "{week}" and time.time() - float(s["time"]) > LIVE_STALE_S:
+        if time.time() - float(s["time"]) > LIVE_STALE_S:
             return live_summary(lang)              # "No new readings since ..."
         if tag == "{wind}":
             w = s["wind"]
-            frm = words["compass"][COMPASS_EN.index(w["from"])]
-            return words["wind_now"].format(lo=round(w["min"]), hi=round(w["max"]), frm=frm)
-        if tag == "{precip}":
-            snow, rain = round(100 * s["precip"]["snow_share"]), round(100 * s["precip"]["rain_share"])
-            key = "precip_both" if snow and rain else "precip_snow" if snow else "precip_rain" if rain else "precip_none"
-            return words[key].format(snow=snow, rain=rain)
-        lines = []
-        for d in s["week"]:
-            day = words["days"][time.strptime(d["date"], "%Y-%m-%d").tm_wday]
-            line = words["week_day"].format(day=day, hi=round(d["max"]), lo=round(d["min"]))
-            if d["snow"] >= 0.1:
-                line += words["week_snow"].format(snow=f"{round(d['snow'], 1):g}")
-            elif d["rain"] >= 0.01:
-                line += words["week_rain"]
-            lines.append(line)
-        return "\n".join(lines)
+            lo, hi = round(w["min"]), round(w["max"])
+            if hi == 0:
+                return words["wind_calm"]
+            if w["from"] is None:
+                return words["wind_mixed"].format(lo=lo, hi=hi)
+            return words["wind_now"].format(lo=lo, hi=hi, frm=words["compass"][w["from"]])
+        snow, rain = round(100 * s["precip"]["snow_share"]), round(100 * s["precip"]["rain_share"])
+        key = "precip_both" if snow and rain else "precip_snow" if snow else "precip_rain" if rain else "precip_none"
+        return words[key].format(snow=snow, rain=rain)
     except (OSError, ValueError, KeyError, TypeError, IndexError):
-        return words["fc_none"] if tag in ("{precip}", "{week}") else words["live_none"]
+        return words["fc_none"] if tag == "{precip}" else words["live_none"]
+
+
+def forecast_days():
+    """The forecast's days from today on (live_weather.summary "week"), at most 7; [] if there is none."""
+    try:
+        with open(LIVE_SUMMARY_FILE) as f:
+            week = json.load(f)["week"]
+        today = time.strftime("%Y-%m-%d")
+        return [d for d in week if d["date"] >= today and None not in (d["max"], d["min"])][:7]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def mix(c0, c1, t):
+    """The colour a fraction t (0 to 1) of the way from #rrggbb c0 to c1."""
+    return "#" + "".join("%02x" % round(int(c0[k:k + 2], 16) * (1 - t) + int(c1[k:k + 2], 16) * t) for k in (1, 3, 5))
+
+
+def temp_hex(f):
+    """The map's colour for f °F (temp_rgb in scripts/live_temperature.py)."""
+    for (t0, c0), (t1, c1) in zip(TEMP_STOPS, TEMP_STOPS[1:]):
+        if f <= t1:
+            break
+    return mix(c0, c1, min(max((f - t0) / (t1 - t0), 0), 1))
+
+
+def ink_on(bg):
+    """Black or white text, whichever has more contrast on #rrggbb bg (WCAG relative luminance)."""
+    srgb = [int(bg[k:k + 2], 16) / 255 for k in (1, 3, 5)]
+    lum = sum(w * (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4) for w, c in zip((0.2126, 0.7152, 0.0722), srgb))
+    return "#000000" if (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) else "#ffffff"
 
 APP_TITLE = "Nederland, Colorado"
 
@@ -1120,8 +1145,9 @@ class ControllerApp:
 
     def _key_height(self, items):
         """Height of the key strip under a slide's text."""
-        rows = 2 if items[0].get("style") == "gradient" else self._key_grid(len(items))[1]
-        return rows * int(self.key_px * 1.75)
+        style = items[0].get("style")
+        rows = 2 if style == "gradient" else 4.5 if style == "calendar" else self._key_grid(len(items))[1]
+        return int(rows * int(self.key_px * 1.75))
 
     def _draw_key(self, cv, items):
         """Draw a map key on canvas `cv`, sized to fit it: samples + names."""
@@ -1132,6 +1158,9 @@ class ControllerApp:
         labels = [it.get(self.lang) or it.get("en", "") for it in items]
         if items[0].get("style") == "gradient":
             self._draw_gradient_key(cv, w, h, items, labels)
+            return
+        if items[0].get("style") == "calendar":
+            self._draw_calendar(cv, w, h, items[0]["color"])
             return
         cols, rows = self._key_grid(len(items))
         row_h = min(int(self.key_px * 2.0), h // rows)
@@ -1153,17 +1182,59 @@ class ControllerApp:
 
     def _draw_gradient_key(self, cv, w, h, items, labels):
         """A colour bar blending evenly spaced stops, with each stop's label under it."""
-        rgb = [tuple(int(it["color"][k:k + 2], 16) for k in (1, 3, 5)) for it in items]
+        stops = [it["color"] for it in items]
         bar_h, font = h // 2 - 4, self._font(self.key_px)
         for x in range(w):
-            f = x / max(1, w - 1) * (len(rgb) - 1)
-            i = min(int(f), len(rgb) - 2)
-            a, b, t = rgb[i], rgb[i + 1], f - i
-            cv.create_line(x, 0, x, bar_h, fill="#%02x%02x%02x" % tuple(round(a[k] + (b[k] - a[k]) * t) for k in range(3)))
+            f = x / max(1, w - 1) * (len(stops) - 1)
+            i = min(int(f), len(stops) - 2)
+            cv.create_line(x, 0, x, bar_h, fill=mix(stops[i], stops[i + 1], f - i))
         for i, label in enumerate(labels):
             x = i * (w - 1) / (len(labels) - 1)
             cv.create_text(x, bar_h + 4, text=label, font=font, fill=TEXT,
                            anchor="nw" if i == 0 else "ne" if i == len(labels) - 1 else "n")
+
+    def _draw_calendar(self, cv, w, h, accent):
+        """The forecast for Nederland, one column a day: the day, its high and its low in boxes of
+        the map's colour for that temperature, then its snow or rain. Today's name is in `accent`."""
+        words, days = UI[self.lang], forecast_days()
+        if not days:
+            cv.create_text(w // 2, h // 2, text=words["fc_none"], font=self._font(self.key_px), fill=TEXT)
+            return
+        gap = max(4, self.pad // 2)
+        col = (w + gap) / 7                       # 7 columns even when fewer days are left
+        name_h, box_h = int(h * 0.16), int(h * 0.27)
+        precip_y = name_h + 2 * box_h + gap + (h - name_h - 2 * box_h - gap) // 2
+        notes = []
+        for d in days:
+            if (d["snow"] or 0) >= 0.1:
+                notes.append(words["cal_snow"].format(snow=f"{round(d['snow'], 1):g}"))
+            else:
+                notes.append(words["cal_rain"] if (d["rain"] or 0) >= 0.01 else "")
+
+        def fit(texts, px, bold=False):
+            """One size for a whole row: the largest, down to 12 px, at which every column's text fits."""
+            for p in range(px, 11, -1):
+                font = self._font(p, bold)
+                if all(font.measure(t) <= col - gap - 6 for t in texts):
+                    break
+            return font
+
+        num_font = fit([f"{round(d[k])}°F" for d in days for k in ("max", "min")], int(box_h * 0.62), True)
+        name_font = fit([words["today"]] + words["days"], self.key_px, True)
+        note_font = fit([line for n in notes for line in n.split("\n")], self.key_px - 2)
+        today = time.strftime("%Y-%m-%d")
+        for i, (d, note) in enumerate(zip(days, notes)):
+            x0, x1 = round(i * col), round(i * col + col - gap)
+            cx = (x0 + x1) // 2
+            name = words["today"] if d["date"] == today else words["days"][time.strptime(d["date"], "%Y-%m-%d").tm_wday]
+            cv.create_text(cx, name_h // 2, text=name, font=name_font, fill=accent if d["date"] == today else TEXT)
+            for row, k in enumerate(("max", "min")):     # high on top, low underneath
+                t = round(d[k])
+                y0 = name_h + row * (box_h + 2)
+                cv.create_rectangle(x0, y0, x1, y0 + box_h, fill=temp_hex(t), width=0)
+                cv.create_text(cx, y0 + box_h // 2, text=f"{t}°F", font=num_font, fill=ink_on(temp_hex(t)))
+            if note:
+                cv.create_text(cx, precip_y, text=note, font=note_font, fill=TEXT, justify="center")
 
     # ---- a topic: slides ------------------------------------------------------------
 
@@ -1300,7 +1371,7 @@ class ControllerApp:
                     body = body.get(lang) or body["en"]
                     if "{now}" in body:
                         body = body.replace("{now}", live_summary(lang))
-                    for tag in ("{wind}", "{precip}", "{week}"):
+                    for tag in ("{wind}", "{precip}"):
                         if tag in body:
                             body = body.replace(tag, weather_text(tag, lang))
                 key, sizes = slide.get("key") or [], (self.body_px, FIT_MIN_PX)

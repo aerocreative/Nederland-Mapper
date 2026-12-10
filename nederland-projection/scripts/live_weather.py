@@ -114,23 +114,24 @@ def write(out_dir, uvs, radius, now, forecast):
     os.replace(os.path.join(out_dir, ".weather.txt.tmp"), os.path.join(out_dir, "weather.txt"))
 
 
-COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
-
-
 def summary(now, forecast):
-    """Numbers for the touchscreen slides (stored in live_temperature.json)."""
-    speeds = [p["wind_mph"] for p in now]
-    ex = sum(wind_xy(p["wind_mph"], p["wind_dir"])[0] for p in now)
-    ey = sum(wind_xy(p["wind_mph"], p["wind_dir"])[1] for p in now)
+    """Numbers for the touchscreen slides (stored in live_temperature.json).
+
+    wind "from": 0 north, 1 northeast ... 7 northwest, or None when no direction leads: the average
+    wind over the map is under 1 mph or under half the average speed (calm, or blowing different ways).
+    """
+    n = len(now)
+    ex = sum(wind_xy(p["wind_mph"], p["wind_dir"])[0] for p in now) / n
+    ey = sum(wind_xy(p["wind_mph"], p["wind_dir"])[1] for p in now) / n
     frm = (math.degrees(math.atan2(-ex, ey)) + 360) % 360    # inverse of wind_xy: where it blows from
-    out = {"wind": {"min": min(speeds), "max": max(speeds), "from": COMPASS[int((frm + 22.5) // 45) % 8]}}
+    speeds = [p["wind_mph"] for p in now]
+    out = {"wind": {"min": min(speeds), "max": max(speeds),
+                    "from": int((frm + 22.5) // 45) % 8 if math.hypot(ex, ey) >= max(1, sum(speeds) / n / 2) else None}}
     if forecast:
         h = current_hour(forecast["time"])
-        n = len(forecast["rain"][h])
-        out["precip"] = {"snow_share": sum(s > 0.005 for s in forecast["snow"][h]) / n,
-                         "rain_share": sum(r > 0.005 for r in forecast["rain"][h]) / n}
-        out["week"] = forecast["days"]
-        out["forecast_time"] = time.time()
+        out["precip"] = {"snow_share": sum(s > 0.005 for s in forecast["snow"][h]) / len(forecast["snow"][h]),
+                         "rain_share": sum(r > 0.005 for r in forecast["rain"][h]) / len(forecast["rain"][h])}
+        out["week"] = [{k: d[k] for k in ("date", "max", "min", "snow", "rain")} for d in forecast["days"]]
     return out
 
 
@@ -138,7 +139,11 @@ def _selftest():
     vx, vy = wind_xy(10, 270)                     # from the west: blows toward the east
     assert abs(vx - 10) < 1e-9 and abs(vy) < 1e-9
     now = [{"wind_mph": 10, "wind_dir": 270}] * 4
-    assert summary(now, None)["wind"]["from"] == "west"
+    assert summary(now, None)["wind"]["from"] == 6                    # west
+    calm = [{"wind_mph": 5, "wind_dir": 90}, {"wind_mph": 5, "wind_dir": 270}]
+    assert summary(calm, None)["wind"]["from"] is None
+    mixed = [{"wind_mph": 20, "wind_dir": 270}] * 3 + [{"wind_mph": 20, "wind_dir": 90}] * 2
+    assert summary(mixed, None)["wind"]["from"] is None              # 4 mph net out of 20 mph winds
     uvs = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)]
     assert all(abs(sum(w) - 1) < 1e-9 for w in weights(uvs, 4, 0.12))
     day = {"rise": "2026-12-09T07:10", "set": "2026-12-09T16:35"}

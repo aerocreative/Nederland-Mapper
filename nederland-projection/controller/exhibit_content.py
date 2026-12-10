@@ -29,14 +29,14 @@ Writing rules (from the exhibit's owner):
     Sources are never named on the story slides.
   * English and Spanish must say the same thing.
   * Temperatures are written 32°F (no space) so they never wrap apart.
-  * On a slide of a "live" topic, "{now}", "{wind}", "{precip}" and "{week}" are replaced by the
-    latest readings (temperature, wind, snow and rain this hour, the 7-day forecast in town).
+  * On a slide of a "live" topic, "{now}", "{wind}" and "{precip}" are replaced by the latest
+    readings (temperature, wind, and snow and rain this hour).
 """
 
 
 def K(color, en, es, style="solid", angle=45):
-    """One map-key entry. style: solid, line, dash, hatch, outline, dot, or gradient (every entry
-    of the key is then a stop on one colour bar)."""
+    """One map-key entry. style: solid, line, dash, hatch, outline, dot, gradient (every entry
+    of the key is then a stop on one colour bar) or calendar (the key is the 7-day forecast)."""
     return {"color": color, "en": en, "es": es, "style": style, "angle": angle}
 
 
@@ -44,7 +44,6 @@ def T(en, es):
     return {"en": en, "es": es}
 
 
-# One gradient bar with these stops, evenly spaced (FROST/COLD/MID/HOT in scripts/live_temperature.py).
 # The wind streaks' colours (windRGB in NederlandMapper/src/WeatherAnim.cpp), evenly spaced.
 WIND_KEY = [
     K("#78aaff", "0 mph", "0 mph", style="gradient"),
@@ -56,12 +55,12 @@ PRECIP_KEY = [
     K("#78beff", "Rain", "Lluvia", style="dot"),
 ]
 
-TEMP_KEY = [
-    K("#8c1ee6", "0°F", "0°F", style="gradient"),
-    K("#0046ff", "32°F", "32°F", style="gradient"),
-    K("#ffe100", "66°F", "66°F", style="gradient"),
-    K("#e60000", "100°F", "100°F", style="gradient"),
-]
+# The temperature colours (FROST/COLD/MID/HOT in scripts/live_temperature.py): one gradient bar with
+# these stops, evenly spaced, and the fill of the week calendar's boxes.
+TEMP_STOPS = [(0, "#8c1ee6"), (32, "#0046ff"), (66, "#ffe100"), (100, "#e60000")]
+TEMP_KEY = [K(c, f"{t}°F", f"{t}°F", style="gradient") for t, c in TEMP_STOPS]
+# The touchscreen draws the 7-day forecast here (nederland_control._draw_calendar), not a key.
+WEEK_CALENDAR = [K("#e07828", "7-day forecast", "Pronóstico de 7 días", style="calendar")]
 
 TOPICS = [
     # ------------------------------------------------------------------ 1
@@ -495,30 +494,30 @@ TOPICS = [
              "head": T("The wind right now", "El viento ahora mismo"),
              "text": T(
                  "{wind}"
-                 "\n\nEach streak shows which way the wind is blowing at that spot. "
-                 "Faster, warmer-colored streaks mean stronger wind.",
+                 "\n\nEach streak points the way the wind blows at that spot. "
+                 "Faster, more orange streaks mean stronger wind.",
                  "{wind}"
-                 "\n\nCada trazo muestra hacia dónde sopla el viento en ese lugar. "
-                 "Los trazos más rápidos y de colores más cálidos indican viento más fuerte."),
+                 "\n\nCada trazo apunta hacia donde sopla el viento en ese lugar. "
+                 "Los trazos más rápidos y más anaranjados indican viento más fuerte."),
              "key": WIND_KEY},
             {"view": 32,
              "head": T("Snow and rain this hour", "Nieve y lluvia en esta hora"),
              "text": T(
                  "{precip}"
-                 "\n\nWhite sparkles are snow and blue dots are rain. The more of them, "
-                 "the heavier it falls. Where nothing is falling, the map stays dark.",
+                 "\n\nWhite sparkles are snow and blue dots are rain. More of them "
+                 "means heavier snow or rain. Where nothing falls, the map stays dark.",
                  "{precip}"
                  "\n\nLos destellos blancos son nieve y los puntos azules, lluvia. Cuantos más "
-                 "hay, más fuerte cae. Donde no cae nada, el mapa queda oscuro."),
+                 "hay, más fuerte nieva o llueve. Donde no cae nada, el mapa queda oscuro."),
              "key": PRECIP_KEY},
             {"view": 33,
              "head": T("The week ahead", "La semana que viene"),
              "text": T(
-                 "The map plays the forecast from now, 10 seconds a day: colors for "
-                 "temperature, white sparkles for snow, blue dots for rain, darker at night. In Nederland:\n{week}",
-                 "El mapa muestra el pronóstico desde ahora, 10 segundos por día: colores "
-                 "para la temperatura, destellos blancos para la nieve y puntos azules para la lluvia, más oscuro de noche. En Nederland:\n{week}"),
-             "key": []},
+                 "The map plays the next 7 days, 10 seconds a day, and dims at night. "
+                 "Below are each day's high and low in Nederland.",
+                 "El mapa muestra los próximos 7 días, 10 segundos por día, y se oscurece de noche. "
+                 "Abajo, la máxima y la mínima de cada día en Nederland."),
+             "key": WEEK_CALENDAR},
         ],
         "sources": {
             "from": [
@@ -615,7 +614,7 @@ TOPICS = [
 def _selftest(views=range(0, 34)):
     """Run by scripts/update_from_github.sh before an update is installed:
     a slip here would otherwise reach the exhibit as a crash on a visitor's tap."""
-    styles = {"solid", "line", "dash", "hatch", "outline", "outline_fill", "dot", "gradient"}
+    styles = {"solid", "line", "dash", "hatch", "outline", "outline_fill", "dot", "gradient", "calendar"}
     both = lambda t: isinstance(t, dict) and all(isinstance(t.get(k), str) and t[k].strip() for k in ("en", "es"))  # noqa: E731
     hexc = lambda c: len(c) == 7 and c[0] == "#" and int(c[1:], 16) >= 0  # noqa: E731
     assert [t["id"] for t in TOPICS] == list(range(1, len(TOPICS) + 1))
@@ -634,7 +633,7 @@ def _selftest(views=range(0, 34)):
             for lang in ("en", "es"):
                 text = s["head"][lang] + (s["text"] or {}).get(lang, "")
                 assert "\u2014" not in text and "\u2013" not in text, where
-                for tag in ("{now}", "{wind}", "{precip}", "{week}"):
+                for tag in ("{now}", "{wind}", "{precip}"):
                     assert (tag in text) <= bool(t.get("live")), where
         for group in ("from", "more"):
             assert all(both(line) for line in t["sources"][group]), t["id"]

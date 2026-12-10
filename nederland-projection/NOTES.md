@@ -1033,7 +1033,16 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    those into the Pi build, including the snow build, wind build, and forecasting"; chose animated over still pictures).**
    NOT on the Pi yet; stacked on item 43's branch.
    - Topic 5 is "Live Weather" now: slides 3-5 project views 31 (wind), 32 (snow and rain this hour), 33 (the week ahead).
-     Text `{wind}`, `{precip}`, `{week}` filled from the summary JSON (`controller/nederland_control.py weather_text`).
+     Text `{wind}` and `{precip}` filled from the summary JSON (`controller/nederland_control.py weather_text`).
+   - 2026-12-10, user: "the week ahead UI is not great. I want it to be a 7 day box calendar that shows the high and low
+     in the same color scheme as the map", plus humanizer, ponytail-review and antislop on the weather text. The week
+     slide's key is now `WEEK_CALENDAR` (`style="calendar"`): `_draw_calendar` draws one column a day (today's name in
+     the topic colour), the high above the low in boxes filled with the map's colour for that temperature (`temp_hex`,
+     same `TEMP_STOPS` as `TEMP_KEY`), black or white numbers by WCAG contrast, then "Snow / 2.5 in" or "Rain". Past days
+     are dropped, so an old forecast shows fewer boxes; no forecast shows "The forecast is not available yet."
+     The wind line names a direction only when the average wind is at least 1 mph and half the average speed
+     (`live_weather.summary` gives `"from"` as 0-7 or `None`); otherwise "from different directions", or "The air is
+     calm" at 0 mph. Spanish dates on the stale line are day/month now.
    - Data: `scripts/open_meteo.py fetch_forecast()` (hourly temperature, rain, snowfall; daily high, low, snowfall, rain,
      sunrise, sunset; 7 days, America/Denver) once an hour, wind from the 15-minute request. `scripts/live_weather.py`
      blends the 64 points (same Gaussian `RADIUS`) into `bin/data/weather/now.png` (32x32: wind, rain, snow) and

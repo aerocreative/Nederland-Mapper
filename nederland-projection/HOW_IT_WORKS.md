@@ -128,6 +128,8 @@ within a second. Each topic's Sources slide names the recordists whose licences 
   them on the graphics chip: streaks flowing with the wind, white sparkles (snow) and blue dots (rain) where the forecast has snow or rain this
   hour, and the week played from now, 10 seconds a day, dimmed at night. Until the first data arrive those slides show a
   test pattern. `--demo` makes up a week for testing without internet.
+- **The week on the touchscreen (since 2026-12-10):** a box for each day in Nederland, high on top and low below, in the
+  same colours as the map, with the day's snow or rain underneath. Days that have passed drop off.
 
 ## Daily use
 

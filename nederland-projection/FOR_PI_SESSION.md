@@ -11,6 +11,10 @@ The updater builds the mapper (new `WeatherAnim.cpp`). Then, with the user:
 3. `ls bin/data/weather/` has `now.png`, `week.png`, `weather.txt`; `/tmp/nederland_livetemp.log` has no
    `weather views not updated` lines. Open-Meteo is now asked for the forecast once an hour on top of the 15-minute
    readings (about 7,700 of the free 10,000 calls a day).
+4. (Added 2026-12-10.) "The week ahead" slide: under the text, a row of day boxes starting with "Today", each with the high
+   on top and the low below, coloured like the map; snow or rain under the days that have it. The text above fits on two
+   lines with nothing cut off (the log says `slide text does not fit` if not). In the first 15 minutes after the update the
+   wind slide may say "Live readings are not available yet" until the new summary is written.
 
 # 2026-12-04 (cloud session): sounds, calibration saving, staff guide (NOTES.md item 40)
 
