@@ -29,12 +29,14 @@ Writing rules (from the exhibit's owner):
     Sources are never named on the story slides.
   * English and Spanish must say the same thing.
   * Temperatures are written 32°F (no space) so they never wrap apart.
-  * "{now}" on a slide of a "live" topic is replaced by the latest readings.
+  * On a slide of a "live" topic, "{now}", "{wind}" and "{precip}" are replaced by the latest
+    readings (temperature, wind, and snow and rain this hour).
 """
 
 
 def K(color, en, es, style="solid", angle=45):
-    """One map-key entry. style: solid, line, dash, hatch, outline, dot."""
+    """One map-key entry. style: solid, line, dash, hatch, outline, dot, gradient (every entry
+    of the key is then a stop on one colour bar) or calendar (the key is the 7-day forecast)."""
     return {"color": color, "en": en, "es": es, "style": style, "angle": angle}
 
 
@@ -42,12 +44,23 @@ def T(en, es):
     return {"en": en, "es": es}
 
 
-TEMP_KEY = [
-    K("#0046ff", "32°F or colder", "32°F o menos"),
-    K("#b0b14f", "55°F", "55°F"),
-    K("#f79500", "77°F", "77°F"),
-    K("#e60000", "100°F or warmer", "100°F o más"),
+# The wind streaks' colours (windRGB in NederlandMapper/src/WeatherAnim.cpp), evenly spaced.
+WIND_KEY = [
+    K("#78aaff", "0 mph", "0 mph", style="gradient"),
+    K("#ffffff", "15 mph", "15 mph", style="gradient"),
+    K("#ff5a1e", "30 mph", "30 mph", style="gradient"),
 ]
+PRECIP_KEY = [
+    K("#ffffff", "Snow", "Nieve", style="dot"),
+    K("#78beff", "Rain", "Lluvia", style="dot"),
+]
+
+# The temperature colours (FROST/COLD/MID/HOT in scripts/live_temperature.py): one gradient bar with
+# these stops, evenly spaced, and the fill of the week calendar's boxes.
+TEMP_STOPS = [(0, "#8c1ee6"), (32, "#0046ff"), (66, "#ffe100"), (100, "#e60000")]
+TEMP_KEY = [K(c, f"{t}°F", f"{t}°F", style="gradient") for t, c in TEMP_STOPS]
+# The touchscreen draws the 7-day forecast here (nederland_control._draw_calendar), not a key.
+WEEK_CALENDAR = [K("#e07828", "7-day forecast", "Pronóstico de 7 días", style="calendar")]
 
 TOPICS = [
     # ------------------------------------------------------------------ 1
@@ -450,9 +463,10 @@ TOPICS = [
     {
         "id": 5,
         "color": "#e07828",
-        "title": T("Live Temperature", "Temperatura en vivo"),
-        "short": T("Air temperature right now", "Temperatura del aire ahora"),
-        # The picture is made by scripts/live_temperature.py (Open-Meteo, scripts/open_meteo.py) every 15 minutes.
+        "title": T("Live Weather", "El tiempo en vivo"),
+        "short": T("Temperature, wind, snow and the week ahead", "Temperatura, viento, nieve y la semana"),
+        # scripts/live_temperature.py makes picture 5 and, with live_weather.py, the data for the animated
+        # views 31-33 (NederlandMapper/src/WeatherAnim.cpp) every 15 minutes, from Open-Meteo.
         "live": True,
         "slides": [
             {"view": 5,
@@ -476,11 +490,39 @@ TOPICS = [
                  "despejadas y sin viento, el aire frío puede bajar y acumularse en "
                  "los valles."),
              "key": TEMP_KEY},
+            {"view": 31,
+             "head": T("The wind right now", "El viento ahora mismo"),
+             "text": T(
+                 "{wind}"
+                 "\n\nEach streak points the way the wind blows at that spot. "
+                 "Faster, more orange streaks mean stronger wind.",
+                 "{wind}"
+                 "\n\nCada trazo apunta hacia donde sopla el viento en ese lugar. "
+                 "Los trazos más rápidos y más anaranjados indican viento más fuerte."),
+             "key": WIND_KEY},
+            {"view": 32,
+             "head": T("Snow and rain this hour", "Nieve y lluvia en esta hora"),
+             "text": T(
+                 "{precip}"
+                 "\n\nWhite sparkles are snow and blue dots are rain. More of them "
+                 "means heavier snow or rain. Where nothing falls, the map stays dark.",
+                 "{precip}"
+                 "\n\nLos destellos blancos son nieve y los puntos azules, lluvia. Cuantos más "
+                 "hay, más fuerte nieva o llueve. Donde no cae nada, el mapa queda oscuro."),
+             "key": PRECIP_KEY},
+            {"view": 33,
+             "head": T("The week ahead", "La semana que viene"),
+             "text": T(
+                 "The map plays the next 7 days, 10 seconds a day, and dims at night. "
+                 "Below are each day's high and low in Nederland.",
+                 "El mapa muestra los próximos 7 días, 10 segundos por día, y se oscurece de noche. "
+                 "Abajo, la máxima y la mínima de cada día en Nederland."),
+             "key": WEEK_CALENDAR},
         ],
         "sources": {
             "from": [
-                T("Live temperature: Open-Meteo, from NOAA weather models, updated about every hour.",
-                  "Temperatura en vivo: Open-Meteo, de modelos del tiempo de la NOAA, actualizada más o menos cada hora."),
+                T("Live temperature, wind, snow, rain and the 7-day forecast: Open-Meteo, from NOAA weather models, updated about every hour.",
+                  "Temperatura, viento, nieve, lluvia y pronóstico de 7 días en vivo: Open-Meteo, de modelos del tiempo de la NOAA, actualizados más o menos cada hora."),
                 T("Air cooling with height and cold air in valleys: National Weather Service.",
                   "Enfriamiento del aire con la altura y aire frío en los valles: Servicio Meteorológico Nacional de EE. UU."),
             ],
@@ -569,10 +611,10 @@ TOPICS = [
 ]
 
 
-def _selftest(views=range(0, 31)):
+def _selftest(views=range(0, 34)):
     """Run by scripts/update_from_github.sh before an update is installed:
     a slip here would otherwise reach the exhibit as a crash on a visitor's tap."""
-    styles = {"solid", "line", "dash", "hatch", "outline", "outline_fill", "dot"}
+    styles = {"solid", "line", "dash", "hatch", "outline", "outline_fill", "dot", "gradient", "calendar"}
     both = lambda t: isinstance(t, dict) and all(isinstance(t.get(k), str) and t[k].strip() for k in ("en", "es"))  # noqa: E731
     hexc = lambda c: len(c) == 7 and c[0] == "#" and int(c[1:], 16) >= 0  # noqa: E731
     assert [t["id"] for t in TOPICS] == list(range(1, len(TOPICS) + 1))
@@ -586,10 +628,13 @@ def _selftest(views=range(0, 31)):
             assert s.get("timeline") in (None, "arapaho"), where
             for k in s.get("key") or []:
                 assert hexc(k["color"]) and k["style"] in styles and k["en"] and k["es"], where
+            grad = [k["style"] == "gradient" for k in s.get("key") or []]
+            assert not any(grad) or (all(grad) and len(grad) >= 2), where   # a bar needs 2+ stops and nothing else
             for lang in ("en", "es"):
                 text = s["head"][lang] + (s["text"] or {}).get(lang, "")
                 assert "\u2014" not in text and "\u2013" not in text, where
-                assert ("{now}" in text) <= bool(t.get("live")), where
+                for tag in ("{now}", "{wind}", "{precip}"):
+                    assert (tag in text) <= bool(t.get("live")), where
         for group in ("from", "more"):
             assert all(both(line) for line in t["sources"][group]), t["id"]
         assert "sounds" not in t["sources"], t["id"]   # required sound credits are lines in "from"

@@ -3,6 +3,7 @@
 #include "ofMain.h"
 #include "FboSource.h"
 #include "ImageLoader.h"
+#include "WeatherAnim.h"
 
 #include <atomic>
 #include <map>
@@ -88,8 +89,10 @@ private:
 	void refreshMipmaps();
 	void applyResult(ImageLoader::Result & r);
 	void markDirty();
-	bool isAnimated(int index) const { return index != 0 && !layers[index].hasImage; }
+	// A view with no picture shows the moving placeholder. The weather views are paced instead (gpuFps).
+	bool isAnimated(int index) const { return index != 0 && !layers[index].hasImage && !WeatherAnim::handles(index); }
 	bool needsAnotherFrame() const;
+	bool shaderDrawn() const;   // a slide animation or a weather view, drawn by a shader every frame
 
 	// Slide animation (one at a time). animView = the view it belongs to, -1 = none.
 	//
@@ -151,11 +154,18 @@ private:
 
 	std::vector<Layer> layers;
 	ImageLoader loader;
+	WeatherAnim weather;   // views 31-33
 	std::string uploadDir, legacyDir;
 	int width, height;
 	int current = 0;        // layer fading out
 	int target = 0;         // layer fading in
 	float mix = 1.0f;       // 0 = all current, 1 = all target
+	// New frames a second for the shader-drawn views (slide animations, weather). On the Pi 4 the
+	// heaviest (the week with snow and rain everywhere) needs about 15-20 ms of GPU time a frame, the
+	// slide animations about 10-14 ms: steady at 30 (the old videos' rate), not at 60.
+	// NEDERLAND_GPU_FPS=60 (10 to 60) to compare.
+	float gpuFps = 30.0f;
+	float nextGpuFrame = 0.0f;
 	int redrawFrames = 3;   // frames still to draw after a change
 	bool mipmaps = false;   // FBO texture has a mipmap chain (false = plain linear filtering)
 

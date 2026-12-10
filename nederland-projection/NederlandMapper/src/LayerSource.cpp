@@ -1,6 +1,7 @@
 #include "LayerSource.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <sstream>
 #include <thread>
@@ -79,7 +80,8 @@ LayerSource::LayerSource(int w, int h) : width(w), height(h) {
 	// touchscreen projects its own simplified picture (controller/exhibit_content.py).
 	// 24-27 are the years of the glacier timeline (controller/glacier_timeline.py).
 	// 28-30 are the Mountains topic (2026-12-02, scripts/make_ski_landmarks.py).
-	layers.resize(31);
+	// 31-33 are the animated live weather (2026-12-09, WeatherAnim): wind, snow and rain, the week ahead.
+	layers.resize(34);
 	auto set = [&](int i, const char * label, const char * title, ofColor color) {
 		layers[i].label = label;
 		layers[i].title = title;
@@ -117,6 +119,9 @@ LayerSource::LayerSource(int w, int h) : width(w), height(h) {
 	set(28, "MOUNTAINS: PEAKS",         "Mountains - Peaks",            ofColor(150, 130, 200));
 	set(29, "MOUNTAINS: ELDORA",        "Mountains - Eldora Ski Area",  ofColor(150, 130, 200));
 	set(30, "MOUNTAINS: DIVIDE",        "Mountains - Continental Divide", ofColor(150, 130, 200));
+	set(31, "WEATHER: WIND",            "Weather - Wind (live, animated)", ofColor(224, 120, 40));
+	set(32, "WEATHER: SNOW AND RAIN",   "Weather - Snow and Rain (live, animated)", ofColor(224, 120, 40));
+	set(33, "WEATHER: THE WEEK AHEAD",  "Weather - The Week Ahead (live, animated)", ofColor(224, 120, 40));
 }
 
 LayerSource::~LayerSource() {
@@ -134,6 +139,7 @@ void LayerSource::setup() {
 	name = "Nederland Layers";
 	allocateFilteredFbo();
 	gpuAnimations = ofGetEnv("NEDERLAND_GPU_ANIMATIONS") != "0";
+	if (const int fps = std::atoi(ofGetEnv("NEDERLAND_GPU_FPS").c_str()); fps >= 10 && fps <= 60) gpuFps = (float)fps;
 	if (!gpuAnimations) ofLogNotice("LayerSource") << "NEDERLAND_GPU_ANIMATIONS=0: slide animations play as videos";
 
 	ImageLoader::Settings s;
@@ -148,6 +154,7 @@ void LayerSource::setup() {
 		s.layers.push_back(info);
 	}
 	loader.start(s);
+	weather.setDir(ofToDataPath("weather", true));   // written by scripts/live_weather.py
 
 	// "You are here" marker (see LayerSource.h).
 	const std::string where = ofGetEnv("NEDERLAND_YOU_ARE_HERE");
@@ -249,14 +256,19 @@ void LayerSource::markDirty() {
 bool LayerSource::needsAnotherFrame() const {
 	// A playing video is not listed: it asks for a redraw only when a new
 	// video frame arrives (see service()), 30 times a second, not every frame.
-	return redrawFrames > 0 || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current)) ||
-	       (animView >= 0 && animGpu);   // the shader draws a new frame every time
+	// Nor are the shader-drawn views, cross-fades included: service() asks for their frames gpuFps
+	// times a second.
+	return redrawFrames > 0 || (mix < 1.0f && !shaderDrawn()) || isAnimated(target) || (mix < 1.0f && isAnimated(current));
+}
+
+bool LayerSource::shaderDrawn() const {
+	return (animView >= 0 && animGpu) || WeatherAnim::handles(target) || (mix < 1.0f && WeatherAnim::handles(current));
 }
 
 bool LayerSource::isBusy() const {
-	// Fast loop also while a video plays (to poll it) and while a sound fades (smooth steps);
-	// neither needs the picture redrawn.
-	return needsAnotherFrame() || animView >= 0 || soundFading;
+	// Fast loop also while a video plays (to poll it), while a shader draws the view (to pace its
+	// frames) and while a sound fades (smooth steps).
+	return needsAnotherFrame() || animView >= 0 || shaderDrawn() || soundFading;
 }
 
 void LayerSource::service() {
@@ -264,6 +276,17 @@ void LayerSource::service() {
 	ImageLoader::Result r;
 	if (loader.tryReceive(r)) applyResult(r);
 	updateSounds();
+	weather.service();
+	// Shader-drawn views: a new frame gpuFps times a second, kept on average even when the loop's
+	// frames do not line up with it.
+	if (shaderDrawn()) {
+		const float now = ofGetElapsedTimef();
+		if (now >= nextGpuFrame) {
+			nextGpuFrame = std::max(nextGpuFrame + 1.0f / gpuFps, now - 1.0f / gpuFps);
+			redrawFrames = std::max(redrawFrames, 1);
+			setDisableDraw(false);
+		}
+	}
 
 	if (pending && pending->done) {
 		std::shared_ptr<AnimMaps> m = std::move(pending);
@@ -664,6 +687,7 @@ void LayerSource::setLayer(int index) {
 	// If a fade is in progress, start the new fade from whatever is mostly visible.
 	current = (mix >= 0.5f) ? target : current;
 	target = index;
+	if (WeatherAnim::handles(index)) weather.restart();   // the week starts again from now
 	if (fadeSeconds > 0.0f) {
 		mix = 0.0f;
 	} else {
@@ -740,6 +764,7 @@ void LayerSource::drawLayer(int index, float alpha) {
 		}
 		return;
 	}
+	if (WeatherAnim::handles(index) && weather.draw(index, alpha, width, height)) return;
 	if (L.hasImage && L.tex.isAllocated()) {
 		// Stretch to the full source: the image's four corners land on the
 		// corners of the mapped surface, whatever the image's aspect ratio.

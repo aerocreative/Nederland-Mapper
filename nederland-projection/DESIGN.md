@@ -25,6 +25,7 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1.
 | Motion only on the glacier timeline and the loading dots | The timeline is the subject of its slide and has a Pause button. Nothing else moves. |
 | Buttons at least 48 px tall | Fingers, including children's and gloved ones in winter. |
 | No legend, title or credit in the projected picture | Owner's rule: the touchscreen carries the words. |
+| Week ahead as a row of day boxes, high over low, filled with the map's temperature colours | Owner asked for a 7-day box calendar in the map's colours (2026-12-10). The fill is the key: a visitor matches a box to the map without a legend. Plain rectangles, no shadow or rounding, like the key swatches. Numbers black or white, whichever contrasts more (at least 4.5:1). "Today" in the topic colour marks where the week starts. |
 
 ## Known gaps
 

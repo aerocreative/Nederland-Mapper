@@ -62,6 +62,7 @@ not all read in full, so a local expert should still read the slides once before
 | Statement | Source |
 |---|---|
 | The temperatures (NOAA GFS + RRFS models via Open-Meteo, which is retiring HRRR; 64 points; the program asks every 15 min, the model values refresh about hourly) | Open-Meteo GFS API: https://open-meteo.com/en/docs/gfs-api (data CC BY 4.0, credit Open-Meteo: https://open-meteo.com/en/license). Synoptic Data was the source until 2026-11-30 |
+| Wind, snow and rain this hour, and the 7-day forecast (same 64 points; hourly `rain`, `snowfall`, daily high, low, snowfall and rain in town; fetched once an hour) | Open-Meteo GFS API, as above |
 | Air cools about 3.5°F per 1,000 feet | National Weather Service fire weather glossary: https://www.weather.gov/okx/fireweatherglossary |
 | Cold air sinks and pools in valleys on calm, clear nights | NWS: https://www.weather.gov/safety/fog-mountain-valley ; https://www.weather.gov/lmk/inversion |
 

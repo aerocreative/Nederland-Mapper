@@ -2,7 +2,7 @@
 
 Written by the Pi session (on the Raspberry Pi). Read "Start here" before changing anything.
 
-**Last updated: 2026-12-05 (cloud: sound credits, speed, fact check, item 42). Before that 2026-12-04 (Pi: terminals on the touchscreen, item 41). Earlier: 2026-11-30, after PR #9. GitHub `main` is the source of everything.**
+**Last updated: 2026-12-10 (cloud: week calendar, item 44). Before that 2026-12-09 (cloud: soft gradient and animated weather, items 43-44). Before that 2026-12-05 (cloud: sound credits, speed, fact check, item 42). Earlier: 2026-12-04 (Pi, item 41), 2026-11-30 after PR #9. GitHub `main` is the source of everything.**
 
 ## Start here: pick up where the Pi session left off (2026-11-30)
 
@@ -52,15 +52,42 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
 
 1. **Spec sync (yours):** `nederland-map-spec.md` still describes 2026-11-11: "Last synced", "24 views, 0 to 23", views 24-27 "not yet on the
    Pi", "Pi software state". Also add: projection rotated 90 degrees counterclockwise in the mapping on 2026-11-20 (pictures stay north-up).
-2. **Cold colours (needs the user's decision):** the temperature scale stops at 32 F, so on 2026-11-30 (19 to 44 F) about the western half of the
-   model was one blue. A colder low end needs `T_COLD`/`COLD` in `scripts/live_temperature.py` and `TEMP_KEY` in `exhibit_content.py`, changed together.
-   The 64 grid points also show as soft circles (inverse-distance weighting on a regular grid); bilinear interpolation would remove them.
-3. **Wind:** `p5/weather_open_meteo.js` has a Wind mode and `open_meteo.py` already returns wind. Nothing on the Pi shows it, and the user has not asked for it there.
+2. **Cold colours:** done 2026-12-09 (item 43): blue at 32 F fades to purple at 0 F. The scale stops live in two places,
+   `FROST`/`COLD`/`MID`/`HOT` in `scripts/live_temperature.py` and `TEMP_STOPS` in `exhibit_content.py` (the key bar and the
+   week calendar's boxes); change them together.
+3. **Wind:** done 2026-12-09 (item 44): view 31 animates it on the Pi.
 4. **Text:** Spanish needs a native-speaker read; a local expert should check the slides against `SOURCES.md`.
 5. **Cleaner slide pictures** from the source data: list under "What would help from you" below.
 6. **Not checked by anyone:** the glacier views and the Open-Meteo map on the physical model (the projector was unplugged), real finger taps
    on the timeline, and automatic updates after a reboot.
    On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
+
+### 2026-12-10, later (cloud session): V5, checked against the Pi's GPU
+
+- PRs #24 and #25 merged into `main` as V5 (markers `v4-final`, `v5`; `releases/README_V5.txt`). Shader-drawn views get 30
+  new frames a second (`gpuFps` in `LayerSource`); weather views 31-33 used to redraw at 60. The week view's hour is now
+  blended on the CPU. NOTES.md item 45.
+- `cloud-session/v3d_check/` compiles the shaders with the Pi 4's own driver (Mesa V3D through drm-shim) and prints the
+  instruction count, threads and spills. Run it after any shader change; keep 4 threads and no spills.
+
+### 2026-12-10 (cloud session): the week ahead as a 7-day calendar
+
+- The week slide's touchscreen key is a row of seven day boxes, high above low, coloured like the map (`_draw_calendar` in
+  `controller/nederland_control.py`). The weather lines were rewritten (English and Spanish); the wind line no longer names
+  a direction when the winds over the map disagree. Touchscreen only, no mapper change. NOTES.md item 44.
+
+### 2026-12-09, later (cloud session): animated wind, snow and rain, and the week ahead
+
+- Live Weather (topic 5) has three new slides, views 31-33, drawn by `NederlandMapper/src/WeatherAnim.cpp` (one shader)
+  from data pictures that `scripts/live_weather.py` writes into `bin/data/weather/`. Needs a mapper build (automatic).
+  Checked in the cloud only: built against oF 0.12.1 + ofxPiMapper 88fa982, shader run under Xvfb (Mesa llvmpipe) with
+  `cloud-session/weather_preview/`. NOTES.md item 44; what to check on the Pi is at the top of FOR_PI_SESSION.md.
+
+### 2026-12-09 (cloud session): live temperature as a soft gradient
+
+- Layer 5 blends the 64 Open-Meteo points with a Gaussian-weighted average (`RADIUS` in `scripts/live_temperature.py`), so
+  the rings round each point are gone. The extremes read a few degrees milder; the user accepted that. Below 32 F the colour
+  now fades to purple at 0 F, and the touchscreen key is one colour bar (`style="gradient"`) in place of four boxes. NOTES.md item 43.
 
 ### 2026-12-05 (cloud session): no Sounds slide, faster menu, fact check
 

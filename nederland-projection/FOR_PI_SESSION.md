@@ -1,3 +1,35 @@
+# 2026-12-10 (cloud session): V5 is on main (NOTES.md items 43 to 45)
+
+`VERSION` says V5. The updater builds the mapper (changed `WeatherAnim` and `LayerSource`). Do the checks of the two entries
+below, then these, with the user:
+
+1. On views 31, 32 and 33 and during a slide animation, the heartbeat still says about 60 fps. The picture itself changes
+   30 times a second now (it was 60 on the weather views), which halves their GPU work. If the user finds the motion less
+   smooth than before, start a test copy with `NEDERLAND_GPU_FPS=60` (10 to 60; NOTES.md "Useful commands", test a new
+   build safely) and compare. To keep 60, export it in `scripts/start_mapper.sh` in the repo; note it in NOTES.md.
+2. `top` while the week view plays: the mapper well under one core. The week's colour bands have smooth edges, no blocks.
+3. `cat ~/nederland-projection/VERSION` says V5. Going back to V4: `releases/README_V5.txt` (a revert, never a reset).
+4. The GPU numbers behind this are estimates from the Pi's own shader compiler run in the cloud (NOTES.md item 45). If the
+   Pi gets hot (`vcgencmd measure_temp` over 75 °C) during a long weather run, write it down: a fan or heatsink is item 9.
+
+# 2026-12-09 (cloud session): animated weather views 31-33 (NOTES.md item 44)
+
+The updater builds the mapper (new `WeatherAnim.cpp`). Then, with the user:
+
+1. Mapper log at start: `WeatherAnim: new weather data, 168 forecast hours ...` within 15 minutes of the livetemp start,
+   and `weather views drawn on the GPU` on the first weather slide. `shader failed` means the slides show a test pattern:
+   copy the log lines into NOTES.md.
+2. Live Weather: Next past the two temperature slides. Wind streaks flow, the snow/rain slide sparkles only where something
+   is falling, the week plays (10 s a day, darker at night). Watch the heartbeat fps on each: if it drops well below the
+   animations' 60, note it; `secondsPerDay` and the cell sizes in `WeatherAnim.cpp` are the knobs.
+3. `ls bin/data/weather/` has `now.png`, `week.png`, `weather.txt`; `/tmp/nederland_livetemp.log` has no
+   `weather views not updated` lines. Open-Meteo is now asked for the forecast once an hour on top of the 15-minute
+   readings (about 7,700 of the free 10,000 calls a day).
+4. (Added 2026-12-10.) "The week ahead" slide: under the text, a row of day boxes starting with "Today", each with the high
+   on top and the low below, coloured like the map; snow or rain under the days that have it. The text above fits on two
+   lines with nothing cut off (the log says `slide text does not fit` if not). In the first 15 minutes after the update the
+   wind slide may say "Live readings are not available yet" until the new summary is written.
+
 # 2026-12-04 (cloud session): sounds, calibration saving, staff guide (NOTES.md item 40)
 
 Installed by the updater with item 39 (one mapper build covers both). Then, with the user:

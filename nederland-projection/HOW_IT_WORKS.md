@@ -2,7 +2,7 @@
 
 Practical guide for whoever looks after the exhibit. `NOTES.md` (same folder on the
 USB stick) has the full technical notes, history and the running plan.
-Last updated 2026-11-12 for **version 2 (V2)**. Version 1 is kept as `NederlandProjection_V1.zip`.
+Last updated 2026-12-10 for **version 5 (V5)**. Version 1 is kept as `NederlandProjection_V1.zip`.
 
 ## In one minute
 
@@ -91,8 +91,9 @@ picture, run the script again** or the slides will show the old one. You can als
 
 When a visitor taps Next, the slide's picture builds itself up and ends on the still. The mapper draws each frame on the
 graphics chip from a few small data pictures in `~/nederland-projection/animations/<view>_<name>/` (`anim0.png` and up,
-`anim.txt`), which say when each spot of the picture lights up, flashes or pulses. Nothing is played as a video, so the Pi
-keeps up at 60 frames a second. If those files are missing or do not work, it plays the `loop.mp4` in the same folder instead.
+`anim.txt`), which say when each spot of the picture lights up, flashes or pulses. Nothing is played as a video. The
+picture gets 30 new frames a second, as the old videos did, which leaves the Pi's graphics chip room to spare; the program
+itself keeps running at 60, so the touchscreen and corner dragging stay quick. If those files are missing or do not work, it plays the `loop.mp4` in the same folder instead.
 To change an animation, edit and rerun `animations/make_slide_animations.py` in the repo; it writes both.
 
 ## Slide sounds (V4)
@@ -114,14 +115,22 @@ within a second. Each topic's Sources slide names the recordists whose licences 
 ## Live temperature (button 5)
 
 - `scripts/live_temperature.py` asks Open-Meteo (NOAA GFS and HRRR weather models; no API key) for the temperature at 64 points over the
-  area the model covers, fills the gaps between them, and saves the map as
+  area the model covers, blends them into a smooth gradient, and saves the map as
   `~/openFrameworks/apps/myApps/NederlandMapper/bin/data/layers/5_live_temperature.png` every 15 minutes. The projector
-  picks it up by itself. Colours: blue 32°F → yellow 66°F → red 100°F, one band per degree (no numbers or dots on the model).
+  picks it up by itself. Colours: purple 0°F → blue 32°F → yellow 66°F → red 100°F, one band per degree (no numbers or dots on the model).
+  The blend makes the warmest and coldest spots look a few degrees milder than the readings; `RADIUS` in the script sets how much.
 - The touchscreen's first Live Temperature slide shows the range ("Latest readings (4:38 PM): 33°F to 51°F.").
 - **No internet?** The last map stays on the projector and the page says "No new readings since …". It retries every minute.
 - The map covers the same area as the model (since 2026-11-11; before that it was a 10-mile square, which was too small).
   To change it, edit `MODEL_W/E/S/N` at the top of `scripts/open_meteo.py`.
 - Its log: `/tmp/nederland_livetemp.log`; `scripts/status.sh` shows how old the map is.
+- **Wind, snow and rain, the week ahead (since 2026-12-09):** the next three Live Weather slides move. The same program
+  also fetches the 7-day forecast once an hour and leaves small data pictures in `bin/data/weather/`; the mapper animates
+  them on the graphics chip: streaks flowing with the wind, white sparkles (snow) and blue dots (rain) where the forecast has snow or rain this
+  hour, and the week played from now, 10 seconds a day, dimmed at night. Like the slide animations they get 30 new frames
+  a second. Until the first data arrive those slides show a test pattern. `--demo` makes up a week for testing without internet.
+- **The week on the touchscreen (since 2026-12-10):** a box for each day in Nederland, high on top and low below, in the
+  same colours as the map, with the day's snow or rain underneath. Days that have passed drop off.
 
 ## Daily use
 
@@ -199,7 +208,8 @@ the operating system freezes. Reboot afterwards. Status: see NOTES.md → System
 
 **Versions.** `nederland-projection/VERSION` says which version is installed (`status.sh` prints it). Release zips:
 `NederlandProjection_V1.zip` and `NederlandProjection_V2.zip` on the stick and in `~/Nederland-Projection-V1/` and
-`~/Nederland-Projection-V2/` on the Pi. To go back to V1, restore from its zip as described below.
+`~/Nederland-Projection-V2/` on the Pi. To go back to V1, restore from its zip as described below. From V3 on, each version
+is a merge on GitHub with marker branches (`v5` is the merge that brought V5 in); `releases/README_V5.txt` says how to go back.
 
 `scripts/backup_to_usb.sh` writes `NederlandProjection_<date>_<time>.zip` (project, built mapper with its saved mapping and snapshots, **the pictures**,
 system config, addon patches) plus fresh copies of `NOTES.md`, this file, `SOURCES.md`, `MAP_SPEC.md` and `FOR_CLOUD_SESSION.md` (what changed, written for the chat session that stores the project files) to every USB stick mounted under `/media/map/`.
