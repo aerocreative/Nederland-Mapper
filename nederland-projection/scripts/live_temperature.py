@@ -2,9 +2,9 @@
 """Live temperature picture for projection layer 5.
 
 Reads the current air temperature from Open-Meteo (NOAA GFS and RRFS models,
-see open_meteo.py) at 64 points over the terrain model, interpolates them
-(inverse-distance weighting) into 1-degree colour bands (blue 32F -> yellow
-66F -> red 100F) and writes a 1280x720 PNG that NederlandMapper shows as
+see open_meteo.py) at 64 points over the terrain model, blends them into a soft
+gradient (a Gaussian-weighted average, see RADIUS) in 1-degree colour bands
+(blue 32F -> yellow 66F -> red 100F) and writes a 1280x720 PNG that NederlandMapper shows as
 layer 5. No API key. Started as a port of the p5.js sketch p5/Code.txt.
 
 The mapper picks the file up by itself (it watches bin/data/layers/), so
@@ -42,6 +42,9 @@ RETRY_S = 60                       # after a failed fetch
 T_COLD, T_MID, T_HOT = 32, 66, 100
 COLD, MID, HOT = (0, 70, 255), (255, 225, 0), (230, 0, 0)
 BAND = 1
+# How far each grid point's reading spreads, in model widths (the points are 0.125 apart). Bigger is
+# smoother but flattens the warmest and coldest spots; inverse-distance weighting drew a ring round every point.
+RADIUS = 0.12
 GRID_W, GRID_H = 160, 90           # interpolated at this size, then enlarged
 OUT_W, OUT_H = 1280, 720
 
@@ -89,23 +92,19 @@ def demo_points():
 
 
 def interpolate(points):
-    """Temperature grid GRID_W x GRID_H as a PIL 'F' image (IDW)."""
+    """Temperature grid GRID_W x GRID_H as a PIL 'F' image: Gaussian-weighted average of the points."""
+    k = -0.5 / RADIUS ** 2
     vals = []
     for j in range(GRID_H):
         v = (j + 0.5) / GRID_H
         for i in range(GRID_W):
             u = (i + 0.5) / GRID_W
             num = den = 0.0
-            hit = None
             for pu, pv, t in points:
-                d2 = (u - pu) ** 2 + (v - pv) ** 2
-                if d2 < 1e-10:
-                    hit = t
-                    break
-                w = 1.0 / d2           # inverse distance weighting, power 2
+                w = math.exp(k * ((u - pu) ** 2 + (v - pv) ** 2))
                 num += w * t
                 den += w
-            vals.append(hit if hit is not None else num / den)
+            vals.append(num / den)
     im = Image.new("F", (GRID_W, GRID_H))
     im.putdata(vals)
     return im

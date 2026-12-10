@@ -420,7 +420,8 @@ Rules (implemented in `ImageLoader.cpp`):
 
 - **Current (2026-11-30):** source is Open-Meteo (`scripts/open_meteo.py`, NOAA GFS + HRRR, 8 x 8 grid, no key), every 15 min, no station dots.
   The footprint constants are in `open_meteo.py` only. Synoptic answered 403 on 2026-11-30. Summary JSON has `points` in place of `stations`.
-  Everything below about stations, the API key, the circle query and 10 minutes is history. `~/.config/nederland/synoptic_key` is unused; delete only if the user says so.
+  Everything below about stations, the API key, the circle query and 10 minutes is history.
+- **2026-12-09:** Gaussian-weighted average (`RADIUS`) in place of IDW, so the map reads as a gradient (item 43). `~/.config/nederland/synoptic_key` is unused; delete only if the user says so.
 
 - **Changed 2026-11-11:** the map now covers the model's exact footprint: `MODEL_W/E/S/N` at the top of the script
   (W -105.721638, E -105.438429, S 39.881027, N 40.098657), positions in Web Mercator; the API query is still one `radius=` circle
@@ -1015,6 +1016,13 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      temperature source line (RRFS, about hourly). Wikipedia citations replaced. Details in `SOURCES.md`.
    - **Still unverified:** the 1960 and 1973 glacier areas (full Haugen 2010 paper was not reachable), which Eldora runs drain to
      Barker (from the model's own terrain, 86 %), whether Arapaho is still Colorado's largest glacier.
+43. [~] **Live temperature as a soft gradient (2026-12-09, cloud session, user: "increase the radius of effect between the
+   open-meteo points such that it looks more like a gradient and less like cells").** NOT on the Pi yet.
+   - `interpolate()` in `scripts/live_temperature.py` now takes a Gaussian-weighted average of the 64 points (`RADIUS = 0.12`
+     model widths; the points are 0.125 apart). Inverse-distance weighting (power 2) drew a ring of bands round every point.
+   - The user accepted that this is less exact. With the 8 Jul 2026 4 PM readings (46.5 to 78.5 °F) the picture runs 50.6 to
+     74.8 °F. The touchscreen range still comes from the raw readings. A bigger `RADIUS` is smoother; at 0.08 the points start
+     to show again. Same 1 °F bands and colours, ~0.3 s on a desktop PC. Python only, no mapper rebuild.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

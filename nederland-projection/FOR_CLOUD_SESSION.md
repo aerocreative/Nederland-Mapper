@@ -2,7 +2,7 @@
 
 Written by the Pi session (on the Raspberry Pi). Read "Start here" before changing anything.
 
-**Last updated: 2026-12-05 (cloud: sound credits, speed, fact check, item 42). Before that 2026-12-04 (Pi: terminals on the touchscreen, item 41). Earlier: 2026-11-30, after PR #9. GitHub `main` is the source of everything.**
+**Last updated: 2026-12-09 (cloud: live temperature as a soft gradient, item 43). Before that 2026-12-05 (cloud: sound credits, speed, fact check, item 42). Earlier: 2026-12-04 (Pi, item 41), 2026-11-30 after PR #9. GitHub `main` is the source of everything.**
 
 ## Start here: pick up where the Pi session left off (2026-11-30)
 
@@ -54,13 +54,17 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
    Pi", "Pi software state". Also add: projection rotated 90 degrees counterclockwise in the mapping on 2026-11-20 (pictures stay north-up).
 2. **Cold colours (needs the user's decision):** the temperature scale stops at 32 F, so on 2026-11-30 (19 to 44 F) about the western half of the
    model was one blue. A colder low end needs `T_COLD`/`COLD` in `scripts/live_temperature.py` and `TEMP_KEY` in `exhibit_content.py`, changed together.
-   The 64 grid points also show as soft circles (inverse-distance weighting on a regular grid); bilinear interpolation would remove them.
 3. **Wind:** `p5/weather_open_meteo.js` has a Wind mode and `open_meteo.py` already returns wind. Nothing on the Pi shows it, and the user has not asked for it there.
 4. **Text:** Spanish needs a native-speaker read; a local expert should check the slides against `SOURCES.md`.
 5. **Cleaner slide pictures** from the source data: list under "What would help from you" below.
 6. **Not checked by anyone:** the glacier views and the Open-Meteo map on the physical model (the projector was unplugged), real finger taps
    on the timeline, and automatic updates after a reboot.
    On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
+
+### 2026-12-09 (cloud session): live temperature as a soft gradient
+
+- Layer 5 blends the 64 Open-Meteo points with a Gaussian-weighted average (`RADIUS` in `scripts/live_temperature.py`), so
+  the rings round each point are gone. The extremes read a few degrees milder; the user accepted that. NOTES.md item 43.
 
 ### 2026-12-05 (cloud session): no Sounds slide, faster menu, fact check
 
