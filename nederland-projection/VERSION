@@ -1,4 +1,4 @@
-V4
-Nederland Topographic Projection, version 4
-Marked 2026-12-01
-V4: V3 plus ambient sound on the slides and a Sound on/off button. Back to V3: releases/README_V4.txt.
+V5
+Nederland Topographic Projection, version 5
+Marked 2026-12-10
+V5: V4 plus the soft temperature gradient, Live Weather (wind, snow and rain, the week ahead) and a pass for the Pi's GPU. Back to V4: releases/README_V5.txt.

@@ -62,6 +62,14 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
    on the timeline, and automatic updates after a reboot.
    On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
 
+### 2026-12-10, later (cloud session): V5, checked against the Pi's GPU
+
+- PRs #24 and #25 merged into `main` as V5 (markers `v4-final`, `v5`; `releases/README_V5.txt`). Shader-drawn views get 30
+  new frames a second (`gpuFps` in `LayerSource`); weather views 31-33 used to redraw at 60. The week view's hour is now
+  blended on the CPU. NOTES.md item 45.
+- `cloud-session/v3d_check/` compiles the shaders with the Pi 4's own driver (Mesa V3D through drm-shim) and prints the
+  instruction count, threads and spills. Run it after any shader change; keep 4 threads and no spills.
+
 ### 2026-12-10 (cloud session): the week ahead as a 7-day calendar
 
 - The week slide's touchscreen key is a row of seven day boxes, high above low, coloured like the map (`_draw_calendar` in

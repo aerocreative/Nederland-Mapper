@@ -28,11 +28,16 @@ public:
 private:
 	bool load();
 	bool setupShader();
+	void blendHour(float hour);
 
 	std::string dir;
 	float lastCheck = -1e9f;
 	long long stamp = 0;           // weather.txt modification time last loaded
-	ofTexture nowTex, weekTex;
+	ofTexture nowTex;
+	ofPixels weekPix;              // week.png, kept in memory (256 KB): the hour on show is blended from it
+	ofPixels hourPix;
+	ofTexture hourTex;             // that hour, 16 x 16
+	float light = 1.0f;            // its daylight
 	bool haveNow = false;
 	int weekHours = 0, weekStart = 0;
 	float started = 0.0f;

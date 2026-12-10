@@ -8,16 +8,13 @@
 // source is stretched to 16:9, so shapes drawn in this space come out round on the model.
 // The sums follow p5/weather_forecast_week.js; data encodings are in scripts/live_weather.py.
 static const char * WEATHER_FRAGMENT_SHADER = R"(
-uniform sampler2D Data;
+uniform sampler2D Data;    // 31, 32: now.png (32 x 32, smooth); 33: the hour on show (16 x 16, see WeatherAnim::blendHour)
 uniform int mode;          // 1 wind, 2 snow and rain, 3 the week
 uniform float t;           // seconds since the view came up (wraps every hour)
-uniform float hour;        // the week: forecast hour shown, fractional
-uniform float hours;       // the week: hours in week.png
-uniform float start;       // the week: the hour that is now (playback loops back to it)
+uniform float light;       // the week: daylight of the hour on show, 0.45 at night to 1 by day
 
 const float M = 720.0;
 const float TILE = 16.0;
-const float TILES = 16.0;
 
 float hash(vec2 p) {       // no sin(): stays random for large cell numbers on any GPU
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -55,46 +52,54 @@ vec3 wind(vec2 uv) {
 	float across = abs(r.x * d.y - r.y * d.x);
 	float flow = cell * (0.4 + 2.6 * min(sp / 30.0, 1.0));
 	float q = fract((dot(p, d) - flow * t) / (cell * 1.6));
-	float a = pow(q, 2.2) * (1.0 - smoothstep(1.0, 2.0, across)) *
+	float a = q * q * (1.0 - smoothstep(1.0, 2.0, across)) *
 	          (1.0 - smoothstep(cell * 0.5 - 1.0, cell * 0.5, abs(dot(r, d))));
 	return windRGB(sp) * a;
 }
 
-// Sparkles: at most one per cell, a small four-point star (star = 1) or a round dot (star = 0)
-// that glows up and fades at a new random spot each time. `amount` (0..1) is the chance a cell
-// lights on a given glow; `rate` is glows per second.
-float sparkles(vec2 p, float cell, float seed, float amount, float rate, float star) {
-	vec2 ci = floor(p / cell);
-	float cycle = t * rate + hash(ci + seed + 7.0);    // cells flash out of step with each other
+// A glow per cell and layer: a small four-point star (star = 1) or a round dot (star = 0) that
+// lights up and fades at a new random spot each time. `amount` (0..1) is the chance a cell lights
+// on a given glow; `rate` is glows per second; `phase` keeps cells out of step with each other.
+// The early returns matter on the Pi: most pixels are far from any glow and stop there.
+float glow(vec2 p, vec2 ci, float cell, float phase, float seed, float amount, float rate, float star) {
+	float cycle = t * rate + phase;
 	float n = floor(cycle);
-	if (hash(ci + seed + n * 13.0) >= amount) return 0.0;
-	vec2 c = (ci + 0.3 + 0.4 * vec2(hash(ci + seed + n * 5.0 + 1.0), hash(ci + seed + n * 7.0 + 2.0))) * cell;
-	float env = pow(sin(3.14159 * fract(cycle)), 3.0);
-	vec2 r = abs(p - c);
+	float h = hash(ci + seed + n * 13.0);
+	if (h >= amount) return 0.0;
+	vec2 r = abs(p - (ci + 0.3 + 0.4 * fract(h * vec2(4093.0, 7919.0))) * cell);   // where in the cell, from the same draw
+	float x = fract(cycle);
+	float env = 4.0 * x * (1.0 - x);                   // up and down once per glow, never below 0
+	env *= env * env;
+	if (max(r.x, r.y) >= (star > 0.5 ? 6.0 * env + 2.0 : 2.6)) return 0.0;
 	float core = 1.0 - smoothstep(0.5, 1.8, length(r));
 	float arms = (1.0 - smoothstep(0.4, 1.1, min(r.x, r.y))) * (1.0 - smoothstep(0.0, 6.0 * env + 0.01, max(r.x, r.y)));
-	float dot = 1.0 - smoothstep(1.2, 2.6, length(r));
-	return env * mix(dot, max(core, arms), star);
+	float disc = 1.0 - smoothstep(1.2, 2.6, length(r));
+	return env * mix(disc, max(core, arms), star);
 }
 
-// rain and snow in inches per hour; every cell sparkles at 0.1 and 0.5 (the p5 sketch's RAIN_FULL, SNOW_FULL)
+// rain and snow in inches per hour; every cell glows at 0.1 and 0.5 (the p5 sketch's RAIN_FULL, SNOW_FULL)
 vec3 precip(vec2 uv, float rain, float snow) {
+	if (rain <= 0.0 && snow <= 0.0) return vec3(0.0);
 	vec2 p = uv * M;
-	float s = sparkles(p, 22.0, 0.0, clamp(snow / 0.5, 0.0, 1.0), 0.35, 1.0);   // white stars, about 3 s each
-	float r = sparkles(p, 22.0, 101.0, clamp(rain / 0.1, 0.0, 1.0), 0.5, 0.0);  // blue dots, about 2 s each
+	vec2 ci = floor(p / 22.0);
+	float phase = hash(ci + 7.0);
+	float s = snow > 0.0 ? glow(p, ci, 22.0, phase, 0.0, min(snow / 0.5, 1.0), 0.35, 1.0) : 0.0;          // white stars, about 3 s each
+	float r = rain > 0.0 ? glow(p, ci, 22.0, fract(phase * 7.0), 101.0, min(rain / 0.1, 1.0), 0.5, 0.0) : 0.0;   // blue dots, about 2 s each
 	return max(vec3(s), vec3(120.0, 190.0, 255.0) / 255.0 * r);
 }
 
-vec4 texel(vec2 at) { return texture2D(Data, (at + 0.5) / (TILE * TILES)); }
+vec4 texel(vec2 at) { return texture2D(Data, (at + 0.5) / TILE); }
 
-// Bilinear between the tile's pixels done here in full precision: the GPU's own filtering of
-// 8-bit data steps in 1/255s, which drew the 1F band edges as blocks.
-vec4 tile(float h, vec2 uv) {
-	vec2 base = vec2(mod(h, TILES), floor(h / TILES)) * TILE;
+// Bilinear between the hour's 16 x 16 pixels, done here in full precision: the GPU's own
+// filtering of 8-bit data steps in 1/255s, which drew the 1F band edges as blocks.
+vec3 week(vec2 uv) {
 	vec2 f = clamp(uv * TILE - 0.5, 0.0, TILE - 1.0);
 	vec2 i = floor(f), j = min(i + 1.0, TILE - 1.0), w = f - i;
-	return mix(mix(texel(base + i), texel(base + vec2(j.x, i.y)), w.x),
-	           mix(texel(base + vec2(i.x, j.y)), texel(base + j), w.x), w.y);
+	vec4 a = texel(i), b = texel(vec2(j.x, i.y)), c = texel(vec2(i.x, j.y)), d = texel(j);
+	vec4 temp = vec4(a.r, b.r, c.r, d.r) * 255.0 + vec4(a.g, b.g, c.g, d.g) * (255.0 / 256.0);   // (F + 30) * 1.7
+	float tb = mix(mix(temp.x, temp.y, w.x), mix(temp.z, temp.w, w.x), w.y);
+	vec2 rs = mix(mix(a.ba, b.ba, w.x), mix(c.ba, d.ba, w.x), w.y);
+	return max(tempRGB(tb / 1.7 - 30.0), precip(uv, rs.x * 0.2, rs.y)) * light;
 }
 
 void main() {
@@ -106,10 +111,7 @@ void main() {
 		vec4 d = texture2D(Data, uv);
 		col = precip(uv, d.b * 0.2, d.a);
 	} else {
-		float h0 = floor(hour);
-		float h1 = (h0 + 1.0 < hours) ? h0 + 1.0 : start;
-		vec4 m = mix(tile(h0, uv), tile(h1, uv), hour - h0);
-		col = max(tempRGB(m.r * 150.0 - 30.0), precip(uv, m.g * 0.2, m.b)) * m.a;
+		col = week(uv);
 	}
 	gl_FragColor = vec4(col, 1.0) * gl_Color;
 }
@@ -151,18 +153,50 @@ bool WeatherAnim::load() {
 		if (key == "week_hours") in >> hours;
 		else if (key == "week_start") in >> first;
 	}
-	ofPixels now, week;
+	ofPixels now;
 	if (!ofLoadImage(now, ofFilePath::join(dir, "now.png")) || now.getNumChannels() != 4) return false;
 	upload(nowTex, now);
 	haveNow = true;
 	weekHours = 0;
-	if (hours >= 2 && hours <= 256 && ofLoadImage(week, ofFilePath::join(dir, "week.png")) &&
-	    week.getNumChannels() == 4 && week.getWidth() == 256 && week.getHeight() == 256) {
-		upload(weekTex, week);
+	if (hours >= 2 && hours <= 256 && ofLoadImage(weekPix, ofFilePath::join(dir, "week.png")) &&
+	    weekPix.getNumChannels() == 4 && weekPix.getWidth() == 256 && weekPix.getHeight() == 256) {
 		weekHours = hours;
 		weekStart = (first >= 0 && first < hours - 1) ? first : 0;
+		if (!hourTex.isAllocated()) {
+			hourPix.allocate(16, 16, OF_PIXELS_RGBA);
+			hourTex.allocate(hourPix, false);              // GL_TEXTURE_2D
+			hourTex.setTextureMinMagFilter(GL_NEAREST, GL_NEAREST);   // the shader blends in full precision
+			hourTex.setTextureWrap(GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
+		}
 	}
 	return true;
+}
+
+// The week's `hour` (fractional), blended from its two tiles of week.png into the 16 x 16 texture
+// the shader reads: R, G = temperature with 8 more bits (so the 1F bands stay smooth), B = rain,
+// A = snow. Daylight is one number for the whole map. 256 pixels, so this costs the CPU nothing,
+// and the GPU reads 4 pixels where it read 8.
+void WeatherAnim::blendHour(float hour) {
+	const int h0 = (int)hour;
+	const int h1 = (h0 + 1 < weekHours) ? h0 + 1 : weekStart;   // the loop goes back to now
+	const float f = hour - h0;
+	const unsigned char * src = weekPix.getData();
+	auto at = [&](int h, int x, int y, int c) {
+		return (float)src[(((h / 16) * 16 + y) * 256 + (h % 16) * 16 + x) * 4 + c];
+	};
+	auto mixed = [&](int x, int y, int c) { return at(h0, x, y, c) + (at(h1, x, y, c) - at(h0, x, y, c)) * f; };
+	unsigned char * out = hourPix.getData();
+	for (int y = 0; y < 16; ++y) {
+		for (int x = 0; x < 16; ++x, out += 4) {
+			const long temp = std::min(65535L, std::lround(mixed(x, y, 0) * 256.0f));
+			out[0] = (unsigned char)(temp >> 8);
+			out[1] = (unsigned char)(temp & 255);
+			out[2] = (unsigned char)std::lround(mixed(x, y, 1));
+			out[3] = (unsigned char)std::lround(mixed(x, y, 2));
+		}
+	}
+	light = mixed(0, 0, 3) / 255.0f;
+	hourTex.loadData(hourPix);
 }
 
 bool WeatherAnim::service() {
@@ -186,17 +220,14 @@ bool WeatherAnim::draw(int view, float alpha, float w, float h) {
 	if (!handles(view) || shaderState < 0 || (week ? weekHours < 2 : !haveNow)) return false;
 	if (shaderState == 0 && !setupShader()) return false;
 	const float el = ofGetElapsedTimef() - started;
-	float hour = 0.0f;
-	if (week) hour = weekStart + std::fmod(el * 24.0f / secondsPerDay, (float)(weekHours - weekStart));
-	ofTexture & tex = week ? weekTex : nowTex;
+	if (week) blendHour(weekStart + std::fmod(el * 24.0f / secondsPerDay, (float)(weekHours - weekStart)));
+	ofTexture & tex = week ? hourTex : nowTex;
 	ofSetColor(255, 255, 255, (int)(ofClamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f));
 	shader.begin();
 	shader.setUniformTexture("Data", tex, 0);
 	shader.setUniform1i("mode", view - FIRST + 1);
 	shader.setUniform1f("t", std::fmod(el, 3600.0f));
-	shader.setUniform1f("hour", hour);
-	shader.setUniform1f("hours", (float)weekHours);
-	shader.setUniform1f("start", (float)weekStart);
+	shader.setUniform1f("light", light);
 	tex.draw(0, 0, w, h);
 	shader.end();
 	return true;

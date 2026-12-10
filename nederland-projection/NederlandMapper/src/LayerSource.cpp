@@ -1,6 +1,7 @@
 #include "LayerSource.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <sstream>
 #include <thread>
@@ -138,6 +139,7 @@ void LayerSource::setup() {
 	name = "Nederland Layers";
 	allocateFilteredFbo();
 	gpuAnimations = ofGetEnv("NEDERLAND_GPU_ANIMATIONS") != "0";
+	if (const int fps = std::atoi(ofGetEnv("NEDERLAND_GPU_FPS").c_str()); fps >= 10 && fps <= 60) gpuFps = (float)fps;
 	if (!gpuAnimations) ofLogNotice("LayerSource") << "NEDERLAND_GPU_ANIMATIONS=0: slide animations play as videos";
 
 	ImageLoader::Settings s;
@@ -254,15 +256,19 @@ void LayerSource::markDirty() {
 bool LayerSource::needsAnotherFrame() const {
 	// A playing video is not listed: it asks for a redraw only when a new
 	// video frame arrives (see service()), 30 times a second, not every frame.
-	return redrawFrames > 0 || mix < 1.0f || isAnimated(target) || (mix < 1.0f && isAnimated(current)) ||
-	       WeatherAnim::handles(target) ||
-	       (animView >= 0 && animGpu);   // the shader draws a new frame every time
+	// Nor are the shader-drawn views, cross-fades included: service() asks for their frames gpuFps
+	// times a second.
+	return redrawFrames > 0 || (mix < 1.0f && !shaderDrawn()) || isAnimated(target) || (mix < 1.0f && isAnimated(current));
+}
+
+bool LayerSource::shaderDrawn() const {
+	return (animView >= 0 && animGpu) || WeatherAnim::handles(target) || (mix < 1.0f && WeatherAnim::handles(current));
 }
 
 bool LayerSource::isBusy() const {
-	// Fast loop also while a video plays (to poll it) and while a sound fades (smooth steps);
-	// neither needs the picture redrawn.
-	return needsAnotherFrame() || animView >= 0 || soundFading;
+	// Fast loop also while a video plays (to poll it), while a shader draws the view (to pace its
+	// frames) and while a sound fades (smooth steps).
+	return needsAnotherFrame() || animView >= 0 || shaderDrawn() || soundFading;
 }
 
 void LayerSource::service() {
@@ -271,6 +277,16 @@ void LayerSource::service() {
 	if (loader.tryReceive(r)) applyResult(r);
 	updateSounds();
 	weather.service();
+	// Shader-drawn views: a new frame gpuFps times a second, kept on average even when the loop's
+	// frames do not line up with it.
+	if (shaderDrawn()) {
+		const float now = ofGetElapsedTimef();
+		if (now >= nextGpuFrame) {
+			nextGpuFrame = std::max(nextGpuFrame + 1.0f / gpuFps, now - 1.0f / gpuFps);
+			redrawFrames = std::max(redrawFrames, 1);
+			setDisableDraw(false);
+		}
+	}
 
 	if (pending && pending->done) {
 		std::shared_ptr<AnimMaps> m = std::move(pending);

@@ -1,3 +1,17 @@
+# 2026-12-10 (cloud session): V5 is on main (NOTES.md items 43 to 45)
+
+`VERSION` says V5. The updater builds the mapper (changed `WeatherAnim` and `LayerSource`). Do the checks of the two entries
+below, then these, with the user:
+
+1. On views 31, 32 and 33 and during a slide animation, the heartbeat still says about 60 fps. The picture itself changes
+   30 times a second now (it was 60 on the weather views), which halves their GPU work. If the user finds the motion less
+   smooth than before, start a test copy with `NEDERLAND_GPU_FPS=60` (10 to 60; NOTES.md "Useful commands", test a new
+   build safely) and compare. To keep 60, export it in `scripts/start_mapper.sh` in the repo; note it in NOTES.md.
+2. `top` while the week view plays: the mapper well under one core. The week's colour bands have smooth edges, no blocks.
+3. `cat ~/nederland-projection/VERSION` says V5. Going back to V4: `releases/README_V5.txt` (a revert, never a reset).
+4. The GPU numbers behind this are estimates from the Pi's own shader compiler run in the cloud (NOTES.md item 45). If the
+   Pi gets hot (`vcgencmd measure_temp` over 75 °C) during a long weather run, write it down: a fan or heatsink is item 9.
+
 # 2026-12-09 (cloud session): animated weather views 31-33 (NOTES.md item 44)
 
 The updater builds the mapper (new `WeatherAnim.cpp`). Then, with the user:

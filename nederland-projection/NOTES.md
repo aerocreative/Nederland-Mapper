@@ -76,6 +76,15 @@ below current:
 - Nothing pushes by itself: an edit on the Pi reaches GitHub only if it is committed and merged (rule 10).
 - The ofxPiMapper addon itself (kr15h/ofxPiMapper, commit 88fa982) is not pulled; only our app is. Its patches are in `addon-patches/ofxPiMapper.diff`.
 
+## VERSION 5 (2026-12-10) - live weather, checked against the Pi's GPU
+
+`VERSION` says `V5`. V5 is V4's last state plus Running plan items 43 to 45: the soft temperature gradient, Live Weather (wind,
+snow and rain, the week ahead as a calendar) and the Pi pass. V4's last state already held items 36 to 42 and the Mountains and
+Skiing topic, merged one by one after V4 was marked on 2026-12-01.
+Marker branches: `v4-final` = `main` just before V5 (9b680de), `v5` = the merge that brought V5 in.
+**Going back to V4:** `git switch main && git pull && git switch -c back-to-v4 && git fetch origin v5 && git revert -m 1 origin/v5`,
+push, PR, merge. That returns to `v4-final`. See `releases/README_V5.txt`.
+
 ## VERSION 3 (2026-11-30) - the overhaul pass
 
 `VERSION` says `V3`. V3 is V2 plus Running plan item 34 (wording, touchscreen refinements, `DESIGN.md`, slide text check in the updater).
@@ -345,7 +354,7 @@ README.md                           developer overview
   `-w/-h` window size; `-i <dir>` image folder; `-o <host>` OSC listen address
   (**default 127.0.0.1 = this Pi only**; `0.0.0.0` lets a tablet on the network
   send commands); `-p <port>` (default 9000); `--allow-key-sequences`.
-  Env: `NEDERLAND_IMAGES_DIR`, `NEDERLAND_HEARTBEAT`, `NEDERLAND_OSC_HOST`.
+  Env: `NEDERLAND_IMAGES_DIR`, `NEDERLAND_HEARTBEAT`, `NEDERLAND_OSC_HOST`, `NEDERLAND_GPU_ANIMATIONS`, `NEDERLAND_GPU_FPS` (item 45).
   If the named monitor is missing the app opens a **window** instead of covering the touchscreen.
   It changes into the executable's folder first (the addon uses relative paths).
 - OSC handled: `/layer <int|float|string>` (anything outside 0–10 or non-numeric is
@@ -662,7 +671,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-12-04 (Pi session: item 41, terminals on the touchscreen; 1be4049 installed. 2026-12-02, Pi session: item 38 in progress, GPU colour conversion and 2x shorter animations. Item 37 done (compass, faster animations, looping sounds, steady slide text, HDMI sound after a reboot), item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-12-10 (cloud session: item 45, V5 merged; items 43 and 44 with it. 2026-12-04, Pi session: item 41, terminals on the touchscreen; 1be4049 installed. 2026-12-02, Pi session: item 38 in progress, GPU colour conversion and 2x shorter animations. Item 37 done (compass, faster animations, looping sounds, steady slide text, HDMI sound after a reboot), item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -1031,7 +1040,7 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      re-rendered from the same 8 Jul readings.
 44. [~] **Animated live weather: wind, snow and rain, the week ahead (2026-12-09, cloud session, user: "Incorporate both of
    those into the Pi build, including the snow build, wind build, and forecasting"; chose animated over still pictures).**
-   NOT on the Pi yet; stacked on item 43's branch.
+   Merged as part of V5 (item 45); not yet checked on the Pi.
    - Topic 5 is "Live Weather" now: slides 3-5 project views 31 (wind), 32 (snow and rain this hour), 33 (the week ahead).
      Text `{wind}` and `{precip}` filled from the summary JSON (`controller/nederland_control.py weather_text`).
    - 2026-12-10, user: "the week ahead UI is not great. I want it to be a 7 day box calendar that shows the high and low
@@ -1051,11 +1060,33 @@ session: items 0, 19, 20 and the "How the project is organised" section)
    - Mapper: `WeatherAnim` reloads when `weather.txt` changes (checked every 2 s, tiny PNGs, render thread) and draws
      with one GLSL 1.20 shader: the p5 sketch's wind streaks (22x22 lattice, light running downwind),
      twinkling sparkles (user, same day: "I want the snow to be sparkles ... and the rain to be similarly sparkling"; then "rain to be dots ... slower": white stars for snow, blue dots for rain, a 3 s and 2 s glow; share of cells lit = amount, full at 0.5 and 0.1 in/h), the week from now at 10 s a day with the
-     temperature bands, snow and rain on top and the night dimming. The week's tiles are interpolated in the shader in
-     full precision: the GPU's 8-bit filtering drew the band edges as blocks. Views 31-33 redraw every frame.
+     temperature bands, snow and rain on top and the night dimming. Since V5 the CPU blends the two hours on show into one
+     16x16 texture (temperature with 8 extra bits) and the shader interpolates it in full precision: the GPU's 8-bit
+     filtering drew the band edges as blocks. Views 31-33 get a new frame 30 times a second (item 45).
    - Checked in the cloud: mapper builds (oF 0.12.1, ofxPiMapper 88fa982 + patch); `cloud-session/weather_preview/`
      ran the shader under Xvfb/llvmpipe (over 100 fps there; not a Pi number); touchscreen slides rendered at 800x480.
-     **Not checked:** real Open-Meteo answers (blocked from the cloud), frame rate on the Pi 4.
+     **Not checked:** real Open-Meteo answers (blocked from the cloud), frame rate on the Pi 4 (estimated from the Pi's own shader compiler in item 45).
+45. [~] **V5: ready for the Pi, checked against its GPU (2026-12-10, cloud session, user: "Prepare all of this for optimized
+   installation for the Pi, spend effort making sure all of these animations will work on the pi's graphics and memory
+   capabilities, save this as a V5, then merge.").** Merged into `main` with items 43 and 44 (PRs #24 and #25). NOT checked on the Pi yet.
+   - The shaders were compiled with the Pi 4's own driver (Mesa 25.2 V3D through drm-shim, `cloud-session/v3d_check/`):
+     4 threads and no spills everywhere. Fragment instructions: wind 105, snow and rain 279 (most pixels stop after 20-40),
+     week 390 (was 459), slide animation 604 (about 180 run for a typical slide). At 1280x720 that is about 6, 14, 20 and
+     10-14 ms of GPU time a frame at worst: fine at 30 frames a second, not reliably at 60.
+   - Bug found: views 31-33 have no still picture, so `isAnimated()` counted them as the placeholder and redrew them at 60
+     fps (twice the GPU work). Now every shader-drawn view (slide animations, weather, fades into or out of them) gets a
+     new picture `gpuFps` = 30 times a second, paced in `LayerSource::service()`; `NEDERLAND_GPU_FPS=60` (10 to 60) to
+     compare. The loop and the projector stay at 60, so corner dragging stays smooth.
+   - Week view: the CPU blends the two hourly tiles of `week.png` into a 16x16 texture each frame it draws (`blendHour`,
+     1,024 bytes), so the shader reads 4 texels a pixel instead of 8. Daylight is a uniform now. The picture is the same
+     (mean difference 0.2 of 255).
+   - Memory: the weather views add about 5 KB of textures and 256 KB of RAM; the stills (about 111 MB), the animation maps
+     (18 MB) and the FBO (5 MB) are unchanged. The V3D GPU uses system RAM through its own MMU, so there is no separate
+     GPU memory split to raise. The Python update takes 0.44 s a quarter hour in the cloud (about 2 s on the Pi).
+   - Checked in the cloud: mapper and `cloud-session/weather_preview` build; the real mapper under Xvfb draws views 31-33,
+     slide animations and fades at 30 new frames a second with the loop at 60.
+   - **On the Pi, check:** the heartbeat still says about 60 fps on views 31-33; `top` shows the mapper well under one core;
+     the week's band edges are smooth; then `NEDERLAND_GPU_FPS=60` in `start_all.sh` for a side-by-side look if the user wants.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be
