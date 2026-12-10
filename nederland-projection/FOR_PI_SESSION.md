@@ -5,8 +5,8 @@ The updater builds the mapper (new `WeatherAnim.cpp`). Then, with the user:
 1. Mapper log at start: `WeatherAnim: new weather data, 168 forecast hours ...` within 15 minutes of the livetemp start,
    and `weather views drawn on the GPU` on the first weather slide. `shader failed` means the slides show a test pattern:
    copy the log lines into NOTES.md.
-2. Live Weather: Next past the two temperature slides. Wind streaks flow, snow/rain slide is dark unless something is
-   falling, the week plays (10 s a day, darker at night). Watch the heartbeat fps on each: if it drops well below the
+2. Live Weather: Next past the two temperature slides. Wind streaks flow, the snow/rain slide sparkles only where something
+   is falling, the week plays (10 s a day, darker at night). Watch the heartbeat fps on each: if it drops well below the
    animations' 60, note it; `secondsPerDay` and the cell sizes in `WeatherAnim.cpp` are the knobs.
 3. `ls bin/data/weather/` has `now.png`, `week.png`, `weather.txt`; `/tmp/nederland_livetemp.log` has no
    `weather views not updated` lines. Open-Meteo is now asked for the forecast once an hour on top of the 15-minute

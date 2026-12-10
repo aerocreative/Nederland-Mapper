@@ -60,38 +60,27 @@ vec3 wind(vec2 uv) {
 	return windRGB(sp) * a;
 }
 
-// One flake per cell of a lattice that falls at `speed`; `amount` (0..1) is the share of cells
-// with a flake. Each flake fades in and out over its life, so none pops.
-float flakes(vec2 p, float cell, float speed, float seed, float amount) {
-	vec2 q = p - vec2(0.0, mod(speed * t, cell * 65536.0));
-	vec2 ci = floor(q / cell);
-	float h1 = hash(ci + seed), h2 = hash(ci + seed + 17.0), h3 = hash(ci + seed + 41.0);
-	if (h1 >= amount) return 0.0;
-	vec2 c = (ci + 0.25 + 0.5 * vec2(h2, h3)) * cell;
-	c.x += 0.15 * cell * sin(t * 2.0 + h1 * 40.0);
-	float env = sin(3.14159 * fract(t / (1.6 + 0.8 * h2) + h3));
-	return env * (1.0 - smoothstep(1.5, 2.5, length(q - c)));
+// Sparkles: at most one per cell, a small four-point star that flashes up and fades at a new
+// random spot each time. `amount` (0..1) is the chance a cell lights on a given flash.
+float sparkles(vec2 p, float cell, float seed, float amount, float rate) {
+	vec2 ci = floor(p / cell);
+	float cycle = t * rate + hash(ci + seed + 7.0);    // cells flash out of step with each other
+	float n = floor(cycle);
+	if (hash(ci + seed + n * 13.0) >= amount) return 0.0;
+	vec2 c = (ci + 0.3 + 0.4 * vec2(hash(ci + seed + n * 5.0 + 1.0), hash(ci + seed + n * 7.0 + 2.0))) * cell;
+	float env = pow(sin(3.14159 * fract(cycle)), 3.0);
+	vec2 r = abs(p - c);
+	float core = 1.0 - smoothstep(0.5, 1.8, length(r));
+	float arms = (1.0 - smoothstep(0.4, 1.1, min(r.x, r.y))) * (1.0 - smoothstep(0.0, 6.0 * env + 0.01, max(r.x, r.y)));
+	return env * max(core, arms);
 }
 
-// Rain: 14 px streaks falling at 520 px/s, one per 14 x 48 cell.
-float drops(vec2 p, float amount) {
-	vec2 size = vec2(14.0, 48.0);
-	vec2 q = p - vec2(0.0, mod(520.0 * t, size.y * 65536.0));
-	vec2 ci = floor(q / size);
-	float h1 = hash(ci + 3.0), h2 = hash(ci + 23.0), h3 = hash(ci + 57.0);
-	if (h1 >= amount) return 0.0;
-	vec2 r = q - (ci + vec2(0.2 + 0.6 * h2, 0.75)) * size;   // from the drop's lower end
-	float env = sin(3.14159 * fract(t / (0.45 + 0.2 * h2) + h3));
-	return env * (1.0 - smoothstep(0.6, 1.4, abs(r.x))) * step(-14.0, r.y) * step(r.y, 0.0);
-}
-
-// rain and snow in inches per hour; full density at 0.1 and 0.5 (the p5 sketch's RAIN_FULL, SNOW_FULL)
+// rain and snow in inches per hour; every cell sparkles at 0.1 and 0.5 (the p5 sketch's RAIN_FULL, SNOW_FULL)
 vec3 precip(vec2 uv, float rain, float snow) {
 	vec2 p = uv * M;
-	float s = clamp(snow / 0.5, 0.0, 1.0);
-	float f = max(flakes(p, 26.0, 40.0, 0.0, s), 0.7 * flakes(p, 34.0, 28.0, 101.0, s));
-	float d = drops(p, 0.6 * clamp(rain / 0.1, 0.0, 1.0));
-	return max(vec3(f), vec3(150.0, 200.0, 255.0) / 255.0 * d);
+	float s = sparkles(p, 22.0, 0.0, clamp(snow / 0.5, 0.0, 1.0), 0.7);
+	float r = sparkles(p, 22.0, 101.0, clamp(rain / 0.1, 0.0, 1.0), 1.4);
+	return max(vec3(s), vec3(120.0, 190.0, 255.0) / 255.0 * r);
 }
 
 vec4 texel(vec2 at) { return texture2D(Data, (at + 0.5) / (TILE * TILES)); }

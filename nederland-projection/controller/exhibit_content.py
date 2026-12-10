@@ -53,7 +53,7 @@ WIND_KEY = [
 ]
 PRECIP_KEY = [
     K("#ffffff", "Snow", "Nieve", style="dot"),
-    K("#96c8ff", "Rain", "Lluvia", style="line"),
+    K("#78beff", "Rain", "Lluvia", style="dot"),
 ]
 
 TEMP_KEY = [
@@ -505,19 +505,19 @@ TOPICS = [
              "head": T("Snow and rain this hour", "Nieve y lluvia en esta hora"),
              "text": T(
                  "{precip}"
-                 "\n\nWhite flakes are snow and blue streaks are rain. The more of them, "
+                 "\n\nWhite sparkles are snow and blue sparkles are rain. The more of them, "
                  "the heavier it falls. Where nothing is falling, the map stays dark.",
                  "{precip}"
-                 "\n\nLos copos blancos son nieve y los trazos azules, lluvia. Cuantos más "
+                 "\n\nLos destellos blancos son nieve y los azules, lluvia. Cuantos más "
                  "hay, más fuerte cae. Donde no cae nada, el mapa queda oscuro."),
              "key": PRECIP_KEY},
             {"view": 33,
              "head": T("The week ahead", "La semana que viene"),
              "text": T(
                  "The map plays the forecast from now, 10 seconds a day: colors for "
-                 "temperature, white for snow, darker at night. In Nederland:\n{week}",
+                 "temperature, white sparkles for snow, blue for rain, darker at night. In Nederland:\n{week}",
                  "El mapa muestra el pronóstico desde ahora, 10 segundos por día: colores "
-                 "para la temperatura, blanco para la nieve, más oscuro de noche. En Nederland:\n{week}"),
+                 "para la temperatura, destellos blancos para la nieve y azules para la lluvia, más oscuro de noche. En Nederland:\n{week}"),
              "key": []},
         ],
         "sources": {
