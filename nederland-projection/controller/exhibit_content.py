@@ -29,7 +29,8 @@ Writing rules (from the exhibit's owner):
     Sources are never named on the story slides.
   * English and Spanish must say the same thing.
   * Temperatures are written 32°F (no space) so they never wrap apart.
-  * "{now}" on a slide of a "live" topic is replaced by the latest readings.
+  * On a slide of a "live" topic, "{now}", "{wind}", "{precip}" and "{week}" are replaced by the
+    latest readings (temperature, wind, snow and rain this hour, the 7-day forecast in town).
 """
 
 
@@ -44,6 +45,17 @@ def T(en, es):
 
 
 # One gradient bar with these stops, evenly spaced (FROST/COLD/MID/HOT in scripts/live_temperature.py).
+# The wind streaks' colours (windRGB in NederlandMapper/src/WeatherAnim.cpp), evenly spaced.
+WIND_KEY = [
+    K("#78aaff", "0 mph", "0 mph", style="gradient"),
+    K("#ffffff", "15 mph", "15 mph", style="gradient"),
+    K("#ff5a1e", "30 mph", "30 mph", style="gradient"),
+]
+PRECIP_KEY = [
+    K("#ffffff", "Snow", "Nieve", style="dot"),
+    K("#96c8ff", "Rain", "Lluvia", style="line"),
+]
+
 TEMP_KEY = [
     K("#8c1ee6", "0°F", "0°F", style="gradient"),
     K("#0046ff", "32°F", "32°F", style="gradient"),
@@ -452,9 +464,10 @@ TOPICS = [
     {
         "id": 5,
         "color": "#e07828",
-        "title": T("Live Temperature", "Temperatura en vivo"),
-        "short": T("Air temperature right now", "Temperatura del aire ahora"),
-        # The picture is made by scripts/live_temperature.py (Open-Meteo, scripts/open_meteo.py) every 15 minutes.
+        "title": T("Live Weather", "El tiempo en vivo"),
+        "short": T("Temperature, wind, snow and the week ahead", "Temperatura, viento, nieve y la semana"),
+        # scripts/live_temperature.py makes picture 5 and, with live_weather.py, the data for the animated
+        # views 31-33 (NederlandMapper/src/WeatherAnim.cpp) every 15 minutes, from Open-Meteo.
         "live": True,
         "slides": [
             {"view": 5,
@@ -478,11 +491,39 @@ TOPICS = [
                  "despejadas y sin viento, el aire frío puede bajar y acumularse en "
                  "los valles."),
              "key": TEMP_KEY},
+            {"view": 31,
+             "head": T("The wind right now", "El viento ahora mismo"),
+             "text": T(
+                 "{wind}"
+                 "\n\nEach streak shows which way the wind is blowing at that spot. "
+                 "Faster, warmer-colored streaks mean stronger wind.",
+                 "{wind}"
+                 "\n\nCada trazo muestra hacia dónde sopla el viento en ese lugar. "
+                 "Los trazos más rápidos y de colores más cálidos indican viento más fuerte."),
+             "key": WIND_KEY},
+            {"view": 32,
+             "head": T("Snow and rain this hour", "Nieve y lluvia en esta hora"),
+             "text": T(
+                 "{precip}"
+                 "\n\nWhite flakes are snow and blue streaks are rain. The more of them, "
+                 "the heavier it falls. Where nothing is falling, the map stays dark.",
+                 "{precip}"
+                 "\n\nLos copos blancos son nieve y los trazos azules, lluvia. Cuantos más "
+                 "hay, más fuerte cae. Donde no cae nada, el mapa queda oscuro."),
+             "key": PRECIP_KEY},
+            {"view": 33,
+             "head": T("The week ahead", "La semana que viene"),
+             "text": T(
+                 "The map plays the forecast from now, 10 seconds a day: colors for "
+                 "temperature, white for snow, darker at night. In Nederland:\n{week}",
+                 "El mapa muestra el pronóstico desde ahora, 10 segundos por día: colores "
+                 "para la temperatura, blanco para la nieve, más oscuro de noche. En Nederland:\n{week}"),
+             "key": []},
         ],
         "sources": {
             "from": [
-                T("Live temperature: Open-Meteo, from NOAA weather models, updated about every hour.",
-                  "Temperatura en vivo: Open-Meteo, de modelos del tiempo de la NOAA, actualizada más o menos cada hora."),
+                T("Live temperature, wind, snow, rain and the 7-day forecast: Open-Meteo, from NOAA weather models, updated about every hour.",
+                  "Temperatura, viento, nieve, lluvia y pronóstico de 7 días en vivo: Open-Meteo, de modelos del tiempo de la NOAA, actualizados más o menos cada hora."),
                 T("Air cooling with height and cold air in valleys: National Weather Service.",
                   "Enfriamiento del aire con la altura y aire frío en los valles: Servicio Meteorológico Nacional de EE. UU."),
             ],
@@ -571,7 +612,7 @@ TOPICS = [
 ]
 
 
-def _selftest(views=range(0, 31)):
+def _selftest(views=range(0, 34)):
     """Run by scripts/update_from_github.sh before an update is installed:
     a slip here would otherwise reach the exhibit as a crash on a visitor's tap."""
     styles = {"solid", "line", "dash", "hatch", "outline", "outline_fill", "dot", "gradient"}
@@ -593,7 +634,8 @@ def _selftest(views=range(0, 31)):
             for lang in ("en", "es"):
                 text = s["head"][lang] + (s["text"] or {}).get(lang, "")
                 assert "\u2014" not in text and "\u2013" not in text, where
-                assert ("{now}" in text) <= bool(t.get("live")), where
+                for tag in ("{now}", "{wind}", "{precip}", "{week}"):
+                    assert (tag in text) <= bool(t.get("live")), where
         for group in ("from", "more"):
             assert all(both(line) for line in t["sources"][group]), t["id"]
         assert "sounds" not in t["sources"], t["id"]   # required sound credits are lines in "from"

@@ -100,6 +100,17 @@ UI = {
         "live_now": "Latest readings ({time}): {lo}°F to {hi}°F.",
         "live_stale": "No new readings since {time}. The map shows the last ones received.",
         "live_none": "Live readings are not available yet.",
+        "wind_now": "Wind right now: {lo} to {hi} mph, mostly from the {frm}.",
+        "compass": ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
+        "precip_none": "The forecast has no snow or rain over the map this hour.",
+        "precip_snow": "This hour the forecast has snow over about {snow}% of the map.",
+        "precip_rain": "This hour the forecast has rain over about {rain}% of the map.",
+        "precip_both": "This hour the forecast has snow over about {snow}% of the map and rain over about {rain}%.",
+        "week_day": "{day}: high {hi}°F, low {lo}°F",
+        "week_snow": ", {snow} in of snow",
+        "week_rain": ", rain",
+        "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        "fc_none": "The forecast is not available yet.",
     },
     "es": {
         "subtitle": "Toque un tema para iluminar el modelo",
@@ -118,6 +129,17 @@ UI = {
         "live_now": "Últimas lecturas ({time}): de {lo}°F a {hi}°F.",
         "live_stale": "Sin lecturas nuevas desde {time}. El mapa muestra las últimas recibidas.",
         "live_none": "Las lecturas en vivo aún no están disponibles.",
+        "wind_now": "Viento ahora: de {lo} a {hi} mph, sobre todo del {frm}.",
+        "compass": ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"],
+        "precip_none": "El pronóstico no tiene nieve ni lluvia sobre el mapa en esta hora.",
+        "precip_snow": "En esta hora el pronóstico tiene nieve en cerca del {snow}% del mapa.",
+        "precip_rain": "En esta hora el pronóstico tiene lluvia en cerca del {rain}% del mapa.",
+        "precip_both": "En esta hora el pronóstico tiene nieve en cerca del {snow}% del mapa y lluvia en cerca del {rain}%.",
+        "week_day": "{day}: máxima {hi}°F, mínima {lo}°F",
+        "week_snow": ", {snow} in de nieve",
+        "week_rain": ", lluvia",
+        "days": ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"],
+        "fc_none": "El pronóstico aún no está disponible.",
     },
 }
 
@@ -145,6 +167,38 @@ def live_summary(lang):
     if time.time() - t > LIVE_STALE_S:
         return words["live_stale"].format(time=clock)
     return words["live_now"].format(time=clock, lo=lo, hi=hi)
+
+COMPASS_EN = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
+
+
+def weather_text(tag, lang):
+    """The text for "{wind}", "{precip}" or "{week}" from the latest summary (live_weather.summary)."""
+    words = UI[lang]
+    try:
+        with open(LIVE_SUMMARY_FILE) as f:
+            s = json.load(f)
+        if tag != "{week}" and time.time() - float(s["time"]) > LIVE_STALE_S:
+            return live_summary(lang)              # "No new readings since ..."
+        if tag == "{wind}":
+            w = s["wind"]
+            frm = words["compass"][COMPASS_EN.index(w["from"])]
+            return words["wind_now"].format(lo=round(w["min"]), hi=round(w["max"]), frm=frm)
+        if tag == "{precip}":
+            snow, rain = round(100 * s["precip"]["snow_share"]), round(100 * s["precip"]["rain_share"])
+            key = "precip_both" if snow and rain else "precip_snow" if snow else "precip_rain" if rain else "precip_none"
+            return words[key].format(snow=snow, rain=rain)
+        lines = []
+        for d in s["week"]:
+            day = words["days"][time.strptime(d["date"], "%Y-%m-%d").tm_wday]
+            line = words["week_day"].format(day=day, hi=round(d["max"]), lo=round(d["min"]))
+            if d["snow"] >= 0.1:
+                line += words["week_snow"].format(snow=f"{round(d['snow'], 1):g}")
+            elif d["rain"] >= 0.01:
+                line += words["week_rain"]
+            lines.append(line)
+        return "\n".join(lines)
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return words["fc_none"] if tag in ("{precip}", "{week}") else words["live_none"]
 
 APP_TITLE = "Nederland, Colorado"
 
@@ -1246,6 +1300,9 @@ class ControllerApp:
                     body = body.get(lang) or body["en"]
                     if "{now}" in body:
                         body = body.replace("{now}", live_summary(lang))
+                    for tag in ("{wind}", "{precip}", "{week}"):
+                        if tag in body:
+                            body = body.replace(tag, weather_text(tag, lang))
                 key, sizes = slide.get("key") or [], (self.body_px, FIT_MIN_PX)
             state.update(key=key, sizes=sizes, has_text=body is not None, body=body or "")
 

@@ -35,7 +35,8 @@ Nederland, Colorado area, running on a Raspberry Pi 4.
 | 2     | Water & Glaciers           | `2 Water and Glaciers/`                         |
 | 3     | Animal Migration           | `3 Animal Migration/`                           |
 | 4     | Nederland Infrastructure   | `4 Nederland Infrastructure/`                   |
-| 5     | Live Temperature           | none: made by `scripts/live_temperature.py` (don't create a `5` folder) |
+| 5     | Live Weather               | none: made by `scripts/live_temperature.py` (don't create a `5` folder) |
+| 31-33 | (Live Weather slides)      | none: wind, snow and rain, the week ahead, animated by the mapper from `bin/data/weather/` (`scripts/live_weather.py`) |
 
 Any file name (PNG/JPG), the newest picture in a folder wins, and the mapper picks changes up
 within seconds without a restart (`STATUS.txt` in that folder reports what is used and what is wrong).

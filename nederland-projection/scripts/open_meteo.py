@@ -18,6 +18,7 @@ import urllib.request
 MODEL_W, MODEL_E = -105.721638, -105.438429
 MODEL_S, MODEL_N = 39.881027, 40.098657
 GRID = 8
+TOWN = 5 * GRID + 5      # the grid point nearest Nederland (row 5, column 5 from the north-west)
 R_EARTH = 6378137.0
 URL = "https://api.open-meteo.com/v1/gfs"
 
@@ -68,6 +69,61 @@ def fetch(timeout=20):
     return out
 
 
+def fetch_forecast(timeout=30):
+    """The next 7 days at the same 64 points, in local time (America/Denver), for live_weather.py.
+
+    Returns {"time": [...], "temp": [[F per point] per hour], "rain": ..., "snow": ... (in/h),
+    "days": [{"date", "max", "min", "snow", "rain", "rise", "set"} per day, for the point nearest town]}.
+    Nulls (GFS turns 3-hourly after day 5) hold the last real value. Raises on any problem.
+    """
+    pts = grid_points()
+    q = ("?latitude=" + ",".join(f"{la:.5f}" for la, _ in pts)
+         + "&longitude=" + ",".join(f"{lo:.5f}" for _, lo in pts)
+         + "&hourly=temperature_2m,rain,snowfall"
+         + "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,sunrise,sunset"
+         + "&timezone=America%2FDenver&forecast_days=7"
+         + "&temperature_unit=fahrenheit&precipitation_unit=inch")
+    req = urllib.request.Request(URL + q, headers={"User-Agent": "NederlandMapper/1"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        data = json.load(r)
+    if isinstance(data, dict) and data.get("error"):
+        raise RuntimeError("Open-Meteo: %s" % data.get("reason"))
+    rows = data if isinstance(data, list) else [data]
+    if len(rows) != len(pts):
+        raise RuntimeError("Open-Meteo returned %d points, expected %d" % (len(rows), len(pts)))
+    return parse_forecast(rows)
+
+
+def _held(values, name):
+    """Nulls take the last real value (leading nulls the first one)."""
+    real = [v for v in values if isinstance(v, (int, float))]
+    if not real:
+        raise RuntimeError("Open-Meteo: %s has no values" % name)
+    out, last = [], real[0]
+    for v in values:
+        last = v if isinstance(v, (int, float)) else last
+        out.append(float(last))
+    return out
+
+
+def parse_forecast(rows):
+    times = rows[0]["hourly"]["time"]
+    cols = {}
+    for key, name in (("temp", "temperature_2m"), ("rain", "rain"), ("snow", "snowfall")):
+        per_point = []
+        for k, row in enumerate(rows):
+            vals = row["hourly"][name]
+            if len(vals) != len(times):
+                raise RuntimeError("Open-Meteo: point %d has %d %s values, expected %d" % (k, len(vals), name, len(times)))
+            per_point.append(_held(vals, name))
+        cols[key] = [list(hour) for hour in zip(*per_point)]       # [hour][point]
+    d = rows[TOWN]["daily"]
+    days = [{"date": d["time"][i], "max": d["temperature_2m_max"][i], "min": d["temperature_2m_min"][i],
+             "snow": d["snowfall_sum"][i], "rain": d["rain_sum"][i], "rise": d["sunrise"][i], "set": d["sunset"][i]}
+            for i in range(len(d["time"]))]
+    return {"time": times, **cols, "days": days}
+
+
 def _selftest():
     pts = grid_points()
     assert len(pts) == GRID * GRID
@@ -77,6 +133,14 @@ def _selftest():
     ys = [_merc_y(pts[j * GRID][0]) for j in range(GRID)]
     steps = [a - b for a, b in zip(ys, ys[1:])]
     assert max(steps) - min(steps) < 1e-6
+    # forecast parsing: held nulls, [hour][point] order, town's daily values
+    hourly = {"time": ["2026-12-09T00:00", "2026-12-09T01:00"], "temperature_2m": [10, None],
+              "rain": [0, 0], "snowfall": [None, 0.2]}
+    daily = {"time": ["2026-12-09"], "temperature_2m_max": [30], "temperature_2m_min": [5], "snowfall_sum": [1.5],
+             "rain_sum": [0], "sunrise": ["2026-12-09T07:10"], "sunset": ["2026-12-09T16:35"]}
+    f = parse_forecast([{"hourly": hourly, "daily": daily}] * (GRID * GRID))
+    assert f["temp"][1][0] == 10 and f["snow"][0][3] == 0.2 and len(f["temp"][0]) == GRID * GRID
+    assert f["days"][0]["snow"] == 1.5
     print("selftest ok")
 
 

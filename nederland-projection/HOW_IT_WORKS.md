@@ -123,6 +123,11 @@ within a second. Each topic's Sources slide names the recordists whose licences 
 - The map covers the same area as the model (since 2026-11-11; before that it was a 10-mile square, which was too small).
   To change it, edit `MODEL_W/E/S/N` at the top of `scripts/open_meteo.py`.
 - Its log: `/tmp/nederland_livetemp.log`; `scripts/status.sh` shows how old the map is.
+- **Wind, snow and rain, the week ahead (since 2026-12-09):** the next three Live Weather slides move. The same program
+  also fetches the 7-day forecast once an hour and leaves small data pictures in `bin/data/weather/`; the mapper animates
+  them on the graphics chip: streaks flowing with the wind, flakes and drops where the forecast has snow or rain this
+  hour, and the week played from now, 10 seconds a day, dimmed at night. Until the first data arrive those slides show a
+  test pattern. `--demo` makes up a week for testing without internet.
 
 ## Daily use
 

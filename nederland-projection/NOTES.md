@@ -421,7 +421,8 @@ Rules (implemented in `ImageLoader.cpp`):
 - **Current (2026-11-30):** source is Open-Meteo (`scripts/open_meteo.py`, NOAA GFS + HRRR, 8 x 8 grid, no key), every 15 min, no station dots.
   The footprint constants are in `open_meteo.py` only. Synoptic answered 403 on 2026-11-30. Summary JSON has `points` in place of `stations`.
   Everything below about stations, the API key, the circle query and 10 minutes is history.
-- **2026-12-09:** Gaussian-weighted average (`RADIUS`) in place of IDW, so the map reads as a gradient (item 43). `~/.config/nederland/synoptic_key` is unused; delete only if the user says so.
+- **2026-12-09:** Gaussian-weighted average (`RADIUS`) in place of IDW, so the map reads as a gradient (item 43).
+  The same script now also feeds the animated wind, snow and week views 31-33 (item 44). `~/.config/nederland/synoptic_key` is unused; delete only if the user says so.
 
 - **Changed 2026-11-11:** the map now covers the model's exact footprint: `MODEL_W/E/S/N` at the top of the script
   (W -105.721638, E -105.438429, S 39.881027, N 40.098657), positions in Web Mercator; the API query is still one `radius=` circle
@@ -1028,6 +1029,24 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      with stops 0/32/66/100 °F, evenly spaced, drawn by `_draw_gradient_key`; `_key_height` now takes the key list.
    - The touchscreen's Live Temperature bar picture (`button-pictures/5`) was a fixed snapshot of the old ringed map;
      re-rendered from the same 8 Jul readings.
+44. [~] **Animated live weather: wind, snow and rain, the week ahead (2026-12-09, cloud session, user: "Incorporate both of
+   those into the Pi build, including the snow build, wind build, and forecasting"; chose animated over still pictures).**
+   NOT on the Pi yet; stacked on item 43's branch.
+   - Topic 5 is "Live Weather" now: slides 3-5 project views 31 (wind), 32 (snow and rain this hour), 33 (the week ahead).
+     Text `{wind}`, `{precip}`, `{week}` filled from the summary JSON (`controller/nederland_control.py weather_text`).
+   - Data: `scripts/open_meteo.py fetch_forecast()` (hourly temperature, rain, snowfall; daily high, low, snowfall, rain,
+     sunrise, sunset; 7 days, America/Denver) once an hour, wind from the 15-minute request. `scripts/live_weather.py`
+     blends the 64 points (same Gaussian `RADIUS`) into `bin/data/weather/now.png` (32x32: wind, rain, snow) and
+     `week.png` (16x16 tiles per hour: temperature, rain, snow, daylight); encodings in its docstring. A failure there
+     is logged and never stops the temperature map.
+   - Mapper: `WeatherAnim` reloads when `weather.txt` changes (checked every 2 s, tiny PNGs, render thread) and draws
+     with one GLSL 1.20 shader: the p5 sketch's wind streaks (22x22 lattice, light running downwind), flakes and drops on
+     falling lattices (share of cells lit = amount; full at 0.5 and 0.1 in/h), the week from now at 10 s a day with the
+     temperature bands, snow and rain on top and the night dimming. The week's tiles are interpolated in the shader in
+     full precision: the GPU's 8-bit filtering drew the band edges as blocks. Views 31-33 redraw every frame.
+   - Checked in the cloud: mapper builds (oF 0.12.1, ofxPiMapper 88fa982 + patch); `cloud-session/weather_preview/`
+     ran the shader under Xvfb/llvmpipe (over 100 fps there; not a Pi number); touchscreen slides rendered at 800x480.
+     **Not checked:** real Open-Meteo answers (blocked from the cloud), frame rate on the Pi 4.
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

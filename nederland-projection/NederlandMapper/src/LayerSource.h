@@ -3,6 +3,7 @@
 #include "ofMain.h"
 #include "FboSource.h"
 #include "ImageLoader.h"
+#include "WeatherAnim.h"
 
 #include <atomic>
 #include <map>
@@ -151,6 +152,7 @@ private:
 
 	std::vector<Layer> layers;
 	ImageLoader loader;
+	WeatherAnim weather;   // views 31-33
 	std::string uploadDir, legacyDir;
 	int width, height;
 	int current = 0;        // layer fading out

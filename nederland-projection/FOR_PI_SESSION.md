@@ -1,3 +1,17 @@
+# 2026-12-09 (cloud session): animated weather views 31-33 (NOTES.md item 44)
+
+The updater builds the mapper (new `WeatherAnim.cpp`). Then, with the user:
+
+1. Mapper log at start: `WeatherAnim: new weather data, 168 forecast hours ...` within 15 minutes of the livetemp start,
+   and `weather views drawn on the GPU` on the first weather slide. `shader failed` means the slides show a test pattern:
+   copy the log lines into NOTES.md.
+2. Live Weather: Next past the two temperature slides. Wind streaks flow, snow/rain slide is dark unless something is
+   falling, the week plays (10 s a day, darker at night). Watch the heartbeat fps on each: if it drops well below the
+   animations' 60, note it; `secondsPerDay` and the cell sizes in `WeatherAnim.cpp` are the knobs.
+3. `ls bin/data/weather/` has `now.png`, `week.png`, `weather.txt`; `/tmp/nederland_livetemp.log` has no
+   `weather views not updated` lines. Open-Meteo is now asked for the forecast once an hour on top of the 15-minute
+   readings (about 7,700 of the free 10,000 calls a day).
+
 # 2026-12-04 (cloud session): sounds, calibration saving, staff guide (NOTES.md item 40)
 
 Installed by the updater with item 39 (one mapper build covers both). Then, with the user:

@@ -61,6 +61,13 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
    on the timeline, and automatic updates after a reboot.
    On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
 
+### 2026-12-09, later (cloud session): animated wind, snow and rain, and the week ahead
+
+- Live Weather (topic 5) has three new slides, views 31-33, drawn by `NederlandMapper/src/WeatherAnim.cpp` (one shader)
+  from data pictures that `scripts/live_weather.py` writes into `bin/data/weather/`. Needs a mapper build (automatic).
+  Checked in the cloud only: built against oF 0.12.1 + ofxPiMapper 88fa982, shader run under Xvfb (Mesa llvmpipe) with
+  `cloud-session/weather_preview/`. NOTES.md item 44; what to check on the Pi is at the top of FOR_PI_SESSION.md.
+
 ### 2026-12-09 (cloud session): live temperature as a soft gradient
 
 - Layer 5 blends the 64 Open-Meteo points with a Gaussian-weighted average (`RADIUS` in `scripts/live_temperature.py`), so
