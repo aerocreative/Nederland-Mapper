@@ -505,19 +505,19 @@ TOPICS = [
              "head": T("Snow and rain this hour", "Nieve y lluvia en esta hora"),
              "text": T(
                  "{precip}"
-                 "\n\nWhite sparkles are snow and blue sparkles are rain. The more of them, "
+                 "\n\nWhite sparkles are snow and blue dots are rain. The more of them, "
                  "the heavier it falls. Where nothing is falling, the map stays dark.",
                  "{precip}"
-                 "\n\nLos destellos blancos son nieve y los azules, lluvia. Cuantos más "
+                 "\n\nLos destellos blancos son nieve y los puntos azules, lluvia. Cuantos más "
                  "hay, más fuerte cae. Donde no cae nada, el mapa queda oscuro."),
              "key": PRECIP_KEY},
             {"view": 33,
              "head": T("The week ahead", "La semana que viene"),
              "text": T(
                  "The map plays the forecast from now, 10 seconds a day: colors for "
-                 "temperature, white sparkles for snow, blue for rain, darker at night. In Nederland:\n{week}",
+                 "temperature, white sparkles for snow, blue dots for rain, darker at night. In Nederland:\n{week}",
                  "El mapa muestra el pronóstico desde ahora, 10 segundos por día: colores "
-                 "para la temperatura, destellos blancos para la nieve y azules para la lluvia, más oscuro de noche. En Nederland:\n{week}"),
+                 "para la temperatura, destellos blancos para la nieve y puntos azules para la lluvia, más oscuro de noche. En Nederland:\n{week}"),
              "key": []},
         ],
         "sources": {

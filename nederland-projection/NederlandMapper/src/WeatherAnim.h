@@ -5,7 +5,7 @@
 // The animated live-weather views, drawn by one shader from small data pictures that
 // scripts/live_weather.py writes into bin/data/weather/ (format in that file):
 //   31  wind right now: streaks flowing with the wind, coloured by speed (the p5 sketch's Wind mode)
-//   32  snow and rain right now: white and blue sparkles where the forecast has them this hour
+//   32  snow and rain right now: white sparkles and blue dots where the forecast has them this hour
 //   33  the week ahead: the 7-day forecast played hour by hour from now, temperature colours,
 //       snow and rain on top, dimmed at night (p5/weather_forecast_week.js)
 // Until the first data arrive these views show LayerSource's placeholder.

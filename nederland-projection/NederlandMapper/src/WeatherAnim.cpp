@@ -60,9 +60,10 @@ vec3 wind(vec2 uv) {
 	return windRGB(sp) * a;
 }
 
-// Sparkles: at most one per cell, a small four-point star that flashes up and fades at a new
-// random spot each time. `amount` (0..1) is the chance a cell lights on a given flash.
-float sparkles(vec2 p, float cell, float seed, float amount, float rate) {
+// Sparkles: at most one per cell, a small four-point star (star = 1) or a round dot (star = 0)
+// that glows up and fades at a new random spot each time. `amount` (0..1) is the chance a cell
+// lights on a given glow; `rate` is glows per second.
+float sparkles(vec2 p, float cell, float seed, float amount, float rate, float star) {
 	vec2 ci = floor(p / cell);
 	float cycle = t * rate + hash(ci + seed + 7.0);    // cells flash out of step with each other
 	float n = floor(cycle);
@@ -72,14 +73,15 @@ float sparkles(vec2 p, float cell, float seed, float amount, float rate) {
 	vec2 r = abs(p - c);
 	float core = 1.0 - smoothstep(0.5, 1.8, length(r));
 	float arms = (1.0 - smoothstep(0.4, 1.1, min(r.x, r.y))) * (1.0 - smoothstep(0.0, 6.0 * env + 0.01, max(r.x, r.y)));
-	return env * max(core, arms);
+	float dot = 1.0 - smoothstep(1.2, 2.6, length(r));
+	return env * mix(dot, max(core, arms), star);
 }
 
 // rain and snow in inches per hour; every cell sparkles at 0.1 and 0.5 (the p5 sketch's RAIN_FULL, SNOW_FULL)
 vec3 precip(vec2 uv, float rain, float snow) {
 	vec2 p = uv * M;
-	float s = sparkles(p, 22.0, 0.0, clamp(snow / 0.5, 0.0, 1.0), 0.7);
-	float r = sparkles(p, 22.0, 101.0, clamp(rain / 0.1, 0.0, 1.0), 1.4);
+	float s = sparkles(p, 22.0, 0.0, clamp(snow / 0.5, 0.0, 1.0), 0.35, 1.0);   // white stars, about 3 s each
+	float r = sparkles(p, 22.0, 101.0, clamp(rain / 0.1, 0.0, 1.0), 0.5, 0.0);  // blue dots, about 2 s each
 	return max(vec3(s), vec3(120.0, 190.0, 255.0) / 255.0 * r);
 }
 

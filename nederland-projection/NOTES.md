@@ -1041,7 +1041,7 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      is logged and never stops the temperature map.
    - Mapper: `WeatherAnim` reloads when `weather.txt` changes (checked every 2 s, tiny PNGs, render thread) and draws
      with one GLSL 1.20 shader: the p5 sketch's wind streaks (22x22 lattice, light running downwind),
-     twinkling sparkles (user, same day: "I want the snow to be sparkles ... and the rain to be similarly sparkling"; white snow, blue rain, share of cells lit = amount, full at 0.5 and 0.1 in/h), the week from now at 10 s a day with the
+     twinkling sparkles (user, same day: "I want the snow to be sparkles ... and the rain to be similarly sparkling"; then "rain to be dots ... slower": white stars for snow, blue dots for rain, a 3 s and 2 s glow; share of cells lit = amount, full at 0.5 and 0.1 in/h), the week from now at 10 s a day with the
      temperature bands, snow and rain on top and the night dimming. The week's tiles are interpolated in the shader in
      full precision: the GPU's 8-bit filtering drew the band edges as blocks. Views 31-33 redraw every frame.
    - Checked in the cloud: mapper builds (oF 0.12.1, ofxPiMapper 88fa982 + patch); `cloud-session/weather_preview/`
