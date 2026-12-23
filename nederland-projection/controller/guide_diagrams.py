@@ -122,8 +122,8 @@ def corners(cv, w, h, c):
     _dots(cv, pic, c["go"], r)
     for (x, y), (bx, by) in zip(pic, base):
         cv.create_line(x, y, bx, by, fill=c["fg"], width=2, arrow="last", arrowshape=(8, 10, 4))
-    x, y = pic[0]
-    _label(cv, x + r * 2, y - r * 0.4, "Corner dot", c, c["go"], anchor="w", bold=True)
+    x, y = base[0]                       # inside the base: the dot itself is at the drawing's top edge
+    _label(cv, x + r, y + h * 0.08, "Corner dot", c, c["go"], anchor="w", bold=True)
 
 
 def keys(cv, w, h, c):

@@ -39,7 +39,7 @@ GUIDE = [
             ("Turning it off",
              "1. Plug in the USB mouse and keyboard.\n"
              "2. Click [✕ Exit] at the bottom of the menu.\n"
-             "3. Open the Raspberry Pi menu (top left of the touchscreen) and choose [Shutdown].\n"
+             "3. In the Raspberry Pi menu (top left), choose [Shutdown].\n"
              "4. {Wait until the green light on the Pi stops flickering}, then unplug the Pi.\n"
              "5. Switch off the projector.\n"
              "[!Never pull the Pi's power while it is running]: it can damage its memory card."),

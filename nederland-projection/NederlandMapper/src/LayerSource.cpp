@@ -687,7 +687,7 @@ void LayerSource::setLayer(int index) {
 	// If a fade is in progress, start the new fade from whatever is mostly visible.
 	current = (mix >= 0.5f) ? target : current;
 	target = index;
-	if (WeatherAnim::handles(index)) weather.restart();   // the week starts again from now
+	if (index == WeatherAnim::LAST) weather.restart();   // the week starts again from now; not when it is the one leaving
 	if (fadeSeconds > 0.0f) {
 		mix = 0.0f;
 	} else {

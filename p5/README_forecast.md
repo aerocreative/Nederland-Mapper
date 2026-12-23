@@ -35,7 +35,7 @@
 
 ## Differences from the challenge brief
 
-- The request asks for `rain` in place of `precipitation`. Precipitation includes the water in falling snow, so drawing streaks for it would draw rain during snowfall.
+- The request asks for `rain` and `showers` (thunderstorm rain, added together) in place of `precipitation`. Precipitation includes the water in falling snow, so drawing streaks for it would draw rain during snowfall.
 - `cloud_cover` is not requested, and the clouds and week-strip stretch goals were not built.
 - Rain and snow only change when the hour changes; particles already falling finish their fall first. In time, only the temperature field cross-fades.
 - Gaps: if the API sends `null` for an hour (GFS turns 3-hourly after day 5), the last real value is held. If it sends values for every hour, those are Open-Meteo's own numbers and are shown as they come.

@@ -63,7 +63,7 @@ below current:
 ## Updates from GitHub (2026-11-30)
 
 - `scripts/update_from_github.sh`, run by the user timer `nederland-update.timer` (2 min after login, then every 5 min; unit files in
-  `system/user-systemd/`, installed in `~/.config/systemd/user/`). Fetches main, fast-forwards the clone, checks Python and shell syntax, builds the
+  `system/user-systemd/`, installed in `~/.config/systemd/user/`). Fetches main, fast-forwards the clone, checks Python and shell syntax, draws every touchscreen screen out of sight (item 46), builds the
   mapper if its sources changed, copies into `~/nederland-projection`, `~/NOTES.md`, the two Desktop picture folders, records the commit in
   `~/.config/nederland/deployed_commit`. Restarts a running exhibit only when the heartbeat says layer 0 (home screen); a stopped exhibit
   stays stopped. A failed check or build keeps the running version, and that commit is not tried again until main moves.
@@ -671,7 +671,7 @@ saved by `backup_to_usb.sh` as `addon-patches/ofxPiMapper.diff` (commit `88fa982
 
 ## Running plan
 
-Last updated: 2026-12-10 (cloud session: item 45, V5 merged; items 43 and 44 with it. 2026-12-04, Pi session: item 41, terminals on the touchscreen; 1be4049 installed. 2026-12-02, Pi session: item 38 in progress, GPU colour conversion and 2x shorter animations. Item 37 done (compass, faster animations, looping sounds, steady slide text, HDMI sound after a reboot), item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
+Last updated: 2026-12-23 (cloud session: item 46, improvement pass). 2026-12-10 (cloud session: item 45, V5 merged; items 43 and 44 with it. 2026-12-04, Pi session: item 41, terminals on the touchscreen; 1be4049 installed. 2026-12-02, Pi session: item 38 in progress, GPU colour conversion and 2x shorter animations. Item 37 done (compass, faster animations, looping sounds, steady slide text, HDMI sound after a reboot), item 36, sound to the projector. 2026-11-30 19:10, cloud session: item 35, slide animations. 14:35, cloud session: item 34, VERSION 3 overhaul pass. 14:00, Pi session: items 29 and 31, GitHub merge and automatic updates. 13:35, Pi session: item 30, touchscreen always default. 13:30: item 29, GitHub merge started. 2026-11-20 14:30, Pi session: item 28, projection rotated 90° CCW. 2026-11-12 16:10, Pi session: item 27, staff guide at launch. 2026-11-11 23:40, Pi session: item 26, marker words, Sources slide, wording pass. 23:35: item 25, hand-off file for the cloud session. 22:20: item 24, VERSION 2. 22:00: item 23, V1 release. 21:10: item 8 tuning result. 21:00: item 22. 20:30: item 21, foliage fix in item 19, stick cleaned (Backups). 17:30: item 20 done, item 19 calibration line updated. Before that, 17:25, by the cloud
 session: items 0, 19, 20 and the "How the project is organised" section)
 
 16. [x] **Real page text, EN + ES (2026-11-11).** User request: replace the placeholder text; scientifically accurate, readable for
@@ -1087,6 +1087,30 @@ session: items 0, 19, 20 and the "How the project is organised" section)
      slide animations and fades at 30 new frames a second with the loop at 60.
    - **On the Pi, check:** the heartbeat still says about 60 fps on views 31-33; `top` shows the mapper well under one core;
      the week's band edges are smooth; then `NEDERLAND_GPU_FPS=60` in `start_all.sh` for a side-by-side look if the user wants.
+46. [~] **Improvement pass (2026-12-23, cloud session, user: "Do a pass of improvement updates").** `VERSION` stays V5. Not yet
+   checked on the Pi; the list for that is at the top of `FOR_PI_SESSION.md`.
+   - **Snow and rain were an hour late.** Open-Meteo stamps hourly `rain` and `snowfall` with the END of the hour they fell in, so
+     "Snow and rain this hour" showed the hour before, and the week view was shifted the same way.
+     `open_meteo.parse_forecast()` now moves both to the start of their hour.
+   - **Thunderstorm rain was missing.** `rain` is only large-scale rain; GFS gives storm rain separately as `showers` (HRRR has none,
+     so null counts as 0). Both are added. The day's "Rain" label is summed from the town's hours, so `rain_sum` is no longer
+     asked for and the request has as many variables as before (9). `p5/weather_forecast_week.js` has the same two fixes.
+     Tested with made-up responses only: the cloud cannot reach api.open-meteo.com.
+   - **Elk pictures 14, 15, 16** had specks along the road and route lines (their blended edges look like other colours) and two
+     black holes in the winter range where crossings cover it. `make_story_pictures.py`: `despeckle()` for the calving stripes
+     and the crossings, and the gathering area now also counts as winter range. Animations 14 to 16 rebuilt.
+   - **Touchscreen:** "Official websites" is one line on the Sources slides, so their text goes from 14 to 16 px up to 16 to 24
+     px (`SOURCES_PX = (24, 13)`). A map key with a long label gets columns as wide as their labels (`_draw_key`): the Indian Peaks
+     key went from about 12 to 18 px. Staff guide: the label "Corner dot" was cut off at the top of its drawing, and "Turning it off"
+     ran past the page in DejaVu Sans, hiding the warning about pulling the power.
+   - **Updater:** `nederland_control.py --selftest` draws the staff guide and every slide in both languages beyond the edge of the
+     screen. `update_from_github.sh` runs it before installing and stops on exit code 1 (log `/tmp/nederland_selftest.log`); with
+     no display it is skipped. Until now only the syntax was checked, so an error on one slide would have been installed.
+   - **Staff guide only after a real start.** `NEDERLAND_NO_GUIDE=1`, set by `supervise.sh` after a crash and by the updater's own
+     restart, opens the menu instead; visitors used to get the staff guide for up to 2 minutes.
+   - **Week view:** pressing Back on it made the outgoing map jump to now while it faded. `LayerSource::setLayer` restarts the week
+     only when the week is coming up, and the wind and sparkle clock is never restarted. Measured on the old and the new
+     program at 30 pictures a second: the jump on leaving is gone. Needs a mapper build (automatic).
 1. [x] **Get the build to succeed** in `~/openFrameworks/apps/myApps/NederlandMapper`.
    To see errors: `make JOBS=-j3 2>&1 | grep -E ":[0-9]+:[0-9]+: (fatal )?error|undefined reference" | sort | uniq -c`.
    Prefer fixes in this project (config.make, shim header, defines) over editing the addon; if the addon must be

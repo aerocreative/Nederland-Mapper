@@ -18,7 +18,7 @@ public:
 	// Every frame: reloads the pictures (on this, the render thread; they are tiny) when
 	// weather.txt changes, checked every 2 s. True when new data were installed.
 	bool service();
-	// The view has just come up: the week starts again from now.
+	// The week view is coming up: it starts again from now.
 	void restart() { started = ofGetElapsedTimef(); }
 	// Draws `view` over the w x h source; false if it has no data yet (show the placeholder).
 	bool draw(int view, float alpha, float w, float h);

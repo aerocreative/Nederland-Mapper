@@ -552,8 +552,8 @@ TOPICS = [
                  "el lado oeste del modelo. North Arapaho Peak es la más alta, con unos 13,500 pies. Muchas cumbres "
                  "cercanas llevan nombres de pueblos indígenas, como Apache, Navajo "
                  "y Arikaree."),
-             "key": [K("#ebf5ff", "The three highest peaks", "Las tres cumbres más altas", "dot"),
-                     K("#96a0af", "Other peaks over 12,000 feet", "Otras cumbres de más de 12,000 pies", "dot"),
+             "key": [K("#ebf5ff", "The three highest peaks", "Las tres más altas", "dot"),
+                     K("#96a0af", "Other peaks over 12,000 feet", "Otras de más de 12,000 pies", "dot"),
                      K("#966437", "Bare rock", "Roca desnuda"),
                      K("#4b341e", "Alpine tundra", "Tundra alpina"),
                      K("#f5f8ff", "Snow and ice", "Nieve y hielo")]},
@@ -637,6 +637,7 @@ def _selftest(views=range(0, 34)):
                     assert (tag in text) <= bool(t.get("live")), where
         for group in ("from", "more"):
             assert all(both(line) for line in t["sources"][group]), t["id"]
+        assert all(": " in line[k] for line in t["sources"]["more"] for k in ("en", "es")), t["id"]   # "Name: site"
         assert "sounds" not in t["sources"], t["id"]   # required sound credits are lines in "from"
     print("exhibit_content ok: %d topics, %d slides" % (len(TOPICS), sum(len(t["slides"]) for t in TOPICS)))
 
