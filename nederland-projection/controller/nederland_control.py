@@ -338,7 +338,7 @@ def find_dsi_geometry():
 INPUT_POLL_MS = 2000
 TIMELINE_H = 150          # height of the glacier timeline under its slide's text
 FIT_MIN_PX = 20      # slide text is never shrunk below this (px); keep slides short enough
-SOURCES_PX = (21, 13)   # the Sources slide: preferred and smallest text size (px)
+SOURCES_PX = (24, 13)   # the Sources slide: preferred and smallest text size (px)
 
 # A screen nobody has touched for this long goes back to the home screen, in
 # DEFAULT_LANG, and the projector back to white, ready for the next visitor.
@@ -1164,18 +1164,20 @@ class ControllerApp:
             return
         cols, rows = self._key_grid(len(items))
         row_h = min(int(self.key_px * 2.0), h // rows)
-        col_w = w // cols
         sw_w, sw_h = int(row_h * 1.4), max(8, row_h - 10)
         gap = self.pad
+        # short keys read across, the long one (two tall columns) reads down
+        cells = [divmod(i, cols) if rows <= 2 else divmod(i, rows)[::-1] for i in range(len(items))]
         for px in range(self.key_px, 11, -1):               # one size for every label
             font = self._font(px)
-            if (font.metrics("linespace") <= row_h and
-                    all(font.measure(t) <= col_w - sw_w - 2 * gap for t in labels)):
+            col_w = [max(font.measure(t) for t, (_r, c) in zip(labels, cells) if c == k) + sw_w + 2 * gap
+                     for k in range(cols)]
+            if font.metrics("linespace") <= row_h and sum(col_w) <= w:
                 break
-        for i, (it, label) in enumerate(zip(items, labels)):
-            # short keys read across, the long one (two tall columns) reads down
-            r, c = divmod(i, cols) if rows <= 2 else divmod(i, rows)[::-1]
-            x, y = c * col_w, r * row_h
+        if max(col_w) <= w // cols:                          # equal columns unless a long label needs more
+            col_w = [w // cols] * cols
+        for it, label, (r, c) in zip(items, labels, cells):
+            x, y = sum(col_w[:c]), r * row_h
             self._draw_swatch(cv, x, y + (row_h - sw_h) // 2, sw_w, sw_h, it)
             cv.create_text(x + sw_w + gap, y + row_h // 2, text=label, font=font,
                            fill=TEXT, anchor="w")
@@ -1343,13 +1345,11 @@ class ControllerApp:
             show_page.resume = None
             if i >= len(slides):
                 head = self.ui("sources")
-                parts = []
-                for group, title in (("from", None), ("more", "sources_more")):
-                    lines = sources.get(group) or []
-                    if lines:
-                        parts.append((self.ui(title) + "\n" if title else "") + "\n".join(
-                            "•  " + (s.get(lang) or s["en"]) for s in lines))
-                body = "\n\n".join(parts)
+                lines = [s.get(lang) or s["en"] for s in sources.get("from") or []]
+                sites = ["{} ({})".format(*(s.get(lang) or s["en"]).rsplit(": ", 1)) for s in sources.get("more") or []]
+                if sites:                       # on one line, so the whole slide can be larger
+                    lines.append(f"{self.ui('sources_more')}: {'; '.join(sites)}.")
+                body = "\n".join("•  " + line for line in lines)
                 key, sizes = [], SOURCES_PX
             else:
                 slide = slides[i]
