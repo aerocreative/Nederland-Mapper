@@ -36,7 +36,7 @@ restart_if_idle() {
     once "restart waiting: exhibit in use"; return 0
   fi
   rm -f "$PENDING"; say "restarting the exhibit"
-  DISPLAY="${DISPLAY:-:0}" "$PROJECT_DIR/scripts/restart_all.sh" 9>&-
+  NEDERLAND_NO_GUIDE=1 DISPLAY="${DISPLAY:-:0}" "$PROJECT_DIR/scripts/restart_all.sh" 9>&-
 }
 
 cd "$CLONE" || exit 1
@@ -57,6 +57,9 @@ for f in "$SRC"/controller/*.py "$SRC"/scripts/*.py; do
   python3 -I -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$f" 2>/dev/null || fail "Python error in $(basename "$f")"
 done
 python3 -I "$SRC/controller/exhibit_content.py" > /dev/null 2>&1 || fail "slide text check (run controller/exhibit_content.py to see why)"
+# Draw every touchscreen screen out of sight. Only exit code 1 is an error: with no display yet it is skipped.
+DISPLAY="${DISPLAY:-:0}" timeout 120 python3 -B "$SRC/controller/nederland_control.py" --selftest > /tmp/nederland_selftest.log 2>&1
+[ $? = 1 ] && fail "touchscreen check (see /tmp/nederland_selftest.log)"
 for f in "$SRC"/scripts/*.sh; do bash -n "$f" 2>/dev/null || fail "shell error in $(basename "$f")"; done
 [ -s "$SRC/scripts/start_all.sh" ] || fail "start_all.sh missing"
 

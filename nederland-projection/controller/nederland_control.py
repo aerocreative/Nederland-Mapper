@@ -24,6 +24,7 @@ Usage:
     python3 nederland_control.py --windowed      # 800x480 window for testing
     python3 nederland_control.py --host 127.0.0.1 --port 9000
     python3 nederland_control.py --geometry 720x1280+0+0
+    python3 nederland_control.py --selftest      # draw every screen where nobody sees it
 """
 
 import argparse
@@ -39,6 +40,7 @@ import sys
 import time
 import tkinter as tk
 import tkinter.font as tkfont
+import traceback
 
 try:                      # optional: only used for the picture bars
     from PIL import Image, ImageOps
@@ -57,7 +59,8 @@ from guide_diagrams import DRAW as GUIDE_DIAGRAMS   # noqa: E402
 from glacier_timeline import GlacierTimeline
 
 # Staff guide (staff_guide.py): shown after every start, before the visitor menu.
-GUIDE_AT_LAUNCH = True
+# Not after an automatic restart (crash or update): a visitor may be the next person to look.
+GUIDE_AT_LAUNCH = not os.environ.get("NEDERLAND_NO_GUIDE")
 GUIDE_TIMEOUT_S = 120       # untouched this long -> the exhibit starts by itself (0 = never)
 GUIDE_PX = 19               # guide text size (px); one size, so the text never resizes on screen
 GUIDE_HOLD_MS = 3000        # hold a finger on the home title this long to open the guide
@@ -1649,6 +1652,41 @@ class ControllerApp:
         self.root.destroy()
 
 
+def selftest():
+    """Draws the staff guide and every slide in both languages beyond the edge of the screen. Run by
+    scripts/update_from_github.sh before an update is installed, so an error that only shows when a
+    screen is built never reaches the exhibit. Text that does not fit is printed, not an error."""
+    try:
+        root = tk.Tk()
+    except tk.TclError as e:
+        print(f"selftest skipped: {e}")
+        return 0
+    errors = []
+    root.report_callback_exception = lambda *exc: errors.append("".join(traceback.format_exception(*exc)))
+    root.overrideredirect(True)
+    # Not 127.0.0.1, so the app takes the mapper as running; nothing listens there.
+    app = ControllerApp(root, MapperLink("127.0.0.2", 9), (800, 480, -4000, -4000), force_admin=False)
+    while app.loading is not None and not errors:
+        root.update()
+        time.sleep(0.01)
+    for part, sec in enumerate(GUIDE):
+        for page in range(len(sec["pages"])):
+            app.show_guide(part, page)
+            root.update()
+    for lang in LANGS:
+        app.show_home()
+        app._set_lang(lang)
+        root.update()
+        for layer in LAYERS:
+            for page in range(len(layer["slides"]) + 1):       # + 1: Sources
+                app.show_home()
+                app.detail = app._build_detail(layer, page)
+                app._swap(app.detail)
+                root.update()
+    print("".join(errors) or "controller ok: every screen drawn")
+    return 1 if errors else 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1662,12 +1700,15 @@ def main(argv=None):
     p.add_argument("--show-cursor", action="store_true",
                    help="always show the pointer and Exit button (by default they "
                         "appear only while a mouse and keyboard are plugged in)")
+    p.add_argument("--selftest", action="store_true",
+                   help="draw every screen out of sight and exit (1 = an error)")
     args = p.parse_args(argv)
+    if args.selftest:
+        sys.exit(selftest())
 
     root = tk.Tk()
 
     def log_tk_error(exc, val, tb):
-        import traceback
         print("[controller] error in UI callback:", file=sys.stderr)
         traceback.print_exception(exc, val, tb, file=sys.stderr)
         sys.stderr.flush()

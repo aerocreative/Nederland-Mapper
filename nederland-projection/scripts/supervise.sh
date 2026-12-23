@@ -111,6 +111,7 @@ while [ "$stopping" = 0 ]; do
   { echo "--- last lines of $logfile:"; tail -n 15 "$logfile" | sed 's/^/    /'; } >> "$EVENT_LOG" 2>/dev/null
   sleep "$backoff" &
   wait $!
+  export NEDERLAND_NO_GUIDE=1     # the touchscreen opens on the menu this time, not the staff guide
   # Quick failures back off (max 30 s); a long healthy run resets the delay.
   if [ "$ran" -ge 60 ]; then backoff=1; else backoff=$(( backoff * 2 > 30 ? 30 : backoff * 2 )); fi
 done
