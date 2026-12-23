@@ -1,3 +1,17 @@
+# 2026-12-23 (cloud session): improvement pass (NOTES.md item 46)
+
+The updater builds the mapper (changed `WeatherAnim` and `LayerSource`). Then, with the user:
+
+1. `/tmp/nederland_livetemp.log` has no `weather views not updated` lines an hour after the update. The forecast request now also asks
+   for `showers`, and the cloud could not try it against the real service. If the line is there, copy it into NOTES.md.
+2. The first update after this one: `/tmp/nederland_selftest.log` ends with `controller ok: every screen drawn`. If it says
+   `skipped`, the updater has no display; note it. Nothing should flash on the touchscreen while it runs.
+3. From the update after this one on: when an update restarts the exhibit, the touchscreen opens on the menu. After switching the
+   Pi on, it still opens on the staff guide.
+4. Live Weather: on "The week ahead", wait until the map has moved on a day or two, then press Back. The map fades out where it
+   was, with no jump.
+5. Animal Migration, slides 1 to 3: no stray pink or red dots, and no black holes in the light blue area.
+
 # 2026-12-10 (cloud session): V5 is on main (NOTES.md items 43 to 45)
 
 `VERSION` says V5. The updater builds the mapper (changed `WeatherAnim` and `LayerSource`). Do the checks of the two entries

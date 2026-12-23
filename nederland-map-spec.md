@@ -9,6 +9,9 @@ file wins. For software on the Pi, the detailed record is the Pi's `NOTES.md`, s
 
 Last synced with the Pi: 2026-11-11 23:40, backup `NederlandProjection_2026-11-11_2339.zip` (V2 plus the three changes
 of hand-off entry 9). Pi state described in this file is as of that backup. Hand-off file: `pi/FOR_CLOUD_SESSION.md`.
+Since then (updated 2026-12-23): changes reach the Pi from GitHub `main`, the mapper has 34 views (0 to 33), and since 2026-11-20 the
+projection is rotated 90 degrees counterclockwise in the saved mapping. Pictures stay north-up. The current record is
+`nederland-projection/NOTES.md`.
 
 Still binding and unchanged by V2: the footprint, the lat/lon to pixel formula, 1280 x 720, black = no light, no text on
 projected pictures, the marker at (944, 417) drawn by the mapper and never baked into a picture.
@@ -63,7 +66,7 @@ Reference: Nederland town center (39.9614, -105.5108) is fx = 0.744, fy = 0.369,
 ### Where pictures go on the Pi
 
 - Desktop folder `~/Desktop/Nederland Layer Images/`, one numbered sub-folder per mapper view (one or two digits); file names are free, the newest picture in a folder wins, hot-reloaded within seconds; `STATUS.txt` there reports what each view uses.
-- The mapper (`LayerSource.cpp`) has 24 views, 0 to 23, since V2. All 23 picture views report OK in `STATUS.txt` of the 23:39 backup. The glacier timeline (2026-11-23) needs views 24 to 27 added; see `nederland-projection/FOR_PI_SESSION.md`.
+- The mapper (`LayerSource.cpp`) has 34 views, 0 to 33: pictures 0 to 30 (5 is the live temperature) and the animated weather views 31 to 33.
 
 | View | Folder / picture on the Pi | Made by | Shown on a slide |
 |---:|---|---|---|
@@ -131,7 +134,7 @@ Each topic ends with a Sources slide that keeps the last picture. Bighorn sheep 
 - If a colour changes, say so: the slide keys in `controller/exhibit_content.py` must match.
 - Delivery: put the PNG on the stick and say which view number it is for. The Pi session copies it into the folder whose name starts with that number and takes that view out of `make_story_pictures.py` (otherwise the script's newer file would win).
 
-### Glacier timeline: views 24 to 27 (made in the cloud session 2026-11-23, not yet on the Pi)
+### Glacier timeline: views 24 to 27 (made in the cloud session 2026-11-23, on the Pi since 2026-11-30)
 
 - User request 2026-11-23: animate the glacier projection to show how the glaciers have shrunk over time, with touchscreen pages to match.
 - Data: Arapaho Glacier is the one glacier on the model with a measured area series: 1900 0.34 km2, 1960 0.25, 1973 about 0.23, 1999 0.16 (Haugen et al. 2010; details and sources in `controller/glacier_record.py` and `SOURCES.md`). Only measured years are shown; nothing is interpolated between them.
@@ -145,7 +148,7 @@ Each topic ends with a Sources slide that keeps the last picture. Bighorn sheep 
 - Map keys are per slide: the `key` list of each slide in `controller/exhibit_content.py` (`K(color, en, es, style, angle)`; styles solid, line, dash, hatch, outline, outline_fill, dot). The full foliage key is the slide "All the colors". V1's `controller/legends.json` and its "Map key" page are gone.
 - Never write "what the colors mean" (the user dislikes the phrase).
 - **Rule for all visitor text (user, 2026-11-11), which applies to anything written here for the slides too:** plain short statements, about 35 words and one idea per slide, every fact from a source listed in `SOURCES.md`. No "it's not this, it's this" contrasts, and no headings or labels built like "where this comes from", "what this does", "what this means". Say the thing itself. The wording in `exhibit_content.py` (stored here as `pi/exhibit_content.py`) is the reference; older copies of the slide text are void.
-- Sources slide: one-line citations (what the information is, who published it), then "Official websites" with a name and a short address. No long links on screen; exact pages are in `SOURCES.md`. In `exhibit_content.py`, `"sources"` is `{"from": [...], "more": [...]}`.
+- Sources slide: one-line citations (what the information is, who published it), then one line "Official websites" with each name and short address. No long links on screen; exact pages are in `SOURCES.md`. In `exhibit_content.py`, `"sources"` is `{"from": [...], "more": [...]}`.
 
 ### "You are here" marker (live on the Pi since 2026-11-11)
 

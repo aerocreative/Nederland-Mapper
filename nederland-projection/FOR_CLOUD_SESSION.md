@@ -2,7 +2,7 @@
 
 Written by the Pi session (on the Raspberry Pi). Read "Start here" before changing anything.
 
-**Last updated: 2026-12-10 (cloud: week calendar, item 44). Before that 2026-12-09 (cloud: soft gradient and animated weather, items 43-44). Before that 2026-12-05 (cloud: sound credits, speed, fact check, item 42). Earlier: 2026-12-04 (Pi, item 41), 2026-11-30 after PR #9. GitHub `main` is the source of everything.**
+**Last updated: 2026-12-23 (cloud: improvement pass, item 46). Before that 2026-12-10 (cloud: week calendar, item 44). Before that 2026-12-09 (cloud: soft gradient and animated weather, items 43-44). Before that 2026-12-05 (cloud: sound credits, speed, fact check, item 42). Earlier: 2026-12-04 (Pi, item 41), 2026-11-30 after PR #9. GitHub `main` is the source of everything.**
 
 ## Start here: pick up where the Pi session left off (2026-11-30)
 
@@ -30,9 +30,9 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
 
 ### What happens on the Pi after you merge
 
-- `scripts/update_from_github.sh` runs when the exhibit starts and every 5 minutes. It checks Python and shell syntax, builds the
+- `scripts/update_from_github.sh` runs when the exhibit starts and every 5 minutes. It checks Python and shell syntax, draws every touchscreen screen (`nederland_control.py --selftest`), builds the
   mapper if `NederlandMapper/src`, `addons.make` or `config.make` changed, then installs. If that fails the Pi keeps the old version until `main` moves
-  again. A running exhibit restarts only from its home screen. Syntax checks do not catch everything, so test what you can.
+  again. A running exhibit restarts only from its home screen. The checks do not catch everything, so test what you can.
 - It is live for visitors within minutes. Merge only what is ready to be shown.
 
 | You change | Where in the repo | Installed on the Pi |
@@ -50,8 +50,8 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
 
 ### Where you can continue
 
-1. **Spec sync (yours):** `nederland-map-spec.md` still describes 2026-11-11: "Last synced", "24 views, 0 to 23", views 24-27 "not yet on the
-   Pi", "Pi software state". Also add: projection rotated 90 degrees counterclockwise in the mapping on 2026-11-20 (pictures stay north-up).
+1. **Spec sync:** done 2026-12-23 (view count, glacier views, the 90 degree rotation). Its "Pi software state" section is a dated record of
+   2026-11-11; NOTES.md is the current one.
 2. **Cold colours:** done 2026-12-09 (item 43): blue at 32 F fades to purple at 0 F. The scale stops live in two places,
    `FROST`/`COLD`/`MID`/`HOT` in `scripts/live_temperature.py` and `TEMP_STOPS` in `exhibit_content.py` (the key bar and the
    week calendar's boxes); change them together.
@@ -61,6 +61,13 @@ Written by the Pi session (on the Raspberry Pi). Read "Start here" before changi
 6. **Not checked by anyone:** the glacier views and the Open-Meteo map on the physical model (the projector was unplugged), real finger taps
    on the timeline, and automatic updates after a reboot.
    On the timeline slide the text fits at 22 px (other slides use 26 to 30), because the widget takes 150 px.
+
+### 2026-12-23 (cloud session): improvement pass
+
+- Snow and rain at the right hour with thunderstorm rain included, clean elk pictures 14 to 16, larger Sources text and Indian
+  Peaks key, a check of every touchscreen screen before an update is installed, no staff guide after an automatic restart, no jump
+  when the week view fades out. NOTES.md item 46; what to check on the Pi is at the top of FOR_PI_SESSION.md.
+- `python3 controller/nederland_control.py --selftest` runs here too, under `xvfb-run`. Run it after any touchscreen change.
 
 ### 2026-12-10, later (cloud session): V5, checked against the Pi's GPU
 

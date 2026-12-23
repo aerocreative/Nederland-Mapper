@@ -1,30 +1,29 @@
 # Nederland Topographic Projection
 
-> **Version 2 (2026-11-11).** Topics are stories of slides (`controller/exhibit_content.py`): one idea per slide in large
-> text, a picture per slide (mapper views 0-23), a short key per slide, and a Sources slide per topic (`SOURCES.md`).
-> Slide pictures: `scripts/make_story_pictures.py` and `scripts/make_infrastructure_map.py --all`. Parts of this file below
-> that describe pages, `legends.json` or the animal buttons describe V1. See HOW_IT_WORKS.md and NOTES.md (item 24).
-
 Touchscreen-controlled projection mapping for a topographic model of the
 Nederland, Colorado area, running on a Raspberry Pi 4.
 
+Six topics, each a short story of slides (`controller/exhibit_content.py`): one idea per slide in large text, in English and
+Spanish, with its own picture on the model (mapper views 0 to 33), a short map key, and a Sources slide at the end (`SOURCES.md`).
+[HOW_IT_WORKS.md](HOW_IT_WORKS.md) is for running the exhibit; [NOTES.md](NOTES.md) has the technical record.
+
 ```
  ┌──────────────────────────┐      OSC over UDP       ┌──────────────────────────┐
- │  controller/             │   /layer 0..4  :9000    │  NederlandMapper/        │
+ │  controller/             │   /layer 0..33 :9000    │  NederlandMapper/        │
  │  nederland_control.py    │ ──────────────────────▶ │  openFrameworks +        │
  │  full screen on the      │                         │  ofxPiMapper             │
- │  6" DSI touchscreen      │                         │  full screen on projector│
+ │  DSI touchscreen         │                         │  full screen on projector│
  └──────────────────────────┘                         └──────────────────────────┘
 ```
 
-* **controller/** – Python/Tkinter app (no extra packages). Home screen has five
-  large buttons; tapping one projects that layer and shows its description pages,
-  with a Main screen button that returns home and sets the projection to idle.
+* **controller/** – Python/Tkinter app (no extra packages). The home screen has six
+  picture bars; tapping one opens that topic's slides, and each slide projects its own
+  picture. Home, or 3 minutes without a tap, goes back to the menu and a white model.
   All text is in English and Spanish (Español / English button on every screen).
 * **NederlandMapper/** – an openFrameworks app wrapping ofxPiMapper. It adds a
-  custom source called **"Nederland Layers"** that shows one of six images
-  (idle + five layers) and cross-fades between them when told to over OSC.
-* **scripts/live_temperature.py** – makes layer 5 (live air temperature from the
+  custom source called **"Nederland Layers"** that shows one of 34 views (pictures,
+  slide animations, live weather) and cross-fades between them when told to over OSC.
+* **scripts/live_temperature.py** – makes layer 5 (live air temperature from
   Open-Meteo, every 15 min) as `bin/data/layers/5_live_temperature.png`.
   You map one surface onto the model once; every layer then uses the same warp.
 
@@ -145,15 +144,16 @@ supervisor, then the touch menu (which shows a loading screen until the mapper a
 
 ## Editing content
 
-* **Button text, colours and descriptions:** the `LAYERS` list at the top of
-  `controller/nederland_control.py`. The descriptions are final text in English and Spanish
-  (written 2026-11-11); keep each page to about 75 words so it fits without shrinking.
+* **Slide text, colours and map keys:** `controller/exhibit_content.py`; its first lines hold the
+  writing rules (about 35 words a slide, English and Spanish, every fact in `SOURCES.md`).
+* **Check it:** `python3 controller/nederland_control.py --selftest` draws every screen out of
+  sight and prints any error, and any text that does not fit.
 * **Projected images:** the Desktop folder above (the old `NederlandMapper/bin/data/layers/N_name.png`
   location still works as a fallback). The working size is `layerSource{1280, 720}` in `src/ofApp.h`
   (the projector's size); pictures are shrunk to it, never enlarged. No rebuild or restart for images.
 * **Fade time:** `fadeSeconds` in `src/LayerSource.h`, or send OSC `/fade <seconds>`. `/reload` re-reads the pictures.
-* **Adding a fifth layer:** add an entry to `LAYERS` (Python) and to the
-  `layers` list in `LayerSource.cpp`, with matching ids.
+* **Adding a slide:** add it to its topic in `exhibit_content.py` with a `view` number. A new view also
+  needs a numbered picture folder, `layers.resize` and a `set(...)` line in `LayerSource.cpp`.
 
 ## Troubleshooting
 

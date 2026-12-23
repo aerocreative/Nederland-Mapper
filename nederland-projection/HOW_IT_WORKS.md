@@ -22,11 +22,12 @@ Last updated 2026-12-10 for **version 5 (V5)**. Version 1 is kept as `NederlandP
 
 ## Staff guide on the touchscreen (since 2026-11-12)
 
-Every time the exhibit starts, the touchscreen shows a **staff guide** after "Starting the projector": four parts
+Every time someone starts the exhibit, the touchscreen shows a **staff guide** after "Starting the projector": four parts
 (opening and closing; lining up the projection; when something is wrong; first-time setup), 16 short pages with
 Back / Next. Pages that need a picture have a drawing beside the text, and keys are colour-coded: green to press or tap,
 red never to press, amber words to check or wait for. **Start the exhibit** (top right, on every page) opens the visitor menu.
 If nobody touches the guide for 2 minutes the exhibit starts by itself, so an unattended power-on still ends on the menu.
+After an update or a crash the exhibit restarts on its own and opens on the menu, because a visitor may be standing there.
 To open it again: hold a finger on the title "Nederland, Colorado" for 3 seconds, or tap **? Staff guide** in the bottom
 strip (mouse + keyboard plugged in). The text is in `controller/staff_guide.py`, the drawings in `controller/guide_diagrams.py`; the settings `GUIDE_AT_LAUNCH`
 (False = don't show it at start) and `GUIDE_TIMEOUT_S` are at the top of `controller/nederland_control.py`.
@@ -234,4 +235,4 @@ Everything is kept in the private GitHub repo `aerocreative/Nederland-Mapper`. M
 checks every time the exhibit starts (10 seconds at most) and every 5 minutes, and installs what is new. A change to the
 projector program takes about 3 minutes to build, so that one starts with the old version and switches over afterwards. If the exhibit is running it restarts by itself, but only while it shows the home screen.
 Update now: `~/nederland-projection/scripts/update_from_github.sh`. What happened: `grep -a update: ~/nederland-projection/logs/events.log`.
-A change that does not build is not installed; the exhibit keeps the version it has. Replaced files are kept in `~/backups/github-update/`.
+A change that does not build, or that breaks any touchscreen screen, is not installed; the exhibit keeps the version it has. Replaced files are kept in `~/backups/github-update/`.

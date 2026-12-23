@@ -31,5 +31,5 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1.
 
 - Keyboard: visitors cannot use the screen with a keyboard. A keyboard on this Pi belongs to staff and to ofxPiMapper,
   whose calibration keys (1 to 4, arrows) would collide with any shortcuts here.
-- Sources slides shrink to 15 to 21 px on the longest topics.
+- Sources slides shrink to 16 to 24 px, smallest on Water & Glaciers and Mountains and Skiing.
 - Checked on a virtual 800x480 screen, not with fingers on the real panel.
