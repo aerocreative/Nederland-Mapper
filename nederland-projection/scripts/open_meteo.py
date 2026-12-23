@@ -74,13 +74,14 @@ def fetch_forecast(timeout=30):
 
     Returns {"time": [...], "temp": [[F per point] per hour], "rain": ..., "snow": ... (in/h),
     "days": [{"date", "max", "min", "snow", "rain", "rise", "set"} per day, for the point nearest town]}.
+    Rain and snow at hour h are what falls from h to h + 1; rain includes thunderstorm showers.
     Nulls (GFS turns 3-hourly after day 5) hold the last real value. Raises on any problem.
     """
     pts = grid_points()
     q = ("?latitude=" + ",".join(f"{la:.5f}" for la, _ in pts)
          + "&longitude=" + ",".join(f"{lo:.5f}" for _, lo in pts)
-         + "&hourly=temperature_2m,rain,snowfall"
-         + "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,sunrise,sunset"
+         + "&hourly=temperature_2m,rain,showers,snowfall"
+         + "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,sunrise,sunset"
          + "&timezone=America%2FDenver&forecast_days=7"
          + "&temperature_unit=fahrenheit&precipitation_unit=inch")
     req = urllib.request.Request(URL + q, headers={"User-Agent": "NederlandMapper/1"})
@@ -108,18 +109,29 @@ def _held(values, name):
 
 def parse_forecast(rows):
     times = rows[0]["hourly"]["time"]
+
+    def column(k, name):
+        vals = rows[k]["hourly"][name]
+        if len(vals) != len(times):
+            raise RuntimeError("Open-Meteo: point %d has %d %s values, expected %d" % (k, len(vals), name, len(times)))
+        return vals
+
     cols = {}
     for key, name in (("temp", "temperature_2m"), ("rain", "rain"), ("snow", "snowfall")):
         per_point = []
-        for k, row in enumerate(rows):
-            vals = row["hourly"][name]
-            if len(vals) != len(times):
-                raise RuntimeError("Open-Meteo: point %d has %d %s values, expected %d" % (k, len(vals), name, len(times)))
-            per_point.append(_held(vals, name))
+        for k in range(len(rows)):
+            vals = _held(column(k, name), name)
+            if key == "rain":        # thunderstorm rain comes separately, and only from GFS: no value means none
+                vals = [v + (s or 0) for v, s in zip(vals, column(k, "showers"))]
+            if key != "temp":        # Open-Meteo stamps a sum with the END of its hour: move it to the start
+                vals = vals[1:] + vals[-1:]
+            per_point.append(vals)
         cols[key] = [list(hour) for hour in zip(*per_point)]       # [hour][point]
     d = rows[TOWN]["daily"]
     days = [{"date": d["time"][i], "max": d["temperature_2m_max"][i], "min": d["temperature_2m_min"][i],
-             "snow": d["snowfall_sum"][i], "rain": d["rain_sum"][i], "rise": d["sunrise"][i], "set": d["sunset"][i]}
+             "snow": d["snowfall_sum"][i],
+             "rain": sum(hour[TOWN] for t, hour in zip(times, cols["rain"]) if t[:10] == d["time"][i]),
+             "rise": d["sunrise"][i], "set": d["sunset"][i]}
             for i in range(len(d["time"]))]
     return {"time": times, **cols, "days": days}
 
@@ -133,14 +145,16 @@ def _selftest():
     ys = [_merc_y(pts[j * GRID][0]) for j in range(GRID)]
     steps = [a - b for a, b in zip(ys, ys[1:])]
     assert max(steps) - min(steps) < 1e-6
-    # forecast parsing: held nulls, [hour][point] order, town's daily values
-    hourly = {"time": ["2026-12-09T00:00", "2026-12-09T01:00"], "temperature_2m": [10, None],
-              "rain": [0, 0], "snowfall": [None, 0.2]}
+    # forecast parsing: held nulls, [hour][point] order, town's daily values, showers in the rain, and
+    # what fell by 01:00 shown for the hour that starts at 00:00
+    hourly = {"time": ["2026-12-09T00:00", "2026-12-09T01:00", "2026-12-09T02:00"], "temperature_2m": [10, None, 12],
+              "rain": [0, 0.1, 0], "showers": [None, None, 0.3], "snowfall": [None, 0.2, 0]}
     daily = {"time": ["2026-12-09"], "temperature_2m_max": [30], "temperature_2m_min": [5], "snowfall_sum": [1.5],
-             "rain_sum": [0], "sunrise": ["2026-12-09T07:10"], "sunset": ["2026-12-09T16:35"]}
+             "sunrise": ["2026-12-09T07:10"], "sunset": ["2026-12-09T16:35"]}
     f = parse_forecast([{"hourly": hourly, "daily": daily}] * (GRID * GRID))
-    assert f["temp"][1][0] == 10 and f["snow"][0][3] == 0.2 and len(f["temp"][0]) == GRID * GRID
-    assert f["days"][0]["snow"] == 1.5
+    assert f["temp"][1][0] == 10 and f["temp"][2][0] == 12 and len(f["temp"][0]) == GRID * GRID
+    assert [h[3] for h in f["snow"]] == [0.2, 0, 0] and [h[3] for h in f["rain"]] == [0.1, 0.3, 0.3]
+    assert f["days"][0]["snow"] == 1.5 and abs(f["days"][0]["rain"] - 0.7) < 1e-9
     print("selftest ok")
 
 

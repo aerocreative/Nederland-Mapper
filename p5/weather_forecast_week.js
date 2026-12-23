@@ -112,7 +112,7 @@ function forecastURL() {
   return 'https://api.open-meteo.com/v1/gfs' +
     '?latitude=' + samples.map(p => p.lat.toFixed(5)).join(',') +
     '&longitude=' + samples.map(p => p.lon.toFixed(5)).join(',') +
-    '&hourly=temperature_2m,rain,snowfall,wind_speed_10m,wind_direction_10m' +
+    '&hourly=temperature_2m,rain,showers,snowfall,wind_speed_10m,wind_direction_10m' +
     '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset' +
     '&timezone=America%2FDenver&forecast_days=7' +
     '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch';
@@ -172,7 +172,14 @@ function parse(data) {
       const a = loc.hourly && loc.hourly[f];
       if (!a || a.length !== H) throw new Error(`location ${k}: ${f} has ${a ? a.length : 0} values, expected ${H}`);
       const v = held(a, f);
-      for (let h = 0; h < H; h++) cols[f][h * n + k] = v[h];
+      // Rain and snowfall are stamped with the END of the hour they fell in: show them from its start.
+      // Thunderstorm rain comes separately (`showers`, GFS only): no value means none.
+      const sum = f === 'rain' || f === 'snowfall';
+      const showers = f === 'rain' ? loc.hourly.showers || [] : [];
+      for (let h = 0; h < H; h++) {
+        const from = sum ? Math.min(h + 1, H - 1) : h;
+        cols[f][h * n + k] = v[from] + (showers[from] || 0);
+      }
     }
   });
   const vx = new Float32Array(H * n), vy = new Float32Array(H * n);
