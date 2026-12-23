@@ -10,7 +10,7 @@
 static const char * WEATHER_FRAGMENT_SHADER = R"(
 uniform sampler2D Data;    // 31, 32: now.png (32 x 32, smooth); 33: the hour on show (16 x 16, see WeatherAnim::blendHour)
 uniform int mode;          // 1 wind, 2 snow and rain, 3 the week
-uniform float t;           // seconds since the view came up (wraps every hour)
+uniform float t;           // seconds since the mapper started (wraps every hour)
 uniform float light;       // the week: daylight of the hour on show, 0.45 at night to 1 by day
 
 const float M = 720.0;
@@ -219,14 +219,14 @@ bool WeatherAnim::draw(int view, float alpha, float w, float h) {
 	const bool week = (view == LAST);
 	if (!handles(view) || shaderState < 0 || (week ? weekHours < 2 : !haveNow)) return false;
 	if (shaderState == 0 && !setupShader()) return false;
-	const float el = ofGetElapsedTimef() - started;
-	if (week) blendHour(weekStart + std::fmod(el * 24.0f / secondsPerDay, (float)(weekHours - weekStart)));
+	const float now = ofGetElapsedTimef();
+	if (week) blendHour(weekStart + std::fmod((now - started) * 24.0f / secondsPerDay, (float)(weekHours - weekStart)));
 	ofTexture & tex = week ? hourTex : nowTex;
 	ofSetColor(255, 255, 255, (int)(ofClamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f));
 	shader.begin();
 	shader.setUniformTexture("Data", tex, 0);
 	shader.setUniform1i("mode", view - FIRST + 1);
-	shader.setUniform1f("t", std::fmod(el, 3600.0f));
+	shader.setUniform1f("t", std::fmod(now, 3600.0f));   // never restarted, so a view fading out does not jump
 	shader.setUniform1f("light", light);
 	tex.draw(0, 0, w, h);
 	shader.end();
