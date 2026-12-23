@@ -115,6 +115,12 @@ def close_gaps(mask, px):
     return shrink(grow(mask, px), px)
 
 
+def despeckle(mask):
+    """Keep pixels with at least 10% of the 15 x 15 px around them in the mask: lines and stripes stay, stray dots go."""
+    dense = mask.filter(ImageFilter.BoxBlur(7)).point(lambda v: 255 if v > 25 else 0)
+    return ImageChops.multiply(mask, dense)
+
+
 def dim(im, factor):
     return im.point(lambda v: int(v * factor))
 
@@ -194,14 +200,15 @@ def make_elk(out_dir):
     summer_seen = grow(shrink(mask_of(idx, {E_SUMMER, E_SUMMER_CONC}), 5), 5)
     summer_conc = area({E_SUMMER_CONC})
     winter_conc = close_gaps(area({E_WINTER_CONC, E_SEVERE}), 31)   # also closes holes left by crossings
+    winter_any = ImageChops.lighter(area({E_WINTER, E_WINTER_CONC, E_SEVERE}), winter_conc)
     # Where both filled-in areas claim a pixel (their shared edge), what is really there decides.
-    winter = ImageChops.multiply(area({E_WINTER, E_WINTER_CONC, E_SEVERE}), ImageChops.invert(summer_seen))
+    winter = ImageChops.multiply(winter_any, ImageChops.invert(summer_seen))
     summer = ImageChops.multiply(area({E_SUMMER, E_SUMMER_CONC}), ImageChops.invert(winter))
 
     # 14: high country used in summer (brighter where herds gather) + calving stripes.
     v = Image.composite(flat((30, 105, 45)), BLACK, summer)
     v = Image.composite(flat((60, 190, 80)), v, ImageChops.multiply(summer_conc, summer))
-    v = Image.composite(flat((255, 80, 195)), v, mask_of(idx, {E_CALVING}))
+    v = Image.composite(flat((255, 80, 195)), v, despeckle(mask_of(idx, {E_CALVING})))
     save(v, 14, out_dir)
 
     # 15: winter range (brighter where herds gather).
@@ -213,7 +220,7 @@ def make_elk(out_dir):
     v = Image.composite(flat((14, 50, 22)), BLACK, summer)
     v = Image.composite(flat((16, 36, 92)), v, winter)
     v = Image.composite(flat((255, 225, 0)), v, grow(mask_of(idx, {E_ROUTE}), 3))
-    v = Image.composite(flat((255, 45, 45)), v, grow(mask_of(idx, {E_CROSSING}), 3))
+    v = Image.composite(flat((255, 45, 45)), v, grow(despeckle(mask_of(idx, {E_CROSSING})), 3))
     save(v, 16, out_dir)
 
 
